@@ -1,0 +1,143 @@
+import React from 'react';
+import { Outlet, useNavigate, useLocation } from 'react-router-dom';
+import usePermissions, { getStoredPermissions } from '../hooks/usePermissions';
+import { useEffect } from 'react';
+
+const navItems = [
+    { key: '/', icon: 'dashboard', label: 'Dashboard', perms: [] },
+    { key: '/products', icon: 'restaurant_menu', label: 'Menu', perms: ['manage_products', 'create_order'] },
+    { key: '/tables', icon: 'table_restaurant', label: 'Tables', perms: ['manage_tables', 'create_order'] },
+    { key: '/transfers', icon: 'swap_horiz', label: 'Transfers', perms: ['update_order', 'view_orders'] },
+    { key: '/staff', icon: 'group', label: 'Staff', perms: ['manage_users'] },
+    { key: '/reports', icon: 'analytics', label: 'Reports', perms: ['view_reports'] },
+    { key: '/shift', icon: 'schedule', label: 'Shift', perms: ['manage_shifts'] },
+    { key: '/settings', icon: 'settings', label: 'Settings', perms: ['manage_roles', 'manage_users'] },
+];
+
+const MainLayout = () => {
+    const navigate = useNavigate();
+    const location = useLocation();
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    const { hasPermission } = usePermissions();
+    const stored = getStoredPermissions();
+    const isAdminRole = !!(user.role && String(user.role).toLowerCase().includes('admin'));
+
+    useEffect(() => {
+        // If permissions not stored but a valid token exists, decode token payload and sync to localStorage
+        try {
+            const perms = getStoredPermissions();
+            const token = localStorage.getItem('token');
+            if (token && (!perms || perms.length === 0)) {
+                const parts = token.split('.');
+                if (parts.length === 3) {
+                    const payload = JSON.parse(atob(parts[1]));
+                    if (payload && Array.isArray(payload.permissions)) {
+                        localStorage.setItem('permissions', JSON.stringify(payload.permissions));
+                        // also set user if missing
+                        const existingUser = JSON.parse(localStorage.getItem('user') || 'null');
+                        if (!existingUser || !existingUser.id) {
+                            localStorage.setItem('user', JSON.stringify({ id: payload.id, role: payload.role || 'Staff' }));
+                        }
+                        // Force a reload so UI picks up new permissions (HMR/dev friendly)
+                        window.location.reload();
+                    }
+                }
+            }
+        } catch (e) {
+            // ignore parsing errors
+        }
+    }, []);
+
+    const handleLogout = () => {
+        localStorage.clear();
+        navigate('/login');
+    };
+
+    const getGreeting = () => {
+        const hour = new Date().getHours();
+        if (hour < 12) return 'Good morning';
+        if (hour < 18) return 'Good afternoon';
+        return 'Good evening';
+    };
+
+    return (
+        <div className="h-screen flex overflow-hidden">
+            {/* Sidebar */}
+            <aside className="w-64 bg-charcoal border-r border-primary/20 flex flex-col flex-shrink-0 h-screen overflow-y-auto">
+                <div className="p-6 flex items-center gap-3">
+                    <div className="bg-primary rounded-lg p-2 flex items-center justify-center">
+                        <span className="material-symbols-outlined text-white">restaurant</span>
+                    </div>
+                    <div>
+                        <h1 className="text-white text-lg font-bold leading-none">POS</h1>
+                        <p className="text-slate-400 text-xs mt-1">Management Console</p>
+                    </div>
+                </div>
+
+                <nav className="flex-1 px-4 space-y-2 mt-4">
+                    {navItems.map((item) => {
+                        // If item has perms defined, ensure user has at least one.
+                        // If user is admin or permissions are empty but user role is admin, allow showing items.
+                        if (item.perms && item.perms.length > 0) {
+                            const allowed = item.perms.some(p => hasPermission(p));
+                            if (!allowed && !isAdminRole) return null;
+                        }
+                        const isActive = location.pathname === item.key;
+                        return (
+                            <div
+                                key={item.key}
+                                onClick={() => navigate(item.key)}
+                                className={`flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer transition-colors ${
+                                    isActive
+                                        ? 'bg-primary text-white'
+                                        : 'text-slate-400 hover:bg-primary/10 hover:text-white'
+                                }`}
+                            >
+                                <span className="material-symbols-outlined">{item.icon}</span>
+                                <span className="text-sm font-medium">{item.label}</span>
+                            </div>
+                        );
+                    })}
+                </nav>
+
+                {/* User Profile */}
+                <div className="p-4 mt-auto">
+                    <div className="flex items-center gap-3 bg-slate-panel rounded-xl px-3 py-2.5 border border-primary/20">
+                        <div
+                            onClick={() => navigate('/profile')}
+                            className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer hover:opacity-80 transition-opacity"
+                        >
+                            <div className="size-8 rounded-full bg-primary/30 flex items-center justify-center flex-shrink-0">
+                                <span className="material-symbols-outlined text-white text-base">person</span>
+                            </div>
+                            <div className="min-w-0">
+                                <p className="text-sm font-bold text-white leading-none truncate">
+                                    {user.fullName || 'User'}
+                                </p>
+                                <p className="text-[10px] text-slate-400 mt-0.5 capitalize">
+                                    {user.role || 'Staff'}
+                                </p>
+                            </div>
+                        </div>
+                        <button
+                            onClick={handleLogout}
+                            className="size-8 flex items-center justify-center text-slate-400 hover:text-white hover:bg-primary/30 rounded-lg transition-colors cursor-pointer flex-shrink-0"
+                            title="Sign Out"
+                        >
+                            <span className="material-symbols-outlined text-lg">logout</span>
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            {/* Main Content */}
+            <main className="flex-1 flex flex-col overflow-y-auto hide-scrollbar h-screen">
+                <div className="flex-1">
+                    <Outlet context={{ user, getGreeting }} />
+                </div>
+            </main>
+        </div>
+    );
+};
+
+export default MainLayout;
