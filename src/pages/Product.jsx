@@ -306,116 +306,120 @@ const Products = () => {
                 </div>
             </header>
 
-            {/* ── Scrollable content ── */}
-            <div className="flex-1 overflow-y-auto p-8 pt-6 hide-scrollbar">
-                {/* Category filter */}
-                <section className="flex items-center gap-3 mb-8 overflow-x-auto pb-2 hide-scrollbar">
-                    <button
-                        onClick={() => setActiveCategory('all')}
-                        className={`h-[44px] px-8 rounded-full font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                            activeCategory === 'all'
-                                ? 'bg-primary text-white shadow-lg shadow-primary/20'
-                                : 'bg-slate-panel text-slate-400 hover:text-white hover:bg-slate-700/60'
-                        }`}
-                    >
-                        All
-                    </button>
-                    {categories.map((cat) => (
+            {/* ── Main body ── */}
+            <div className="flex-1 flex flex-col overflow-hidden px-8 pt-6 pb-8 hide-scrollbar">
+                {/* Pinned category filter */}
+                <div className="flex-shrink-0 pb-4 border-b border-primary/10 bg-background-dark/95 backdrop-blur-md z-20 -mx-8 px-8">
+                    <section className="flex flex-wrap items-start gap-3 max-h-28 overflow-y-auto pb-2 hide-scrollbar">
                         <button
-                            key={cat.id}
-                            onClick={() => setActiveCategory(String(cat.id))}
+                            onClick={() => setActiveCategory('all')}
                             className={`h-[44px] px-8 rounded-full font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                                activeCategory === String(cat.id)
+                                activeCategory === 'all'
                                     ? 'bg-primary text-white shadow-lg shadow-primary/20'
                                     : 'bg-slate-panel text-slate-400 hover:text-white hover:bg-slate-700/60'
                             }`}
                         >
-                            {cat.name}
+                            All
                         </button>
-                    ))}
-                </section>
+                        {categories.map((cat) => (
+                            <button
+                                key={cat.id}
+                                onClick={() => setActiveCategory(String(cat.id))}
+                                className={`h-[44px] px-8 rounded-full font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                                    activeCategory === String(cat.id)
+                                        ? 'bg-primary text-white shadow-lg shadow-primary/20'
+                                        : 'bg-slate-panel text-slate-400 hover:text-white hover:bg-slate-700/60'
+                                }`}
+                            >
+                                {cat.name}
+                            </button>
+                        ))}
+                        </section>
+                </div>
 
-                {/* Menu list — NO image, NO price */}
-                {filtered.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-24 text-slate-500">
-                        <span className="material-symbols-outlined text-6xl mb-4">restaurant_menu</span>
-                        <p className="text-lg font-semibold">No items found</p>
-                        <p className="text-sm mt-1">Try adjusting your search or category filter</p>
-                    </div>
-                ) : (
-                    <section className="space-y-3">
-                        {filtered.map((product) => {
-                            const st = statusConfig[product.status] || defaultSt;
-                            const catName = categories.find(c => c.id === product.categoryId)?.name || '';
-                            return (
-                                <article
-                                    key={product.id}
-                                    className={`bg-slate-panel rounded-2xl border border-primary/10 flex items-center gap-5 px-6 py-4 transition-all hover:border-primary/30 group ${
-                                        product.status !== 'In Stock' ? 'opacity-60' : ''
-                                    }`}
-                                >
-                                    {/* Left: name + category + description */}
-                                    <div className="flex-1 min-w-0">
-                                        <div className="flex items-center gap-3 mb-1">
-                                            <h3 className="text-base font-bold text-white truncate">{product.name}</h3>
-                                            <span className="px-3 py-0.5 bg-white/5 rounded-full text-[10px] font-bold uppercase tracking-wider text-slate-400 flex-shrink-0">
-                                                {catName}
-                                            </span>
-                                            {product.remainingQty != null && product.status !== 'In Stock' && (
-                                                <span className="px-3 py-0.5 bg-amber-500/10 border border-amber-500/20 rounded-full text-[10px] font-bold text-amber-400 flex-shrink-0">
-                                                    Còn {product.remainingQty}
+                {/* Menu list — this is the only part that scrolls */}
+                <div className="flex-1 overflow-y-auto pt-5 hide-scrollbar pr-1">
+                    {filtered.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center py-24 text-slate-500">
+                            <span className="material-symbols-outlined text-6xl mb-4">restaurant_menu</span>
+                            <p className="text-lg font-semibold">No items found</p>
+                            <p className="text-sm mt-1">Try adjusting your search or category filter</p>
+                        </div>
+                    ) : (
+                        <section className="space-y-3">
+                            {filtered.map((product) => {
+                                const st = statusConfig[product.status] || defaultSt;
+                                const catName = categories.find(c => c.id === product.categoryId)?.name || '';
+                                return (
+                                    <article
+                                        key={product.id}
+                                        className={`bg-slate-panel rounded-2xl border border-primary/10 flex items-center gap-5 px-6 py-4 transition-all hover:border-primary/30 group ${
+                                            product.status !== 'In Stock' ? 'opacity-60' : ''
+                                        }`}
+                                    >
+                                        {/* Left: name + category + description */}
+                                        <div className="flex-1 min-w-0">
+                                            <div className="flex items-center gap-3 mb-1">
+                                                <h3 className="text-base font-bold text-white truncate">{product.name}</h3>
+                                                <span className="px-3 py-0.5 bg-white/5 rounded-full text-[10px] font-bold uppercase tracking-wider text-slate-400 flex-shrink-0">
+                                                    {catName}
                                                 </span>
+                                                {product.remainingQty != null && product.status !== 'In Stock' && (
+                                                    <span className="px-3 py-0.5 bg-amber-500/10 border border-amber-500/20 rounded-full text-[10px] font-bold text-amber-400 flex-shrink-0">
+                                                        Còn {product.remainingQty}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            {product.description && (
+                                                <p className="text-xs text-slate-500 truncate">{product.description}</p>
                                             )}
                                         </div>
-                                        {product.description && (
-                                            <p className="text-xs text-slate-500 truncate">{product.description}</p>
-                                        )}
-                                    </div>
 
-                                    {/* Status badge */}
-                                    <span className={`px-4 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider flex-shrink-0 ${st.bg} ${st.text}`}>
-                                        {st.label}
-                                    </span>
+                                        {/* Status badge */}
+                                        <span className={`px-4 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider flex-shrink-0 ${st.bg} ${st.text}`}>
+                                            {st.label}
+                                        </span>
 
-                                    {/* Actions */}
-                                    <div className="flex items-center gap-2 flex-shrink-0">
-                                        {product.status === 'In Stock' ? (
-                                            <button
-                                                onClick={() => openSoldOut(product)}
-                                                className="px-4 py-2.5 rounded-xl border border-white/10 text-xs font-semibold hover:bg-white/5 transition-colors uppercase tracking-tight text-white cursor-pointer whitespace-nowrap"
-                                            >
-                                                Set Sold Out
-                                            </button>
-                                        ) : (
-                                            <button
-                                                onClick={() => { setSoldOutProduct(product); handleSetStatus('In Stock'); }}
-                                                className="px-4 py-2.5 rounded-xl bg-primary/20 border border-primary text-primary text-xs font-semibold hover:bg-primary hover:text-white transition-all uppercase tracking-tight cursor-pointer whitespace-nowrap"
-                                            >
-                                                Activate
-                                            </button>
-                                        )}
-                                        {canManageProducts && (
-                                            <>
+                                        {/* Actions */}
+                                        <div className="flex items-center gap-2 flex-shrink-0">
+                                            {product.status === 'In Stock' ? (
                                                 <button
-                                                    onClick={() => openEditItem(product)}
-                                                    className="size-10 rounded-xl border border-white/10 flex items-center justify-center hover:bg-white/5 transition-colors cursor-pointer"
+                                                    onClick={() => openSoldOut(product)}
+                                                    className="px-4 py-2.5 rounded-xl border border-white/10 text-xs font-semibold hover:bg-white/5 transition-colors uppercase tracking-tight text-white cursor-pointer whitespace-nowrap"
                                                 >
-                                                    <span className="material-symbols-outlined text-lg text-white">edit</span>
+                                                    Set Sold Out
                                                 </button>
+                                            ) : (
                                                 <button
-                                                    onClick={() => handleDeleteProduct(product)}
-                                                    className="size-10 rounded-xl border border-white/10 flex items-center justify-center hover:bg-red-500/20 hover:border-red-500/30 transition-colors cursor-pointer"
+                                                    onClick={() => { setSoldOutProduct(product); handleSetStatus('In Stock'); }}
+                                                    className="px-4 py-2.5 rounded-xl bg-primary/20 border border-primary text-primary text-xs font-semibold hover:bg-primary hover:text-white transition-all uppercase tracking-tight cursor-pointer whitespace-nowrap"
                                                 >
-                                                    <span className="material-symbols-outlined text-lg text-red-400">delete</span>
+                                                    Activate
                                                 </button>
-                                            </>
-                                        )}
-                                    </div>
-                                </article>
-                            );
-                        })}
-                    </section>
-                )}
+                                            )}
+                                            {canManageProducts && (
+                                                <>
+                                                    <button
+                                                        onClick={() => openEditItem(product)}
+                                                        className="size-10 rounded-xl border border-white/10 flex items-center justify-center hover:bg-white/5 transition-colors cursor-pointer"
+                                                    >
+                                                        <span className="material-symbols-outlined text-lg text-white">edit</span>
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleDeleteProduct(product)}
+                                                        className="size-10 rounded-xl border border-white/10 flex items-center justify-center hover:bg-red-500/20 hover:border-red-500/30 transition-colors cursor-pointer"
+                                                    >
+                                                        <span className="material-symbols-outlined text-lg text-red-400">delete</span>
+                                                    </button>
+                                                </>
+                                            )}
+                                        </div>
+                                    </article>
+                                );
+                            })}
+                        </section>
+                    )}
+                </div>
             </div>
 
             {/* ── Bottom summary bar ── */}
