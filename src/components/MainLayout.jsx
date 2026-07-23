@@ -1,6 +1,6 @@
 import React from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
-import usePermissions, { getStoredPermissions } from '../hooks/usePermissions';
+import usePermissions from '../hooks/usePermissions';
 import { useEffect } from 'react';
 
 const navItems = [
@@ -19,15 +19,14 @@ const MainLayout = () => {
     const location = useLocation();
     const user = JSON.parse(localStorage.getItem('user') || '{}');
     const { hasPermission } = usePermissions();
-    const stored = getStoredPermissions();
     const isAdminRole = !!(user.role && String(user.role).toLowerCase().includes('admin'));
 
     useEffect(() => {
         // If permissions not stored but a valid token exists, decode token payload and sync to localStorage
         try {
-            const perms = getStoredPermissions();
             const token = localStorage.getItem('token');
-            if (token && (!perms || perms.length === 0)) {
+            const storedPermissions = localStorage.getItem('permissions');
+            if (token && storedPermissions === null) {
                 const parts = token.split('.');
                 if (parts.length === 3) {
                     const payload = JSON.parse(atob(parts[1]));
@@ -43,7 +42,7 @@ const MainLayout = () => {
                     }
                 }
             }
-        } catch (e) {
+        } catch {
             // ignore parsing errors
         }
     }, []);

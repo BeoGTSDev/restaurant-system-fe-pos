@@ -186,8 +186,8 @@ const TableView = () => {
         const matchCat = activeCategory === 'all' || p.categoryId === Number(activeCategory);
         const nameToShow = p.internalName || p.name;
         const matchSearch = !menuSearch || nameToShow.toLowerCase().includes(menuSearch.toLowerCase());
-        const inStock = p.status === 'In Stock';
-        return matchCat && matchSearch && inStock;
+        const visibleOnMenu = p.status !== 'Disabled';
+        return matchCat && matchSearch && visibleOnMenu;
     });
 
     const getProductTone = (product) => {
@@ -205,9 +205,17 @@ const TableView = () => {
 
     /* ── Cart actions ── */
     const addToCart = (product) => {
+        if (product.status !== 'In Stock' || product.remainingQty === 0) {
+            showToast(`${product.name} is sold out today`, 'error');
+            return;
+        }
         setCart(prev => {
             const idx = prev.findIndex(c => c.productId === product.id);
             if (idx >= 0) {
+                if (product.remainingQty != null && prev[idx].quantity >= product.remainingQty) {
+                    showToast(`Only ${product.remainingQty} ${product.name} left today`, 'error');
+                    return prev;
+                }
                 const updated = [...prev];
                 updated[idx] = { ...updated[idx], quantity: updated[idx].quantity + 1 };
                 return updated;
@@ -226,7 +234,15 @@ const TableView = () => {
     };
 
     const updateCartQty = (productId, delta) => {
-        setCart(prev => prev.map(c => c.productId === productId ? { ...c, quantity: Math.max(1, c.quantity + delta) } : c));
+        setCart(prev => prev.map(c => {
+            if (c.productId !== productId) return c;
+            const nextQuantity = Math.max(1, c.quantity + delta);
+            if (c.remainingQty != null && nextQuantity > c.remainingQty) {
+                showToast(`Only ${c.remainingQty} ${c.name} left today`, 'error');
+                return c;
+            }
+            return { ...c, quantity: nextQuantity };
+        }));
     };
 
     const removeFromCart = (productId) => {
@@ -499,33 +515,46 @@ const TableView = () => {
                                 const inCart = cart.find(c => c.productId === product.id);
                                 const nameToShow = product.internalName || product.name;
                                 const tone = getProductTone(product);
+                                const soldOut = product.status !== 'In Stock' || product.remainingQty === 0;
                                 return (
                                     <button
-                                                key={product.id}
-                                                onClick={() => canOrder ? addToCart(product) : showToast('Permission denied', 'error')}
-                                                disabled={!canOrder}
+                                        key={product.id}
+                                        onClick={() => canOrder ? addToCart(product) : showToast('Permission denied', 'error')}
+                                        disabled={!canOrder || soldOut}
                                         className={`group relative min-h-24 border rounded-xl overflow-hidden text-left transition-all cursor-pointer ${tone.card} ${
-                                            canOrder ? 'hover:shadow-md active:scale-[0.98]' : 'opacity-50 cursor-not-allowed'
+                                            canOrder && !soldOut ? 'hover:shadow-md active:scale-[0.98]' : 'opacity-50 cursor-not-allowed'
                                         }`}
                                     >
+                                        {product.remainingQty !== null && product.remainingQty !== undefined && (
+                                            <div className={`absolute right-2 top-2 z-10 flex size-11 flex-col items-center justify-center rounded-xl border shadow-lg ${
+                                                soldOut
+                                                    ? 'border-red-500/30 bg-red-950/90 text-red-400'
+                                                    : 'border-amber-500/30 bg-[#211719]/95 text-amber-300'
+                                            }`}>
+                                                <span className="text-xl font-black leading-none tabular-nums">{product.remainingQty}</span>
+                                                <span className="mt-0.5 text-[7px] font-black uppercase">Left</span>
+                                            </div>
+                                        )}
                                         {/* Info */}
                                         <div className="flex h-full flex-col justify-between p-3">
                                             <div>
                                                 <span className={`inline-flex rounded px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wide ${tone.badge}`}>{product.category?.name || 'Other'}</span>
-                                                <h4 className="mt-2 pr-7 text-sm font-bold leading-tight">{nameToShow}</h4>
+                                                <h4 className={`mt-2 pr-12 text-sm font-bold leading-tight ${
+                                                    soldOut ? 'text-slate-500 line-through decoration-2 decoration-red-400/80' : ''
+                                                }`}>{nameToShow}</h4>
                                             </div>
                                             <div className="mt-3 flex items-end justify-between gap-2">
                                                 <p className="text-sm font-bold text-primary">{formatCurrency(product.price)} <span className="text-[9px] text-slate-500 font-normal">VND</span></p>
-                                                {product.remainingQty !== null && product.remainingQty !== undefined && (
-                                                    <span className="rounded-md bg-amber-500/10 px-1.5 py-1 text-[9px] font-bold text-amber-400">
-                                                        Left {product.remainingQty}
+                                                {soldOut && (
+                                                    <span className="rounded-md bg-red-500/15 px-1.5 py-1 text-[9px] font-black uppercase text-red-400">
+                                                        Sold out
                                                     </span>
                                                 )}
                                             </div>
                                         </div>
                                         {/* Cart badge */}
                                         {inCart && (
-                                            <div className="absolute top-2 right-2 bg-primary text-white text-[10px] font-black size-6 rounded-full flex items-center justify-center shadow-lg">
+                                            <div className="absolute bottom-2 right-2 bg-primary text-white text-[10px] font-black size-6 rounded-full flex items-center justify-center shadow-lg">
                                                 {inCart.quantity}
                                             </div>
                                         )}
@@ -723,7 +752,7 @@ const TableView = () => {
                                             </div>
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center gap-2">
-                                                    <h5 className="text-sm font-bold truncate">{item.product?.internalName || item.product?.name || `Item #${item.id}`}</h5>
+                                                    <h5 className="text-sm font-bold truncate">{item.product?.name || `Item #${item.id}`}</h5>
                                                     <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${sCfg.bg} ${sCfg.text}`}>
                                                         {sCfg.label}
                                                     </span>
@@ -815,20 +844,12 @@ const TableView = () => {
                             {allOrderItems.filter(item => item.status !== 'Cancelled').map(item => (
                                 <div key={item.id} className="grid grid-cols-[1fr_80px] items-center gap-3 rounded-xl bg-primary/5 px-3 py-2.5">
                                     <div>
-                                        <p className="text-sm font-bold">{item.product?.internalName || item.product?.name}</p>
+                                        <p className="text-sm font-bold">{item.product?.name}</p>
                                         {item.note && <p className="mt-1 text-[10px] font-semibold text-amber-400">{item.note}</p>}
                                     </div>
                                     <p className="text-center text-lg font-black">{item.quantity}</p>
                                 </div>
                             ))}
-                            </div>
-                        </div>
-                        <div className="flex justify-end border-t border-primary/10 px-5 py-4">
-                            <div className="flex gap-2">
-                                <button onClick={() => setShowOrderCheck(false)} className="h-10 rounded-lg border border-primary/15 px-4 text-xs font-bold cursor-pointer">Continue editing</button>
-                                <button onClick={() => setShowOrderCheck(false)} className="h-10 rounded-lg bg-amber-500 px-4 text-xs font-black text-white cursor-pointer">
-                                    Done
-                                </button>
                             </div>
                         </div>
                     </div>

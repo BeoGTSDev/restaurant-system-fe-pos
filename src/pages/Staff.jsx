@@ -1,20 +1,26 @@
 import React, { useEffect, useState } from 'react';
 import staffApi from '../api/staffApi';
+import roleApi from '../api/roleApi';
 import RequirePermission from '../components/RequirePermission';
 
 const Staff = () => {
     const [users, setUsers] = useState([]);
+    const [roles, setRoles] = useState([]);
     const [loading, setLoading] = useState(false);
     const [showForm, setShowForm] = useState(false);
-    const [form, setForm] = useState({ fullName: '', email: '', staffCode: '', pin: '' });
+    const [form, setForm] = useState({ fullName: '', email: '', staffCode: '', pin: '', roleId: '' });
     const [error, setError] = useState(null);
     const [editingId, setEditingId] = useState(null);
 
     const fetchUsers = async () => {
         setLoading(true);
         try {
-            const res = await staffApi.getAll();
-            if (res && res.data) setUsers(res.data);
+            const [usersRes, rolesRes] = await Promise.all([
+                staffApi.getAll(),
+                roleApi.getAll(),
+            ]);
+            if (usersRes?.data) setUsers(usersRes.data);
+            if (rolesRes?.data) setRoles(rolesRes.data);
         } catch (err) {
             console.error(err);
             setError(err.message || 'Failed to fetch users');
@@ -39,18 +45,24 @@ const Staff = () => {
                 await staffApi.create(form);
             }
             setShowForm(false);
-            setForm({ fullName: '', email: '', staffCode: '', pin: '' });
+            setForm({ fullName: '', email: '', staffCode: '', pin: '', roleId: '' });
             setEditingId(null);
             fetchUsers();
         } catch (err) {
             console.error(err);
-            setError(err?.response?.message || err.message || 'Create failed');
+            setError(err?.response?.data?.message || err.message || 'Create failed');
         }
     };
 
     const handleEdit = (user) => {
         setEditingId(user.id);
-        setForm({ fullName: user.fullName || '', email: user.email || '', staffCode: user.staffCode || '', pin: '' });
+        setForm({
+            fullName: user.fullName || '',
+            email: user.email || '',
+            staffCode: user.staffCode || '',
+            pin: '',
+            roleId: user.roleId ? String(user.roleId) : '',
+        });
         setShowForm(true);
     };
 
@@ -80,7 +92,11 @@ const Staff = () => {
             <div className="flex items-center justify-between mb-6">
                 <h2 className="text-2xl font-bold text-white">Staff Management</h2>
                 <button
-                    onClick={() => setShowForm(true)}
+                    onClick={() => {
+                        setEditingId(null);
+                        setForm({ fullName: '', email: '', staffCode: '', pin: '', roleId: '' });
+                        setShowForm(true);
+                    }}
                     className="bg-primary px-4 py-2 rounded text-white"
                 >
                     Add New Staff
@@ -105,6 +121,21 @@ const Staff = () => {
                         <div>
                             <label className="text-sm text-slate-300">4-digit PIN</label>
                             <input name="pin" value={form.pin} onChange={handleChange} inputMode="numeric" maxLength={4} type="password" className="w-full mt-1 p-2 rounded bg-background-dark border border-primary/10" />
+                        </div>
+                        <div>
+                            <label className="text-sm text-slate-300">Role</label>
+                            <select
+                                name="roleId"
+                                value={form.roleId}
+                                onChange={handleChange}
+                                required
+                                className="w-full mt-1 p-2 rounded bg-background-dark border border-primary/10 text-white"
+                            >
+                                <option value="">Select a role</option>
+                                {roles.map(role => (
+                                    <option key={role.id} value={role.id}>{role.label || role.name}</option>
+                                ))}
+                            </select>
                         </div>
                         {error && <div className="text-sm text-red-400">{error}</div>}
                         <div className="flex gap-3">
@@ -136,7 +167,7 @@ const Staff = () => {
                                     <td className="py-3 text-white">{u.fullName}</td>
                                     <td className="text-slate-300">{u.email}</td>
                                     <td className="text-slate-300">{u.staffCode || '-'}</td>
-                                    <td className="text-slate-300">{u.roleData?.name || ''}</td>
+                                    <td className="text-slate-300">{u.role?.label || u.role?.name || 'Not assigned'}</td>
                                     <td className="text-slate-300">{
                                         <label className="inline-flex items-center gap-2">
                                             <input type="checkbox" checked={!!u.isActive} onChange={() => handleToggleActive(u)} />

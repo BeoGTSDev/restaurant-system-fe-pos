@@ -10,10 +10,10 @@ const statusConfig = {
     'Disabled':     { bg: 'bg-slate-500/15',   text: 'text-slate-400',   label: 'Unavailable',    icon: 'block' },
 };
 const defaultSt = { bg: 'bg-slate-500/15', text: 'text-slate-400', label: 'Unknown', icon: 'help' };
+const legacyAvailabilityModalEnabled = false;
 
 /* ────────────────────────────────────────── */
 const Products = () => {
-    const user = JSON.parse(localStorage.getItem('user') || '{}');
     const { hasPermission } = usePermissions();
     const canManageProducts = hasPermission('manage_products');
     const canManageCategories = hasPermission('manage_categories');
@@ -34,6 +34,7 @@ const Products = () => {
     // Modals
     const [showAddItem, setShowAddItem] = useState(false);
     const [showAddCategory, setShowAddCategory] = useState(false);
+    const [showCreateMenu, setShowCreateMenu] = useState(false);
     const [showSoldOut, setShowSoldOut] = useState(false);
     const [editingProduct, setEditingProduct] = useState(null);
     const [soldOutProduct, setSoldOutProduct] = useState(null);
@@ -105,6 +106,11 @@ const Products = () => {
         active: products.filter(p => p.status === 'In Stock').length,
         soldOut: products.filter(p => p.status !== 'In Stock').length,
     };
+    const configuredProducts = products.filter(product =>
+        product.availabilityDate ||
+        product.remainingQty != null ||
+        product.status !== 'In Stock'
+    );
 
     /* ── Handlers ── */
     const openAddItem = () => {
@@ -176,7 +182,7 @@ const Products = () => {
                     await productApi.delete(product.id);
                     showToast('Product deleted');
                     fetchData();
-                } catch (err) {
+                } catch {
                     showToast('Failed to delete product', 'error');
                 }
             },
@@ -206,7 +212,7 @@ const Products = () => {
     const openSoldOut = (product) => {
         setSoldOutProduct(product);
         setSoldOutStatus(product.status);
-        setRemainingQty('');
+        setRemainingQty(product.remainingQty != null ? String(product.remainingQty) : '');
         setShowSoldOut(true);
     };
 
@@ -214,20 +220,22 @@ const Products = () => {
         if (!soldOutProduct) return;
         setActionLoading(true);
         try {
-            const payload = { status: soldOutStatus };
-            if (remainingQty) payload.remainingQty = remainingQty;
-            if (soldOutStatus === 'In Stock') payload.remainingQty = '';
-            await productApi.update(soldOutProduct.id, payload);
+            const payload = {
+                status: soldOutStatus,
+                remainingQty: soldOutStatus === 'In Stock' ? remainingQty : '',
+            };
+            const response = await productApi.update(soldOutProduct.id, payload);
             showToast(`${soldOutProduct.name} → ${statusConfig[soldOutStatus]?.label || soldOutStatus}`);
-            setShowSoldOut(false);
-            fetchData();
-        } catch (err) {
+            if (response?.product) setSoldOutProduct(response.product);
+            await fetchData();
+        } catch {
             showToast('Failed to update status', 'error');
         } finally {
             setActionLoading(false);
         }
     };
 
+    // eslint-disable-next-line no-unused-vars
     const handleSetStatus = async (status) => {
         if (!soldOutProduct) return;
         setActionLoading(true);
@@ -238,7 +246,7 @@ const Products = () => {
             showToast(`${soldOutProduct.name} → ${statusConfig[status]?.label || status}`);
             setShowSoldOut(false);
             fetchData();
-        } catch (err) {
+        } catch {
             showToast('Failed to update status', 'error');
         } finally {
             setActionLoading(false);
@@ -272,7 +280,7 @@ const Products = () => {
                 <h1 className="text-2xl font-bold text-white">Menu Management</h1>
                 <div className="flex items-center gap-4 flex-1 max-w-xl px-8">
                     <div className="relative w-full">
-                        <span className="material-symbols-outlined absolute inset-y-0 left-4 flex items-center text-slate-500 text-xl">search</span>
+                        <span className="material-symbols-outlined pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl leading-none text-slate-500">search</span>
                         <input
                             type="text"
                             placeholder="Search menu items..."
@@ -284,24 +292,14 @@ const Products = () => {
                 </div>
                 <div className="flex items-center gap-3">
                     {(canManageCategories || canManageProducts) && (
-                        <>
-                            {canManageCategories && (
-                                <button
-                                    onClick={() => { setCatForm({ name: '', description: '' }); setShowAddCategory(true); }}
-                                    className="px-5 py-3 rounded-xl border border-white/10 hover:bg-white/5 font-medium transition-all text-sm text-white cursor-pointer"
-                                >
-                                    + Add Category
-                                </button>
-                            )}
-                            {canManageProducts && (
-                                <button
-                                    onClick={openAddItem}
-                                    className="px-5 py-3 rounded-xl bg-primary hover:bg-primary/90 font-semibold transition-all text-sm text-white cursor-pointer"
-                                >
-                                    + Add Item
-                                </button>
-                            )}
-                        </>
+                        <button
+                            type="button"
+                            onClick={() => setShowCreateMenu(true)}
+                            className="flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-white transition-all hover:bg-primary/90 cursor-pointer"
+                        >
+                            <span className="material-symbols-outlined text-lg leading-none">add</span>
+                            <span>Add</span>
+                        </button>
                     )}
                 </div>
             </header>
@@ -338,7 +336,8 @@ const Products = () => {
                 </div>
 
                 {/* Menu list — this is the only part that scrolls */}
-                <div className="flex-1 overflow-y-auto pt-5 hide-scrollbar pr-1">
+                <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_320px_320px] gap-4 pt-5">
+                <div className="overflow-y-auto hide-scrollbar pr-1">
                     {filtered.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-24 text-slate-500">
                             <span className="material-symbols-outlined text-6xl mb-4">restaurant_menu</span>
@@ -353,65 +352,61 @@ const Products = () => {
                                 return (
                                     <article
                                         key={product.id}
-                                        className={`bg-slate-panel rounded-2xl border border-primary/10 flex items-center gap-5 px-6 py-4 transition-all hover:border-primary/30 group ${
-                                            product.status !== 'In Stock' ? 'opacity-60' : ''
+                                        onClick={() => openSoldOut(product)}
+                                        onKeyDown={(event) => {
+                                            if (event.key === 'Enter' || event.key === ' ') openSoldOut(product);
+                                        }}
+                                        role="button"
+                                        tabIndex={0}
+                                        className={`bg-slate-panel rounded-xl border flex items-center gap-3 px-4 py-3 transition-all cursor-pointer group ${
+                                            soldOutProduct?.id === product.id
+                                                ? 'border-primary bg-primary/10 ring-1 ring-primary/30'
+                                                : 'border-primary/10 hover:border-primary/30'
+                                        } ${product.status !== 'In Stock' ? 'opacity-70' : ''
                                         }`}
                                     >
+                                        {product.remainingQty != null && (
+                                            <div className={`flex size-12 flex-shrink-0 flex-col items-center justify-center rounded-lg border ${
+                                                product.status === 'Out of Stock'
+                                                    ? 'border-red-500/30 bg-red-500/10 text-red-400'
+                                                    : 'border-amber-500/25 bg-amber-500/10 text-amber-300'
+                                            }`}>
+                                                <span className="text-2xl font-black leading-none tabular-nums">{product.remainingQty}</span>
+                                                <span className="mt-0.5 text-[7px] font-black uppercase tracking-wider">Left</span>
+                                            </div>
+                                        )}
                                         {/* Left: name + category + description */}
                                         <div className="flex-1 min-w-0">
-                                            <div className="flex items-center gap-3 mb-1">
-                                                <h3 className="text-base font-bold text-white truncate">{product.name}</h3>
-                                                <span className="px-3 py-0.5 bg-white/5 rounded-full text-[10px] font-bold uppercase tracking-wider text-slate-400 flex-shrink-0">
+                                            <div className="flex items-center gap-2 mb-0.5">
+                                                <h3 className="text-sm font-bold text-white truncate">{product.name}</h3>
+                                                <span className="px-2 py-0.5 bg-white/5 rounded-full text-[9px] font-bold uppercase tracking-wider text-slate-400 flex-shrink-0">
                                                     {catName}
                                                 </span>
-                                                {product.remainingQty != null && product.status !== 'In Stock' && (
-                                                    <span className="px-3 py-0.5 bg-amber-500/10 border border-amber-500/20 rounded-full text-[10px] font-bold text-amber-400 flex-shrink-0">
+                                                {product.remainingQty != null && (
+                                                    <span className="hidden px-3 py-0.5 bg-amber-500/10 border border-amber-500/20 rounded-full text-[10px] font-bold text-amber-400 flex-shrink-0">
                                                         Còn {product.remainingQty}
                                                     </span>
                                                 )}
                                             </div>
                                             {product.description && (
-                                                <p className="text-xs text-slate-500 truncate">{product.description}</p>
+                                                <p className="text-[11px] text-slate-500 truncate">{product.description}</p>
                                             )}
                                         </div>
 
                                         {/* Status badge */}
-                                        <span className={`px-4 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider flex-shrink-0 ${st.bg} ${st.text}`}>
+                                        <span className={`px-3 py-1 rounded-full text-[9px] font-bold uppercase tracking-wider flex-shrink-0 ${st.bg} ${st.text}`}>
                                             {st.label}
                                         </span>
 
                                         {/* Actions */}
                                         <div className="flex items-center gap-2 flex-shrink-0">
-                                            {product.status === 'In Stock' ? (
-                                                <button
-                                                    onClick={() => openSoldOut(product)}
-                                                    className="px-4 py-2.5 rounded-xl border border-white/10 text-xs font-semibold hover:bg-white/5 transition-colors uppercase tracking-tight text-white cursor-pointer whitespace-nowrap"
-                                                >
-                                                    Set Sold Out
-                                                </button>
-                                            ) : (
-                                                <button
-                                                    onClick={() => { setSoldOutProduct(product); handleSetStatus('In Stock'); }}
-                                                    className="px-4 py-2.5 rounded-xl bg-primary/20 border border-primary text-primary text-xs font-semibold hover:bg-primary hover:text-white transition-all uppercase tracking-tight cursor-pointer whitespace-nowrap"
-                                                >
-                                                    Activate
-                                                </button>
-                                            )}
                                             {canManageProducts && (
-                                                <>
-                                                    <button
-                                                        onClick={() => openEditItem(product)}
-                                                        className="size-10 rounded-xl border border-white/10 flex items-center justify-center hover:bg-white/5 transition-colors cursor-pointer"
-                                                    >
-                                                        <span className="material-symbols-outlined text-lg text-white">edit</span>
-                                                    </button>
-                                                    <button
-                                                        onClick={() => handleDeleteProduct(product)}
-                                                        className="size-10 rounded-xl border border-white/10 flex items-center justify-center hover:bg-red-500/20 hover:border-red-500/30 transition-colors cursor-pointer"
-                                                    >
-                                                        <span className="material-symbols-outlined text-lg text-red-400">delete</span>
-                                                    </button>
-                                                </>
+                                                <button
+                                                    onClick={(event) => { event.stopPropagation(); openEditItem(product); }}
+                                                    className="size-9 rounded-lg border border-white/10 flex items-center justify-center hover:bg-white/5 transition-colors cursor-pointer"
+                                                >
+                                                    <span className="material-symbols-outlined text-base leading-none text-white">edit</span>
+                                                </button>
                                             )}
                                         </div>
                                     </article>
@@ -419,6 +414,47 @@ const Products = () => {
                             })}
                         </section>
                     )}
+                </div>
+                <aside className="min-h-0 overflow-y-auto rounded-2xl border border-primary/15 bg-slate-panel hide-scrollbar">
+                    <div className="border-b border-white/10 px-4 py-3">
+                        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Daily availability</p>
+                        <h2 className="mt-1 truncate text-base font-bold text-white">{soldOutProduct ? soldOutProduct.name : 'Select a menu item'}</h2>
+                    </div>
+                    {showSoldOut && soldOutProduct ? (
+                        <div className="space-y-3 p-4">
+                            <div className="grid grid-cols-1 gap-2">
+                                <button type="button" onClick={() => setSoldOutStatus('In Stock')} className={`flex h-10 items-center gap-2 rounded-lg border px-3 cursor-pointer ${soldOutStatus === 'In Stock' ? 'border-emerald-500 bg-emerald-500/15 text-emerald-400' : 'border-white/10 text-slate-400'}`}><span className="material-symbols-outlined text-base leading-none">check_circle</span><span className="text-[10px] font-black uppercase">Available</span></button>
+                                <button type="button" onClick={() => { setSoldOutStatus('Out of Stock'); setRemainingQty('0'); }} className={`flex h-10 items-center gap-2 rounded-lg border px-3 cursor-pointer ${soldOutStatus === 'Out of Stock' ? 'border-red-500 bg-red-500/15 text-red-400' : 'border-white/10 text-slate-400'}`}><span className="material-symbols-outlined text-base leading-none">event_busy</span><span className="text-[10px] font-black uppercase">Sold out today</span></button>
+                                <button type="button" onClick={() => { setSoldOutStatus('Disabled'); setRemainingQty(''); }} className={`flex h-10 items-center gap-2 rounded-lg border px-3 cursor-pointer ${soldOutStatus === 'Disabled' ? 'border-slate-400 bg-slate-500/15 text-slate-300' : 'border-white/10 text-slate-400'}`}><span className="material-symbols-outlined text-base leading-none">block</span><span className="text-[10px] font-black uppercase">Sold out everyday</span></button>
+                            </div>
+                            <div className="rounded-lg border border-white/10 bg-background-dark/70 p-3 text-center">
+                                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Remaining today</p>
+                                <p className="mt-1 text-3xl font-black tabular-nums text-white">{remainingQty || '—'}</p>
+                                <p className="text-[10px] text-slate-500">{remainingQty === '' ? 'Unlimited' : 'units'}</p>
+                            </div>
+                            <div className="grid grid-cols-3 gap-2">
+                                {['1','2','3','4','5','6','7','8','9'].map(key => <button key={key} type="button" onClick={() => { setSoldOutStatus('In Stock'); handleKeypad(key); }} className="h-10 rounded-lg border border-white/10 bg-white/[0.04] text-base font-bold text-white hover:border-primary/50 cursor-pointer">{key}</button>)}
+                                <button type="button" onClick={() => setRemainingQty('')} className="h-10 rounded-lg border border-red-500/20 bg-red-500/10 text-sm font-black text-red-400 cursor-pointer">C</button>
+                                <button type="button" onClick={() => { setSoldOutStatus('In Stock'); handleKeypad('0'); }} className="h-10 rounded-lg border border-white/10 bg-white/[0.04] text-base font-bold text-white cursor-pointer">0</button>
+                                <button type="button" onClick={() => handleKeypad('backspace')} className="flex h-10 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-white cursor-pointer"><span className="material-symbols-outlined text-base leading-none">backspace</span></button>
+                            </div>
+                            <button type="button" onClick={handleConfirmSoldOut} disabled={actionLoading} className="h-10 w-full rounded-lg bg-primary text-[10px] font-black uppercase tracking-wider text-white disabled:opacity-50 cursor-pointer">{actionLoading ? 'Saving…' : 'Save availability'}</button>
+                        </div>
+                    ) : (
+                        <div className="flex min-h-52 flex-col items-center justify-center px-8 text-center text-slate-500"><span className="material-symbols-outlined text-5xl">touch_app</span><p className="mt-3 text-sm font-semibold">Choose a dish from the menu list</p></div>
+                    )}
+                </aside>
+                <aside className="min-h-0 overflow-hidden rounded-2xl border border-primary/15 bg-slate-panel">
+                    <div className="h-full">
+                        <div className="flex items-center justify-between px-5 py-4"><div><p className="text-sm font-black text-white">Items already set</p><p className="text-[10px] text-slate-500">Daily limits and unavailable items</p></div><span className="rounded-full bg-primary/15 px-2.5 py-1 text-xs font-black text-primary">{configuredProducts.length}</span></div>
+                        <div className="h-[calc(100%-76px)] overflow-y-auto px-3 pb-3 hide-scrollbar">
+                            {configuredProducts.length > 0 ? configuredProducts.map(product => {
+                                const config = statusConfig[product.status] || defaultSt;
+                                return <button key={product.id} type="button" onClick={() => openSoldOut(product)} className="mb-2 flex w-full items-center gap-3 rounded-xl border border-white/5 bg-background-dark/45 px-3 py-3 text-left hover:border-primary/30 cursor-pointer"><span className={`flex size-8 items-center justify-center rounded-lg ${config.bg} ${config.text}`}><span className="material-symbols-outlined text-base">{config.icon}</span></span><span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold text-white">{product.name}</span><span className={`text-[10px] font-semibold ${config.text}`}>{config.label}</span></span>{product.remainingQty != null && <span className={`flex size-12 items-center justify-center rounded-xl text-2xl font-black tabular-nums ${config.bg} ${config.text}`}>{product.remainingQty}</span>}</button>;
+                            }) : <p className="px-3 pb-5 text-center text-xs text-slate-600">No items have been set yet.</p>}
+                        </div>
+                    </div>
+                </aside>
                 </div>
             </div>
 
@@ -437,7 +473,7 @@ const Products = () => {
             {/* ═══════════════════════════════════════════ */}
             {/* ── SOLD OUT POPUP (centered modal)        ── */}
             {/* ═══════════════════════════════════════════ */}
-            {showSoldOut && soldOutProduct && (
+            {legacyAvailabilityModalEnabled && showSoldOut && soldOutProduct && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
                     <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowSoldOut(false)} />
                     <div className="relative w-full max-w-4xl bg-slate-panel rounded-2xl shadow-2xl border border-white/5 flex flex-col max-h-[560px] overflow-hidden animate-slide-in">
@@ -522,7 +558,7 @@ const Products = () => {
                                     >
                                         <div className="flex flex-col">
                                             <span className={`text-sm font-bold ${soldOutStatus === 'In Stock' ? 'text-emerald-500' : 'text-white/80'}`}>Available</span>
-                                            <span className={`text-xs ${soldOutStatus === 'In Stock' ? 'text-emerald-500/70' : 'text-white/40'}`}>Item is active and ready to order</span>
+                                            <span className={`text-xs ${soldOutStatus === 'In Stock' ? 'text-emerald-500/70' : 'text-white/40'}`}>Set a daily quantity below, or leave blank for unlimited</span>
                                         </div>
                                         {soldOutStatus === 'In Stock' && (
                                             <div className="bg-emerald-600 rounded-full p-1">
@@ -612,6 +648,57 @@ const Products = () => {
             {/* ═══════════════════════════════════════════ */}
             {/* ── ADD / EDIT ITEM MODAL ──                */}
             {/* ═══════════════════════════════════════════ */}
+            {showCreateMenu && (
+                <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+                    <button
+                        type="button"
+                        aria-label="Close add menu"
+                        className="absolute inset-0 bg-black/65 backdrop-blur-sm cursor-default"
+                        onClick={() => setShowCreateMenu(false)}
+                    />
+                    <div className="relative w-full max-w-sm rounded-2xl border border-primary/20 bg-background-dark p-5 shadow-2xl">
+                        <div className="mb-4 flex items-center justify-between">
+                            <div>
+                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Create new</p>
+                                <h2 className="mt-1 text-lg font-bold text-white">What do you want to add?</h2>
+                            </div>
+                            <button type="button" onClick={() => setShowCreateMenu(false)} className="flex size-9 items-center justify-center rounded-lg border border-white/10 text-slate-400 hover:text-white cursor-pointer">
+                                <span className="material-symbols-outlined text-lg leading-none">close</span>
+                            </button>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                            {canManageCategories && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setShowCreateMenu(false);
+                                        setCatForm({ name: '', description: '' });
+                                        setShowAddCategory(true);
+                                    }}
+                                    className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] text-slate-300 transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-white cursor-pointer"
+                                >
+                                    <span className="material-symbols-outlined text-3xl leading-none text-primary">category</span>
+                                    <span className="text-sm font-bold">Category</span>
+                                </button>
+                            )}
+                            {canManageProducts && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setShowCreateMenu(false);
+                                        openAddItem();
+                                    }}
+                                    className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] text-slate-300 transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-white cursor-pointer"
+                                >
+                                    <span className="material-symbols-outlined text-3xl leading-none text-primary">restaurant_menu</span>
+                                    <span className="text-sm font-bold">Menu Item</span>
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {showAddItem && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center">
                     <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowAddItem(false)} />
@@ -805,6 +892,18 @@ const Products = () => {
                         </div>
                         {/* Footer */}
                         <div className="px-8 py-5 border-t border-primary/10 flex items-center gap-3">
+                            {editingProduct && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setShowAddItem(false);
+                                        handleDeleteProduct(editingProduct);
+                                    }}
+                                    className="py-3.5 px-5 rounded-xl border border-red-500/30 bg-red-500/10 text-sm font-semibold text-red-400 hover:bg-red-500/20 transition-colors cursor-pointer"
+                                >
+                                    Delete Item
+                                </button>
+                            )}
                             <button
                                 onClick={() => setShowAddItem(false)}
                                 className="flex-1 py-3.5 rounded-xl border border-white/10 text-sm font-semibold text-white hover:bg-white/5 transition-colors cursor-pointer"
