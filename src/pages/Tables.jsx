@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import tableApi from '../api/tableApi';
 import usePermissions from '../hooks/usePermissions';
@@ -17,7 +17,6 @@ const defaultStatus = { color: 'slate', label: 'Unknown', bgHeader: 'bg-slate-50
 
 const noteIcon = { VIP: 'star', BIRTHDAY: 'cake', ANNIVERSARY: 'favorite', BUSINESS: 'work' };
 const noteColor = { VIP: 'text-amber-400', BIRTHDAY: 'text-pink-400', ANNIVERSARY: 'text-red-400', BUSINESS: 'text-blue-400' };
-const flagMap = { VN: '🇻🇳', US: '🇺🇸', JP: '🇯🇵', KR: '🇰🇷', CN: '🇨🇳', OTHER: '🌐' };
 const natLabel = { VN: 'VN', US: 'US', JP: 'JP', KR: 'KR', CN: 'CN', OTHER: 'Other', Vietnamese: 'VN', American: 'US', Japanese: 'JP', Korean: 'KR', Chinese: 'CN' };
 
 const elapsed = (iso) => {
@@ -34,8 +33,8 @@ const Tables = () => {
     const navigate = useNavigate();
     const { hasPermission } = usePermissions();
     const canManageTables = hasPermission('manage_tables');
-    const canCreateOrder = hasPermission('create_order');
-    const canUpdateOrder = hasPermission('update_order');
+    const longPressTimerRef = useRef(null);
+    const longPressTriggeredRef = useRef(false);
 
     const [zones, setZones] = useState([]);
     const [tables, setTables] = useState([]);
@@ -87,6 +86,7 @@ const Tables = () => {
     }, []);
 
     useEffect(() => { fetchData(); }, [fetchData]);
+    useEffect(() => () => window.clearTimeout(longPressTimerRef.current), []);
 
     // Filtered tables
     const filteredTables = tables.filter(t => {
@@ -137,6 +137,52 @@ const Tables = () => {
         setShowOpenTable(true);
     };
 
+    const startTableLongPress = (table) => {
+        if (table.status !== 'Ready') return;
+        longPressTriggeredRef.current = false;
+        window.clearTimeout(longPressTimerRef.current);
+        longPressTimerRef.current = window.setTimeout(() => {
+            longPressTriggeredRef.current = true;
+            showToast(`Reserve ${table.name} — Coming Soon!`, 'success');
+        }, 1000);
+    };
+
+    const cancelTableLongPress = () => {
+        window.clearTimeout(longPressTimerRef.current);
+        longPressTimerRef.current = null;
+    };
+
+    const handleTableClick = (table, isLoading) => {
+        cancelTableLongPress();
+        if (longPressTriggeredRef.current) {
+            longPressTriggeredRef.current = false;
+            return;
+        }
+        if (isLoading) return;
+
+        if (table.status === 'CustomerPaid') {
+            if (!canManageTables) {
+                showToast('Permission denied', 'error');
+                return;
+            }
+            setConfirmDialog({
+                message: `${table.name} has been paid. Do you want to mark this table as Ready?`,
+                onConfirm: async () => {
+                    setConfirmDialog(null);
+                    await handleCleanTable(table.id);
+                },
+            });
+            return;
+        }
+
+        if (table.status === 'Ready') {
+            promptOpenTable(table.id, table.name);
+            return;
+        }
+
+        navigate(`/tables/${table.id}`);
+    };
+
     const handleOpenTableConfirm = async () => {
         if (!guestCount) return;
         setShowOpenTable(false);
@@ -161,23 +207,6 @@ const Tables = () => {
         } catch (err) {
             showToast(err.response?.data?.message || 'Failed to clean table');
         } finally { setActionLoading(null); }
-    };
-
-    const handleDeleteTable = (id, name) => {
-        setConfirmDialog({
-            message: `Delete table "${name}"? This action cannot be undone.`,
-            onConfirm: async () => {
-                setConfirmDialog(null);
-                setActionLoading(id);
-                try {
-                    await tableApi.deleteTable(id);
-                    await fetchData();
-                    showToast('Table deleted successfully', 'success');
-                } catch (err) {
-                    showToast(err.response?.data?.message || 'Failed to delete table');
-                } finally { setActionLoading(null); }
-            },
-        });
     };
 
     const handleAddTable = async (e) => {
@@ -284,9 +313,9 @@ const Tables = () => {
             </div>
 
             {/* Scrollable Table Cards Grid */}
-            <div className="flex-1 overflow-y-auto p-8 hide-scrollbar">
+            <div className="flex-1 overflow-y-auto p-4 xl:p-5 hide-scrollbar">
                 {filteredTables.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-8 gap-3">
                         {filteredTables.map(table => {
                             const cfg = statusConfig[table.status] || defaultStatus;
                             const isLoading = actionLoading === table.id;
@@ -295,32 +324,33 @@ const Tables = () => {
                             return (
                                 <div
                                     key={table.id}
-                                    onClick={() => { if (isOccupied) navigate(`/tables/${table.id}`); }}
-                                    className={`relative bg-primary/5 border border-primary/10 rounded-xl overflow-hidden hover:border-primary/30 transition-all flex flex-col h-[200px] ${isOccupied ? 'cursor-pointer' : ''}`}
+                                    onPointerDown={() => startTableLongPress(table)}
+                                    onPointerUp={cancelTableLongPress}
+                                    onPointerLeave={cancelTableLongPress}
+                                    onPointerCancel={cancelTableLongPress}
+                                    onContextMenu={(event) => event.preventDefault()}
+                                    onClick={() => handleTableClick(table, isLoading)}
+                                    className={`relative bg-primary/5 border border-primary/10 rounded-xl overflow-hidden hover:border-primary/30 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/10 transition-all flex flex-col h-[168px] cursor-pointer ${isLoading ? 'pointer-events-none opacity-60' : ''}`}
                                 >
                                     {/* Top status bar with label */}
-                                    <div className={`${cfg.badgeBg} flex-shrink-0 h-8 px-3 flex items-center justify-between`}>
-                                        <span className="text-xs font-bold uppercase tracking-wider text-white">{cfg.label}</span>
+                                    <div className={`${cfg.badgeBg} relative flex-shrink-0 h-7 px-2.5 flex items-center justify-center`}>
+                                        <span className="text-[10px] font-bold uppercase tracking-wide text-white truncate">{cfg.label}</span>
                                             {isOccupied && (
-                                            <span className="text-[10px] text-white/70 flex items-center gap-0.5">
-                                                <span className="material-symbols-outlined text-[10px]">schedule</span>
+                                            <span className="absolute right-2.5 text-[11px] font-bold tabular-nums text-white/90">
                                                 {elapsed(table.updatedAt)}
                                             </span>
                                         )}
                                     </div>
 
                                     {/* Content */}
-                                    <div className="p-4 flex flex-col flex-1">
-                                        {/* Row 1: Table icon + zone + Price */}
-                                        <div className="flex items-center justify-between mb-3">
-                                            <div className="flex items-center gap-2.5">
-                                                <div className={`size-11 rounded-lg ${cfg.bgHeader} border ${cfg.borderCircle} flex items-center justify-center font-bold text-sm flex-shrink-0`}>
-                                                    {table.name}
-                                                </div>
-                                                <p className="text-[11px] text-slate-500">{table.zone?.name || 'No Zone'}</p>
+                                    <div className="p-2.5 flex flex-col flex-1 min-h-0 justify-center">
+                                        {/* Table name and current bill */}
+                                        <div className="flex flex-col items-center justify-center gap-1 mb-2 text-center">
+                                            <div className="flex min-h-10 items-center justify-center px-2 text-xl font-black leading-none tracking-tight">
+                                                {table.name}
                                             </div>
                                             {isOccupied && (
-                                                <span className="text-sm font-bold flex-shrink-0">
+                                                <span className="text-[11px] font-bold leading-none">
                                                     {totalBill > 0 ? `${Number(totalBill).toLocaleString('vi-VN')}đ` : '—'}
                                                 </span>
                                             )}
@@ -328,7 +358,7 @@ const Tables = () => {
 
                                         {/* Row 2: Info strip (occupied only) */}
                                         {isOccupied && (
-                                            <div className="grid grid-cols-3 gap-2 bg-white/[0.03] rounded-lg px-3 py-2 mb-3 text-[11px]">
+                                            <div className="grid grid-cols-3 gap-1 bg-white/[0.03] rounded-lg px-2 py-1.5 mb-2 text-[10px]">
                                                 <span className="inline-flex items-center gap-1 text-slate-300">
                                                     <span className="material-symbols-outlined text-xs text-slate-500">groups</span>
                                                     {table.guestCount || '—'}
@@ -348,61 +378,6 @@ const Tables = () => {
                                             </div>
                                         )}
 
-                                        {/* Spacer pushes buttons to bottom */}
-                                        <div className="flex-1" />
-
-                                        {/* Action buttons — always pinned at bottom, always 2 cols */}
-                                        <div className="grid grid-cols-2 gap-2" onClick={e => e.stopPropagation()}>
-                                            {table.status === 'Ready' && (
-                                                <>
-                                                    <button
-                                                        onClick={() => promptOpenTable(table.id, table.name)}
-                                                        disabled={isLoading}
-                                                        className="flex items-center justify-center gap-1.5 h-9 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-500 transition-colors cursor-pointer"
-                                                    >
-                                                        <span className="material-symbols-outlined text-base">person_add</span>
-                                                        <span className="text-[10px] font-bold">ESCORT</span>
-                                                    </button>
-                                                    <button
-                                                        onClick={() => showToast('🚧 Reserve — Coming Soon!', 'success')}
-                                                        disabled={isLoading}
-                                                        className="flex items-center justify-center gap-1.5 h-9 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 transition-colors cursor-pointer"
-                                                    >
-                                                        <span className="material-symbols-outlined text-base">bookmark_add</span>
-                                                        <span className="text-[10px] font-bold">RESERVE</span>
-                                                    </button>
-                                                </>
-                                            )}
-                                            {['Escort', 'Order', 'OrderCheck', 'BillCheck'].includes(table.status) && (
-                                                <>
-                                                    <button
-                                                        onClick={() => canManageTables ? handleCleanTable(table.id) : null}
-                                                        disabled={isLoading || !canManageTables}
-                                                        className={`flex items-center justify-center gap-1.5 h-9 rounded-lg transition-colors ${canManageTables ? 'bg-white/5 hover:bg-white/10 text-slate-400 cursor-pointer' : 'bg-white/[0.02] text-slate-600 cursor-not-allowed'}`}
-                                                    >
-                                                        <span className="material-symbols-outlined text-base">cleaning_services</span>
-                                                        <span className="text-[10px] font-bold">CLEAN</span>
-                                                    </button>
-                                                    <button
-                                                        onClick={() => canUpdateOrder ? navigate(`/tables/${table.id}`, { state: { openTransfer: true } }) : showToast('Permission denied', 'error')}
-                                                        className={`flex items-center justify-center gap-1.5 h-9 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 transition-colors ${canUpdateOrder ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'}`}
-                                                    >
-                                                        <span className="material-symbols-outlined text-base">swap_horiz</span>
-                                                        <span className="text-[10px] font-bold">TRANSFER</span>
-                                                    </button>
-                                                </>
-                                            )}
-                                            {table.status === 'CustomerPaid' && canManageTables && (
-                                                <button
-                                                    onClick={() => handleCleanTable(table.id)}
-                                                    disabled={isLoading}
-                                                    className="col-span-2 flex items-center justify-center gap-2 h-9 rounded-lg bg-teal-500 text-white hover:bg-teal-600 transition-colors cursor-pointer"
-                                                >
-                                                    <span className="material-symbols-outlined text-base">cleaning_services</span>
-                                                    <span className="text-[10px] font-bold uppercase">Mark as Available</span>
-                                                </button>
-                                            )}
-                                        </div>
                                     </div>
                                 </div>
                             );
@@ -411,10 +386,10 @@ const Tables = () => {
                         {/* Add Table Placeholder */}
                         <button
                             onClick={() => { setNewTableZone(activeZone !== 'all' ? activeZone : ''); setShowAddTable(true); }}
-                            className="border-2 border-dashed border-primary/20 rounded-xl flex flex-col items-center justify-center gap-2 text-slate-400 hover:border-primary/50 hover:text-primary transition-all h-[200px] cursor-pointer"
+                            className="border-2 border-dashed border-primary/20 rounded-xl flex flex-col items-center justify-center gap-1.5 text-slate-400 hover:border-primary/50 hover:text-primary transition-all h-[168px] cursor-pointer"
                         >
-                            <span className="material-symbols-outlined text-4xl">add_circle</span>
-                            <span className="font-medium text-sm">New Table</span>
+                            <span className="material-symbols-outlined text-3xl">add_circle</span>
+                            <span className="font-medium text-xs">New Table</span>
                         </button>
                     </div>
                 ) : (
@@ -729,10 +704,10 @@ const Tables = () => {
                 <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[60]">
                     <div className="bg-background-dark border border-primary/20 rounded-xl p-6 w-[380px] max-w-[90vw] shadow-2xl">
                         <div className="flex items-center gap-3 mb-4">
-                            <div className="size-10 rounded-full bg-red-500/10 flex items-center justify-center flex-shrink-0">
-                                <span className="material-symbols-outlined text-red-500">warning</span>
+                            <div className="size-10 rounded-full bg-teal-500/10 flex items-center justify-center flex-shrink-0">
+                                <span className="material-symbols-outlined text-teal-400">table_restaurant</span>
                             </div>
-                            <h3 className="text-lg font-bold">Confirm</h3>
+                            <h3 className="text-lg font-bold">Table Paid</h3>
                         </div>
                         <p className="text-sm text-slate-400 mb-6">{confirmDialog.message}</p>
                         <div className="flex gap-3">
@@ -744,9 +719,9 @@ const Tables = () => {
                             </button>
                             <button
                                 onClick={confirmDialog.onConfirm}
-                                className="flex-1 py-2.5 bg-red-500 text-white rounded-lg text-sm font-medium hover:bg-red-600 cursor-pointer"
+                                className="flex-1 py-2.5 bg-teal-500 text-white rounded-lg text-sm font-medium hover:bg-teal-600 cursor-pointer"
                             >
-                                Delete
+                                Mark Ready
                             </button>
                         </div>
                     </div>

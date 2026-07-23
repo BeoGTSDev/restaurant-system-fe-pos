@@ -52,14 +52,6 @@ const statusText = {
     CustomerPaid: 'text-teal-400',
 };
 
-const noteBadge = {
-    VIP:         { icon: 'star',                  bg: 'bg-amber-500/10',  border: 'border-amber-500/20',  text: 'text-amber-400',  hover: 'hover:border-amber-500/40' },
-    BIRTHDAY:    { icon: 'cake',                  bg: 'bg-pink-500/10',   border: 'border-pink-500/20',   text: 'text-pink-400',   hover: 'hover:border-pink-500/40' },
-    ANNIVERSARY: { icon: 'favorite',              bg: 'bg-red-500/10',    border: 'border-red-500/20',    text: 'text-red-400',    hover: 'hover:border-red-500/40' },
-    BUSINESS:    { icon: 'work',                  bg: 'bg-blue-500/10',   border: 'border-blue-500/20',   text: 'text-blue-400',   hover: 'hover:border-blue-500/40' },
-    NONE:        { icon: 'remove_circle_outline', bg: 'bg-primary/5',     border: 'border-primary/10',    text: 'text-slate-500',  hover: 'hover:border-primary/30' },
-};
-
 const TableView = () => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -73,8 +65,30 @@ const TableView = () => {
     const [loading, setLoading] = useState(true);
     const [activeCategory, setActiveCategory] = useState('all');
     const [menuSearch, setMenuSearch] = useState('');
+    const [searchExpanded, setSearchExpanded] = useState(false);
     const [cart, setCart] = useState([]);
     const [actionLoading, setActionLoading] = useState(false);
+    const [noteProductIds, setNoteProductIds] = useState([]);
+    const [selectedCartIds, setSelectedCartIds] = useState([]);
+    const [customItemNote, setCustomItemNote] = useState('');
+    const [selectedOrderItemId, setSelectedOrderItemId] = useState(null);
+    const [showOrderCheck, setShowOrderCheck] = useState(false);
+    const [showPayment, setShowPayment] = useState(false);
+    const [paymentLocked, setPaymentLocked] = useState(false);
+    const [paymentMethod, setPaymentMethod] = useState('Cash');
+    const [paymentVerified, setPaymentVerified] = useState(false);
+    const [voucherCode, setVoucherCode] = useState('');
+    const [cashReceived, setCashReceived] = useState('');
+    const [showChangeDue, setShowChangeDue] = useState(false);
+    const [showAllergyPopup, setShowAllergyPopup] = useState(false);
+    const [selectedAllergies, setSelectedAllergies] = useState([]);
+    const [localOrderNotes, setLocalOrderNotes] = useState(() => {
+        try {
+            return JSON.parse(localStorage.getItem(`pos-order-notes-${id}`) || '{}');
+        } catch {
+            return {};
+        }
+    });
 
     // Popups
     const location = useLocation();
@@ -158,19 +172,36 @@ const TableView = () => {
 
     /* ── Derived ── */
     const allOrderItems = orders.flatMap(order =>
-        (order.items || []).map(item => ({ ...item, orderId: order.id, orderCreatedAt: order.createdAt }))
+        (order.items || []).map(item => ({
+            ...item,
+            note: item.note || localOrderNotes[`${order.id}:${item.productId}`] || '',
+            orderId: order.id,
+            orderCreatedAt: order.createdAt,
+        }))
     );
 
     const totalBill = orders.reduce((sum, o) => sum + (o.totalPrice || 0), 0);
 
-    const isStaff = canCreateOrder; // POS staff have create_order permission
     const filteredProducts = products.filter(p => {
         const matchCat = activeCategory === 'all' || p.categoryId === Number(activeCategory);
-        const nameToShow = isStaff ? (p.internalName || p.name) : (p.displayName || p.name);
+        const nameToShow = p.internalName || p.name;
         const matchSearch = !menuSearch || nameToShow.toLowerCase().includes(menuSearch.toLowerCase());
         const inStock = p.status === 'In Stock';
         return matchCat && matchSearch && inStock;
     });
+
+    const getProductTone = (product) => {
+        const category = (product.category?.name || '').toLowerCase();
+        if (category.includes('pizza')) return { card: 'border-red-500/25 bg-red-500/[0.07] hover:border-red-400/60', badge: 'bg-red-500/15 text-red-300' };
+        if (category.includes('salad')) return { card: 'border-emerald-500/25 bg-emerald-500/[0.07] hover:border-emerald-400/60', badge: 'bg-emerald-500/15 text-emerald-300' };
+        if (category.includes('drink') || category.includes('beverage')) return { card: 'border-sky-500/25 bg-sky-500/[0.07] hover:border-sky-400/60', badge: 'bg-sky-500/15 text-sky-300' };
+        const tones = [
+            { card: 'border-amber-500/25 bg-amber-500/[0.07] hover:border-amber-400/60', badge: 'bg-amber-500/15 text-amber-300' },
+            { card: 'border-violet-500/25 bg-violet-500/[0.07] hover:border-violet-400/60', badge: 'bg-violet-500/15 text-violet-300' },
+            { card: 'border-cyan-500/25 bg-cyan-500/[0.07] hover:border-cyan-400/60', badge: 'bg-cyan-500/15 text-cyan-300' },
+        ];
+        return tones[Number(product.categoryId || 0) % tones.length];
+    };
 
     /* ── Cart actions ── */
     const addToCart = (product) => {
@@ -181,8 +212,16 @@ const TableView = () => {
                 updated[idx] = { ...updated[idx], quantity: updated[idx].quantity + 1 };
                 return updated;
             }
-            const nameToStore = isStaff ? (product.internalName || product.name) : (product.displayName || product.name);
-            return [...prev, { productId: product.id, name: nameToStore, price: product.price, quantity: 1, imageUrl: product.imageUrl }];
+            const nameToStore = product.internalName || product.name;
+            return [...prev, {
+                productId: product.id,
+                name: nameToStore,
+                price: product.price,
+                quantity: 1,
+                remainingQty: product.remainingQty,
+                categoryName: product.category?.name || '',
+                note: '',
+            }];
         });
     };
 
@@ -194,17 +233,66 @@ const TableView = () => {
         setCart(prev => prev.filter(c => c.productId !== productId));
     };
 
+    const noteTemplates = {
+        pizza: ['Thin crust', 'Thick crust', 'Extra cheese', 'No cheese', 'Well done'],
+        salad: ['Dressing on side', 'No onion', 'No tomato', 'Extra greens'],
+        drink: ['No ice', 'Less ice', 'No sugar', 'Less sugar'],
+        default: ['No onion', 'Less spicy', 'Extra spicy', 'No sugar', 'Less salt'],
+    };
+    const allergyOptions = ['Peanut', 'Dairy', 'Gluten', 'Shellfish', 'Egg', 'Soy'];
+    const activeNoteItems = cart.filter(item => noteProductIds.includes(item.productId));
+    const activeNoteCategories = [...new Set(activeNoteItems.map(item => item.categoryName.toLowerCase()))];
+    const activeNoteTemplates = [...new Set(activeNoteCategories.flatMap(category => {
+        if (category.includes('pizza')) return noteTemplates.pizza;
+        if (category.includes('salad')) return noteTemplates.salad;
+        if (category.includes('drink') || category.includes('beverage')) return noteTemplates.drink;
+        return noteTemplates.default;
+    }))];
+
+    const openItemNote = (item) => {
+        const ids = selectedCartIds.includes(item.productId) ? selectedCartIds : [item.productId];
+        setNoteProductIds(ids);
+        setCustomItemNote(ids.length === 1 ? item.note || '' : '');
+    };
+
+    const saveItemNote = (note) => {
+        const normalizedNote = note.trim();
+        setCart(prev => prev.map(item => (
+            noteProductIds.includes(item.productId) ? { ...item, note: normalizedNote } : item
+        )));
+        setNoteProductIds([]);
+        setSelectedCartIds([]);
+        setCustomItemNote('');
+    };
+
+    const toggleNoteTemplate = (note) => {
+        const notes = customItemNote.split(',').map(value => value.trim()).filter(Boolean);
+        setCustomItemNote(notes.includes(note) ? notes.filter(value => value !== note).join(', ') : [...notes, note].join(', '));
+    };
+
     const cartTotal = cart.reduce((s, c) => s + c.price * c.quantity, 0);
 
     /* ── Actions ── */
     const handleSendOrder = async () => {
         if (cart.length === 0) return;
+        if (table?.status === 'BillCheck' || paymentLocked) {
+            showToast('Bill is locked. No more items can be added.', 'error');
+            return;
+        }
         setActionLoading(true);
         try {
-            await orderApi.createOrder({
+            const createdOrder = await orderApi.createOrder({
                 tableId: Number(id),
-                items: cart.map(c => ({ productId: c.productId, quantity: c.quantity })),
+                items: cart.map(c => ({ productId: c.productId, quantity: c.quantity, note: c.note || undefined })),
             });
+            if (createdOrder?.orderId) {
+                const nextNotes = { ...localOrderNotes };
+                cart.forEach(item => {
+                    if (item.note) nextNotes[`${createdOrder.orderId}:${item.productId}`] = item.note;
+                });
+                setLocalOrderNotes(nextNotes);
+                localStorage.setItem(`pos-order-notes-${id}`, JSON.stringify(nextNotes));
+            }
             setCart([]);
             await fetchData();
             showToast('Order sent successfully!', 'success');
@@ -213,27 +301,104 @@ const TableView = () => {
         } finally { setActionLoading(false); }
     };
 
-    const handleOrderCheck = async () => {
-        setActionLoading(true);
-        try {
-            await orderApi.checkBill(Number(id));
-            await fetchData();
-            showToast('Bill requested!', 'success');
-        } catch (err) {
-            showToast(err.response?.data?.message || 'Failed to request bill');
-        } finally { setActionLoading(false); }
-    };
-
     const handlePay = async () => {
         setActionLoading(true);
         try {
-            await orderApi.payBill(Number(id));
+            await orderApi.payBill(Number(id), { paymentMethod });
             await fetchData();
             showToast('Payment completed!', 'success');
+            setShowPayment(false);
             setTimeout(() => navigate('/tables'), 800);
         } catch (err) {
             showToast(err.response?.data?.message || 'Failed to pay');
         } finally { setActionLoading(false); }
+    };
+
+    const openPaymentWorkspace = () => {
+        setPaymentLocked(table.status === 'BillCheck');
+        setVoucherCode('');
+        setCashReceived('');
+        setPaymentVerified(false);
+        setShowChangeDue(false);
+        setShowPayment(true);
+    };
+
+    const lockBillForPayment = async () => {
+        if (cart.length > 0) {
+            showToast('Send or remove pending cart items before Bill Check', 'error');
+            return;
+        }
+        setActionLoading(true);
+        try {
+            await orderApi.checkBill(Number(id));
+            await fetchData();
+            setPaymentLocked(true);
+            showToast('Bill locked. Select a payment method.', 'success');
+        } catch (err) {
+            showToast(err.response?.data?.message || 'Unable to lock bill');
+        } finally {
+            setActionLoading(false);
+        }
+    };
+
+    const handleCashKey = (key) => {
+        if (key === 'clear') {
+            setCashReceived('');
+            return;
+        }
+        if (key === 'backspace') {
+            setCashReceived(value => value.slice(0, -1));
+            return;
+        }
+        setCashReceived(value => `${value}${key}`.replace(/^0+(?=\d)/, '').slice(0, 12));
+    };
+
+    const confirmCashAmount = () => {
+        const received = Number(cashReceived || 0);
+        if (received < totalBill) {
+            showToast('Cash received is less than the amount due', 'error');
+            return;
+        }
+        setShowChangeDue(true);
+    };
+
+    const selectedOrderItem = allOrderItems.find(item => item.id === selectedOrderItemId);
+
+    const addSelectedOrderItemToCart = () => {
+        if (table?.status === 'BillCheck' || paymentLocked) return;
+        if (!selectedOrderItem?.product) return;
+        addToCart(selectedOrderItem.product);
+        showToast('Added 1 item to cart for confirmation', 'success');
+    };
+
+    const removeSelectedExtraFromCart = () => {
+        if (table?.status === 'BillCheck' || paymentLocked) return;
+        if (!selectedOrderItem?.productId) return;
+        const extraItem = cart.find(item => item.productId === selectedOrderItem.productId);
+        if (!extraItem) {
+            showToast('Use + first before decreasing this item', 'error');
+            return;
+        }
+        if (extraItem.quantity === 1) removeFromCart(extraItem.productId);
+        else updateCartQty(extraItem.productId, -1);
+    };
+
+    const cancelSelectedOrderItem = () => {
+        if (table?.status === 'BillCheck' || paymentLocked) return;
+        if (!selectedOrderItem) return;
+        showToast('Cancelling requires backend bill recalculation support', 'error');
+    };
+
+    const saveTableAllergies = async () => {
+        const allergyNote = selectedAllergies.length ? `ALLERGY: ${selectedAllergies.join(', ')}` : '';
+        try {
+            await tableApi.updateTable(Number(id), { specialNote: allergyNote });
+            await fetchData();
+            setShowAllergyPopup(false);
+            showToast('Allergy alert updated', 'success');
+        } catch (err) {
+            showToast(err.response?.data?.message || 'Unable to update allergy alert');
+        }
     };
 
     /* ── Loading ── */
@@ -262,15 +427,15 @@ const TableView = () => {
 
     const tableStatus = table.status;
     const canOrder = ['Escort', 'Order', 'OrderCheck'].includes(tableStatus) && canCreateOrder;
-    const canCheckBill = (['Order', 'Escort'].includes(tableStatus) && allOrderItems.length > 0) && (canUpdateOrder || canCreateOrder);
-    const canPay = tableStatus === 'BillCheck' && canCashout;
+    const canCheckBill = allOrderItems.length > 0 && (canUpdateOrder || canCreateOrder);
+    const canPay = allOrderItems.length > 0 && canCashout;
 
     return (
         <div className="flex h-full overflow-hidden">
             {/* ═══════════════ LEFT — MENU (6/10) ═══════════════ */}
             <div className="w-[60%] flex flex-col border-r border-primary/10 h-full">
                 {/* Menu Header */}
-                <div className="px-6 py-4 border-b border-primary/10 flex items-center justify-between flex-shrink-0">
+                <div className="px-6 py-3 border-b border-primary/10 flex items-center justify-between flex-shrink-0">
                     <div className="flex items-center gap-3">
                         <button
                             onClick={() => navigate('/tables')}
@@ -278,20 +443,25 @@ const TableView = () => {
                         >
                             <span className="material-symbols-outlined text-slate-400">arrow_back</span>
                         </button>
-                        <div>
-                            <h2 className="text-lg font-bold flex items-center gap-2">
-                                <span className="material-symbols-outlined text-primary">restaurant_menu</span>
-                                Menu
-                            </h2>
-                            <p className="text-xs text-slate-500">Pick items for <span className="text-primary font-semibold">{table.name}</span></p>
-                        </div>
+                        <h2 className="text-2xl font-black tracking-tight">Menu</h2>
                     </div>
-                    <div className="relative">
-                        <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">search</span>
+                    <div className={`relative flex h-10 items-center overflow-hidden rounded-xl border transition-all duration-300 ${
+                        searchExpanded ? 'w-64 border-primary/30 bg-primary/5' : 'w-10 border-primary/15 bg-primary/5'
+                    }`}>
+                        <button
+                            type="button"
+                            onClick={() => setSearchExpanded(true)}
+                            className="flex size-10 flex-shrink-0 cursor-pointer items-center justify-center text-slate-400 hover:text-primary"
+                            aria-label="Search menu"
+                        >
+                            <span className="material-symbols-outlined text-xl">search</span>
+                        </button>
                         <input
                             value={menuSearch}
                             onChange={e => setMenuSearch(e.target.value)}
-                            className="pl-10 pr-4 py-2 bg-primary/5 border border-primary/20 rounded-lg focus:ring-1 focus:ring-primary focus:outline-none text-sm w-52"
+                            onBlur={() => { if (!menuSearch) setSearchExpanded(false); }}
+                            autoFocus={searchExpanded}
+                            className={`h-full min-w-0 flex-1 bg-transparent pr-3 text-sm outline-none placeholder:text-slate-500 transition-opacity duration-200 ${searchExpanded ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
                             placeholder="Search menu..."
                             type="text"
                         />
@@ -299,7 +469,7 @@ const TableView = () => {
                 </div>
 
                 {/* Category Tabs */}
-                <div className="px-6 py-3 flex gap-2 overflow-x-auto hide-scrollbar flex-shrink-0 border-b border-primary/5">
+                <div className="px-6 py-2.5 flex flex-wrap gap-2 flex-shrink-0 border-b border-primary/5">
                     <button
                         onClick={() => setActiveCategory('all')}
                         className={`px-4 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
@@ -322,34 +492,36 @@ const TableView = () => {
                 </div>
 
                 {/* Product Grid */}
-                <div className="flex-1 overflow-y-auto p-6 hide-scrollbar">
+                <div className="flex-1 overflow-y-auto p-4 hide-scrollbar">
                     {filteredProducts.length > 0 ? (
-                        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
                             {filteredProducts.map(product => {
                                 const inCart = cart.find(c => c.productId === product.id);
-                                const nameToShow = isStaff ? (product.internalName || product.name) : (product.displayName || product.name);
+                                const nameToShow = product.internalName || product.name;
+                                const tone = getProductTone(product);
                                 return (
                                     <button
                                                 key={product.id}
                                                 onClick={() => canOrder ? addToCart(product) : showToast('Permission denied', 'error')}
                                                 disabled={!canOrder}
-                                        className={`group relative bg-white dark:bg-primary/5 border border-primary/10 rounded-xl overflow-hidden text-left transition-all cursor-pointer ${
-                                            canOrder ? 'hover:border-primary/40 hover:shadow-md active:scale-[0.98]' : 'opacity-50 cursor-not-allowed'
+                                        className={`group relative min-h-24 border rounded-xl overflow-hidden text-left transition-all cursor-pointer ${tone.card} ${
+                                            canOrder ? 'hover:shadow-md active:scale-[0.98]' : 'opacity-50 cursor-not-allowed'
                                         }`}
                                     >
-                                        {/* Image */}
-                                        <div className="h-28 bg-slate-800 flex items-center justify-center overflow-hidden">
-                                            {product.imageUrl ? (
-                                                <img src={`http://localhost:5001${product.imageUrl}`} alt={nameToShow} className="w-full h-full object-cover" />
-                                            ) : (
-                                                <span className="material-symbols-outlined text-3xl text-slate-600">fastfood</span>
-                                            )}
-                                        </div>
                                         {/* Info */}
-                                        <div className="p-3">
-                                            <h4 className="text-sm font-bold truncate">{nameToShow}</h4>
-                                            <p className="text-xs text-slate-500 mt-0.5">{product.category?.name || ''}</p>
-                                            <p className="text-sm font-bold text-primary mt-1">{formatCurrency(product.price)} <span className="text-[10px] text-slate-500 font-normal">VND</span></p>
+                                        <div className="flex h-full flex-col justify-between p-3">
+                                            <div>
+                                                <span className={`inline-flex rounded px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wide ${tone.badge}`}>{product.category?.name || 'Other'}</span>
+                                                <h4 className="mt-2 pr-7 text-sm font-bold leading-tight">{nameToShow}</h4>
+                                            </div>
+                                            <div className="mt-3 flex items-end justify-between gap-2">
+                                                <p className="text-sm font-bold text-primary">{formatCurrency(product.price)} <span className="text-[9px] text-slate-500 font-normal">VND</span></p>
+                                                {product.remainingQty !== null && product.remainingQty !== undefined && (
+                                                    <span className="rounded-md bg-amber-500/10 px-1.5 py-1 text-[9px] font-bold text-amber-400">
+                                                        Left {product.remainingQty}
+                                                    </span>
+                                                )}
+                                            </div>
                                         </div>
                                         {/* Cart badge */}
                                         {inCart && (
@@ -377,18 +549,56 @@ const TableView = () => {
                                 <span className="material-symbols-outlined text-primary text-base">shopping_cart</span>
                                 Cart ({cart.reduce((s, c) => s + c.quantity, 0)} items)
                             </h4>
-                            <button onClick={() => setCart([])} className="text-xs text-red-400 hover:text-red-300 cursor-pointer font-medium">
-                                Clear All
-                            </button>
+                            <div className="flex items-center gap-2">
+                                {selectedCartIds.length > 0 && (
+                                    <button
+                                        onClick={() => {
+                                            setNoteProductIds(selectedCartIds);
+                                            setCustomItemNote('');
+                                        }}
+                                        className="rounded-lg bg-amber-500/15 px-2.5 py-1.5 text-[10px] font-bold text-amber-400 cursor-pointer"
+                                    >
+                                        Note {selectedCartIds.length} items
+                                    </button>
+                                )}
+                                <button onClick={() => { setCart([]); setSelectedCartIds([]); }} className="text-xs text-red-400 hover:text-red-300 cursor-pointer font-medium">
+                                    Clear All
+                                </button>
+                            </div>
                         </div>
                         <div className="max-h-32 overflow-y-auto hide-scrollbar space-y-2 mb-3">
                             {cart.map(item => (
                                 <div key={item.productId} className="flex items-center justify-between bg-primary/5 rounded-lg px-3 py-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setSelectedCartIds(current => (
+                                            current.includes(item.productId)
+                                                ? current.filter(id => id !== item.productId)
+                                                : [...current, item.productId]
+                                        ))}
+                                        className={`mr-2 flex size-5 flex-shrink-0 cursor-pointer items-center justify-center rounded border ${
+                                            selectedCartIds.includes(item.productId)
+                                                ? 'border-primary bg-primary text-white'
+                                                : 'border-primary/25 text-transparent'
+                                        }`}
+                                    >
+                                        <span className="material-symbols-outlined text-xs">check</span>
+                                    </button>
                                     <div className="flex-1 min-w-0">
                                         <p className="text-xs font-bold truncate">{item.name}</p>
                                         <p className="text-[10px] text-slate-500">{formatCurrency(item.price)} VND</p>
+                                        {item.note && <p className="mt-1 truncate text-[10px] font-medium text-amber-400">Note: {item.note}</p>}
                                     </div>
                                     <div className="flex items-center gap-2 ml-3">
+                                        <button
+                                            onClick={(e) => { e.stopPropagation(); openItemNote(item); }}
+                                            className={`size-7 rounded flex items-center justify-center cursor-pointer transition-colors ${
+                                                item.note ? 'bg-amber-500/20 text-amber-400' : 'bg-primary/10 text-slate-400 hover:bg-primary/20'
+                                            }`}
+                                            title="Internal item note"
+                                        >
+                                            <span className="material-symbols-outlined text-sm">sticky_note_2</span>
+                                        </button>
                                         <button onClick={(e) => { e.stopPropagation(); updateCartQty(item.productId, -1); }} className="size-6 rounded bg-primary/10 flex items-center justify-center hover:bg-primary/20 cursor-pointer">
                                             <span className="material-symbols-outlined text-xs">remove</span>
                                         </button>
@@ -421,113 +631,119 @@ const TableView = () => {
             {/* ═══════════════ RIGHT — ORDER DETAIL (4/10) ═══════════════ */}
             <div className="w-[40%] flex flex-col h-full bg-charcoal">
                 {/* Table Info Header */}
-                <div className="px-6 py-4 border-b border-primary/10 flex-shrink-0 space-y-3">
-                    {/* Row 1: Table name + Total Bill */}
-                    <div className="flex items-center justify-between">
-                        <button
-                            onClick={() => setShowTableSwitcher(true)}
-                            className="font-bold text-lg hover:text-primary transition-colors cursor-pointer text-left flex items-center gap-1"
-                        >
-                            {table.name}
-                            <span className="material-symbols-outlined text-sm text-slate-400">unfold_more</span>
-                        </button>
-                        <div className="text-right">
-                            <p className="text-[10px] text-slate-500 uppercase font-bold">Total Bill</p>
-                            <p className="text-xl font-black text-primary">{formatCurrency(totalBill)} <span className="text-xs text-slate-500 font-normal">VND</span></p>
-                        </div>
-                    </div>
-                    {/* Row 2: Table info badges */}
-                    <div className="flex items-center gap-2 flex-wrap">
-                        {/* Zone & Status */}
-                        <span className="px-2.5 py-1 rounded-lg bg-primary/5 border border-primary/10 text-slate-400 text-[10px] font-bold tracking-wide flex items-center gap-1">
-                            <span className="material-symbols-outlined text-xs">location_on</span>
-                            {table.zone?.name || 'No Zone'}
-                        </span>
-                        <span className={`px-2.5 py-1 rounded-lg border text-[10px] font-bold uppercase tracking-wide flex items-center gap-1 ${statusText[table.status] || 'text-slate-400'} bg-primary/5 border-primary/10`}>
-                            <span className={`size-1.5 rounded-full ${statusDot[table.status] || 'bg-slate-500'}`} />
-                            {statusLabel[table.status] || table.status}
-                        </span>
-                        {/* Guest Count */}
-                        <button
-                            onClick={() => { if (canManageTables) { setNewGuestCount(table.guestCount || null); setShowGuestEdit(true); } else showToast('Permission denied', 'error'); }}
-                            className={`px-2.5 py-1 rounded-lg ${canManageTables ? 'bg-primary/5 border border-primary/15 hover:border-primary/40 hover:bg-primary/10 cursor-pointer text-slate-300' : 'bg-primary/10 border border-primary/8 text-slate-600 cursor-not-allowed'}`}
-                        >
-                            <span className="material-symbols-outlined text-xs">groups</span>
-                            {table.guestCount || '—'}
-                        </button>
-                        {/* Nationality */}
-                        <button
-                            onClick={() => { if (canManageTables) { setNewNationality(table.nationality || null); setShowNationalityEdit(true); } else showToast('Permission denied', 'error'); }}
-                            className={`px-2.5 py-1 rounded-lg border text-[10px] font-bold tracking-wide flex items-center gap-1 ${table.nationality ? 'bg-sky-500/10 border-sky-500/20 text-sky-400' : 'bg-primary/5 border-primary/10 text-slate-500'}`}
-                        >
-                            <span className="material-symbols-outlined text-xs">flag</span>
-                            {natFull[table.nationality] || table.nationality || 'No Show'}
-                        </button>
-                        {/* Special Note */}
-                        {(() => {
-                            const nb = noteBadge[table.specialNote] || noteBadge.NONE;
-                            return (
-                                <button
-                                    onClick={() => { if (canManageTables) { setNewNote(table.specialNote || null); setShowNoteEdit(true); } else showToast('Permission denied', 'error'); }}
-                                    className={`px-2.5 py-1 rounded-lg border text-[10px] font-bold uppercase tracking-wide flex items-center gap-1 ${nb.bg} ${nb.border} ${nb.text}`}
-                                >
-                                    <span className="material-symbols-outlined text-xs">{nb.icon}</span>
-                                    {table.specialNote || 'None'}
-                                </button>
-                            );
-                        })()}
-                    </div>
+                <div className="px-4 py-3 border-b border-primary/10 flex-shrink-0 flex items-center gap-2">
+                    <button
+                        onClick={() => setShowTableSwitcher(true)}
+                        className="h-9 px-3 rounded-lg border border-primary/25 bg-primary/10 text-sm font-black hover:bg-primary/20 hover:border-primary/50 transition-colors cursor-pointer flex-shrink-0"
+                    >
+                        {table.name}
+                    </button>
+                    <span className="h-9 px-2.5 rounded-lg bg-primary/5 border border-primary/10 text-slate-400 text-[10px] font-bold tracking-wide flex items-center gap-1 flex-shrink-0">
+                        <span className="material-symbols-outlined text-xs">location_on</span>
+                        {table.zone?.name || 'No Zone'}
+                    </span>
+                    <span className={`h-9 px-2.5 rounded-lg border text-[10px] font-bold uppercase tracking-wide flex items-center gap-1 flex-shrink-0 ${statusText[table.status] || 'text-slate-400'} bg-primary/5 border-primary/10`}>
+                        <span className={`size-1.5 rounded-full ${statusDot[table.status] || 'bg-slate-500'}`} />
+                        {statusLabel[table.status] || table.status}
+                    </span>
+                    <button
+                        onClick={() => { if (canManageTables) { setNewGuestCount(table.guestCount || null); setShowGuestEdit(true); } else showToast('Permission denied', 'error'); }}
+                        className={`h-9 px-2.5 rounded-lg border text-[10px] font-bold flex items-center gap-1 flex-shrink-0 ${canManageTables ? 'bg-primary/5 border-primary/15 hover:border-primary/40 hover:bg-primary/10 cursor-pointer text-slate-300' : 'bg-primary/10 border-primary/8 text-slate-600 cursor-not-allowed'}`}
+                    >
+                        <span className="material-symbols-outlined text-xs">groups</span>
+                        {table.guestCount || '—'}
+                    </button>
+                    <button
+                        onClick={() => { if (canManageTables) { setNewNationality(table.nationality || null); setShowNationalityEdit(true); } else showToast('Permission denied', 'error'); }}
+                        className={`h-9 px-2.5 rounded-lg border text-[10px] font-bold tracking-wide flex items-center gap-1 flex-shrink-0 ${table.nationality ? 'bg-sky-500/10 border-sky-500/20 text-sky-400' : 'bg-primary/5 border-primary/10 text-slate-500'}`}
+                    >
+                        <span className="material-symbols-outlined text-xs">flag</span>
+                        {natFull[table.nationality] || table.nationality || 'No Show'}
+                    </button>
                 </div>
 
                 {/* Order Items List */}
                 <div className="flex-1 overflow-y-auto hide-scrollbar">
                     {allOrderItems.length > 0 ? (
-                        <div className="px-6 py-4 space-y-3">
+                        <div className="space-y-3 pb-4">
+                            <div className="sticky top-0 z-20 space-y-2 border-b border-primary/10 bg-charcoal px-6 pb-3 pt-4 shadow-lg shadow-black/10">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const existing = table.specialNote?.startsWith('ALLERGY:')
+                                        ? table.specialNote.replace('ALLERGY:', '').split(',').map(value => value.trim()).filter(Boolean)
+                                        : [];
+                                    setSelectedAllergies(existing);
+                                    setShowAllergyPopup(true);
+                                }}
+                                className={`flex h-9 w-full items-center justify-center gap-2 rounded-lg border text-[11px] font-black uppercase tracking-wide cursor-pointer ${
+                                    table.specialNote?.startsWith('ALLERGY:')
+                                        ? 'border-red-500/50 bg-red-500/20 text-red-300 animate-pulse'
+                                        : 'border-amber-500/25 bg-amber-500/10 text-amber-400 hover:bg-amber-500/15'
+                                }`}
+                            >
+                                <span className="material-symbols-outlined text-base">warning</span>
+                                {table.specialNote?.startsWith('ALLERGY:') ? table.specialNote : 'Add customer allergy alert'}
+                            </button>
                             <div className="flex items-center justify-between mb-2">
                                 <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                                     <span className="material-symbols-outlined text-sm">receipt_long</span>
                                     Order Items ({allOrderItems.length})
                                 </h4>
+                                <div className="flex items-center gap-1">
+                                    <button disabled={!selectedOrderItem || actionLoading || table.status === 'BillCheck' || paymentLocked} onClick={cancelSelectedOrderItem} title="Cancel selected item" className="flex size-8 items-center justify-center rounded-lg bg-red-500/10 text-red-400 disabled:opacity-30 cursor-pointer">
+                                        <span className="material-symbols-outlined text-sm">close</span>
+                                    </button>
+                                    <button disabled={!selectedOrderItem || table.status === 'BillCheck' || paymentLocked} onClick={removeSelectedExtraFromCart} title="Decrease pending extra in cart" className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-slate-300 disabled:opacity-30 cursor-pointer">
+                                        <span className="material-symbols-outlined text-sm">remove</span>
+                                    </button>
+                                    <button disabled={!selectedOrderItem || table.status === 'BillCheck' || paymentLocked} onClick={addSelectedOrderItemToCart} title="Add one more to cart" className="flex size-8 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400 disabled:opacity-30 cursor-pointer">
+                                        <span className="material-symbols-outlined text-sm">add</span>
+                                    </button>
+                                </div>
                             </div>
+                            </div>
+                            <div className="space-y-3 px-6">
                             {allOrderItems.map((item, idx) => {
                                 const sCfg = itemStatusConfig[item.status] || itemStatusConfig.Pending;
                                 return (
-                                    <div key={item.id || idx} className="bg-primary/5 border border-primary/10 rounded-xl p-3 hover:border-primary/25 transition-colors">
-                                        <div className="flex items-start justify-between gap-3">
-                                            {/* Left: item info */}
+                                    <button
+                                        type="button"
+                                        key={item.id || idx}
+                                        onClick={() => setSelectedOrderItemId(current => current === item.id ? null : item.id)}
+                                        className={`w-full rounded-xl border p-3 text-left transition-colors cursor-pointer ${
+                                            selectedOrderItemId === item.id
+                                                ? 'border-primary/60 bg-primary/15 ring-1 ring-primary/20'
+                                                : 'border-primary/10 bg-primary/5 hover:border-primary/25'
+                                        }`}
+                                    >
+                                        <div className="flex items-center gap-3">
+                                            <div className="flex size-12 flex-shrink-0 items-center justify-center rounded-xl bg-primary text-2xl font-black text-white shadow-lg shadow-primary/20">
+                                                {item.quantity}
+                                            </div>
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center gap-2">
-                                                    <h5 className="text-sm font-bold truncate">{item.product?.name || `Item #${item.id}`}</h5>
+                                                    <h5 className="text-sm font-bold truncate">{item.product?.internalName || item.product?.name || `Item #${item.id}`}</h5>
                                                     <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${sCfg.bg} ${sCfg.text}`}>
                                                         {sCfg.label}
                                                     </span>
                                                 </div>
-                                                <div className="flex items-center gap-3 mt-1.5 text-[11px] text-slate-500">
-                                                    <span className="flex items-center gap-1">
-                                                        <span className="material-symbols-outlined text-[11px]">schedule</span>
-                                                        {formatTime(item.createdAt)}
-                                                    </span>
-                                                    <span className="flex items-center gap-1">
-                                                        <span className="material-symbols-outlined text-[11px]">person</span>
-                                                        Staff
-                                                    </span>
-                                                    {item.note && (
-                                                        <span className="flex items-center gap-1 text-amber-400">
-                                                            <span className="material-symbols-outlined text-[11px]">sticky_note_2</span>
-                                                            {item.note}
-                                                        </span>
-                                                    )}
-                                                </div>
+                                                {item.note && (
+                                                    <div className="mt-1.5 inline-flex h-6 max-w-full items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/15 px-2 text-[9px] font-bold text-amber-300">
+                                                        <span className="material-symbols-outlined text-[11px]">sticky_note_2</span>
+                                                        <span className="truncate">{item.note}</span>
+                                                    </div>
+                                                )}
                                             </div>
-                                            {/* Right: qty & price */}
-                                            <div className="text-right flex-shrink-0">
-                                                <p className="text-xs text-slate-400">x{item.quantity}</p>
-                                                <p className="text-sm font-bold">{formatCurrency(item.price * item.quantity)} <span className="text-[10px] text-slate-500 font-normal">VND</span></p>
+                                            <div className="flex-shrink-0 text-right text-[10px] leading-5 text-slate-500">
+                                                <p className="font-semibold text-slate-400">Staff</p>
+                                                <p className="tabular-nums">{formatTime(item.createdAt)}</p>
                                             </div>
                                         </div>
-                                    </div>
+                                    </button>
                                 );
                             })}
+                            </div>
                         </div>
                     ) : (
                         <div className="flex-1 flex flex-col items-center justify-center h-full text-slate-500 gap-3 py-16">
@@ -550,7 +766,7 @@ const TableView = () => {
                     <div className="flex gap-3">
                         {canCheckBill && (
                             <button
-                                onClick={handleOrderCheck}
+                                onClick={() => setShowOrderCheck(true)}
                                 disabled={actionLoading}
                                 className="flex-1 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 bg-amber-500/15 text-amber-400 border border-amber-500/30 hover:bg-amber-500/25 transition-all cursor-pointer"
                             >
@@ -560,7 +776,7 @@ const TableView = () => {
                         )}
                         {canPay && (
                             <button
-                                onClick={handlePay}
+                                onClick={openPaymentWorkspace}
                                 disabled={actionLoading}
                                 className="flex-1 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 bg-emerald-500 text-white hover:bg-emerald-600 transition-all cursor-pointer shadow-lg shadow-emerald-500/25"
                             >
@@ -576,6 +792,207 @@ const TableView = () => {
                     </div>
                 </div>
             </div>
+
+            {/* Order check preview */}
+            {showOrderCheck && (
+                <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-5" onClick={() => setShowOrderCheck(false)}>
+                    <div className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-2xl border border-primary/20 bg-background-dark shadow-2xl" onClick={event => event.stopPropagation()}>
+                        <div className="flex items-center justify-between border-b border-primary/10 px-5 py-4">
+                            <div>
+                                <p className="text-[10px] font-bold uppercase tracking-widest text-amber-400">Review before locking bill</p>
+                                <h3 className="mt-1 text-xl font-black">Order Check · {table.name}</h3>
+                            </div>
+                            <button onClick={() => setShowOrderCheck(false)} className="flex size-9 items-center justify-center rounded-lg bg-primary/5 cursor-pointer">
+                                <span className="material-symbols-outlined">close</span>
+                            </button>
+                        </div>
+                        <div className="flex-1 overflow-y-auto p-5">
+                            <div className="mb-2 grid grid-cols-[1fr_80px] border-b border-primary/10 px-3 pb-2 text-[10px] font-black uppercase tracking-wider text-slate-500">
+                                <span>Item name</span>
+                                <span className="text-center">Quantity</span>
+                            </div>
+                            <div className="space-y-2">
+                            {allOrderItems.filter(item => item.status !== 'Cancelled').map(item => (
+                                <div key={item.id} className="grid grid-cols-[1fr_80px] items-center gap-3 rounded-xl bg-primary/5 px-3 py-2.5">
+                                    <div>
+                                        <p className="text-sm font-bold">{item.product?.internalName || item.product?.name}</p>
+                                        {item.note && <p className="mt-1 text-[10px] font-semibold text-amber-400">{item.note}</p>}
+                                    </div>
+                                    <p className="text-center text-lg font-black">{item.quantity}</p>
+                                </div>
+                            ))}
+                            </div>
+                        </div>
+                        <div className="flex justify-end border-t border-primary/10 px-5 py-4">
+                            <div className="flex gap-2">
+                                <button onClick={() => setShowOrderCheck(false)} className="h-10 rounded-lg border border-primary/15 px-4 text-xs font-bold cursor-pointer">Continue editing</button>
+                                <button onClick={() => setShowOrderCheck(false)} className="h-10 rounded-lg bg-amber-500 px-4 text-xs font-black text-white cursor-pointer">
+                                    Done
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Full-screen payment workspace */}
+            {showPayment && (
+                <div className="fixed inset-0 z-[100] flex bg-[#120d0e]">
+                    <div className="flex flex-1 flex-col">
+                        <div className="flex items-center justify-between border-b border-white/10 px-8 py-5">
+                            <div>
+                                <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-400">Payment workspace</p>
+                                <h2 className="mt-1 text-3xl font-black">{table.name}</h2>
+                            </div>
+                            <button onClick={() => setShowPayment(false)} className="flex size-11 items-center justify-center rounded-xl border border-white/10 bg-white/5 cursor-pointer">
+                                <span className="material-symbols-outlined">close</span>
+                            </button>
+                        </div>
+                        <div className="grid flex-1 grid-cols-[1fr_420px] gap-6 overflow-hidden p-8">
+                            <div className="overflow-y-auto rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+                                <h3 className="mb-4 text-sm font-black uppercase tracking-wider text-slate-400">Bill items</h3>
+                                <div className="space-y-2">
+                                    {allOrderItems.filter(item => item.status !== 'Cancelled').map(item => (
+                                        <div key={item.id} className="flex justify-between rounded-xl bg-white/[0.04] px-4 py-3">
+                                            <div>
+                                                <p className="font-bold">{item.product?.internalName || item.product?.name}</p>
+                                                {item.note && <p className="mt-1 text-xs text-amber-400">{item.note}</p>}
+                                            </div>
+                                            <p className="font-bold">x{item.quantity}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="flex flex-col rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.04] p-6">
+                                <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Amount due</p>
+                                <p className="mt-2 text-4xl font-black text-emerald-400">{formatCurrency(totalBill)} <span className="text-sm text-slate-500">VND</span></p>
+                                {!paymentLocked ? (
+                                    <>
+                                        <div className="mt-8">
+                                            <label className="text-xs font-bold uppercase tracking-wider text-slate-400">Voucher</label>
+                                            <div className="mt-2 flex gap-2">
+                                                <input value={voucherCode} onChange={event => setVoucherCode(event.target.value)} placeholder="Enter voucher code" className="h-11 min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-3 text-sm outline-none focus:border-emerald-500/50" />
+                                                <button onClick={() => showToast('Voucher validation requires backend support', 'error')} className="h-11 rounded-xl border border-white/10 px-4 text-xs font-bold cursor-pointer">Apply</button>
+                                            </div>
+                                        </div>
+                                        <div className="mt-5 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-300">
+                                            Check items and apply discounts before locking the bill. No changes are allowed afterward.
+                                        </div>
+                                        <button onClick={lockBillForPayment} disabled={actionLoading} className="mt-auto h-14 rounded-xl bg-amber-500 text-base font-black text-white hover:bg-amber-600 disabled:opacity-50 cursor-pointer">
+                                            Bill Check · Lock Bill
+                                        </button>
+                                    </>
+                                ) : (
+                                    <>
+                                        <div className="mt-6">
+                                            <div className="mb-3 flex items-center gap-2 rounded-lg bg-red-500/10 px-3 py-2 text-[10px] font-bold uppercase tracking-wide text-red-300">
+                                                <span className="material-symbols-outlined text-sm">lock</span>
+                                                Bill locked · Items and vouchers disabled
+                                            </div>
+                                            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Payment method</p>
+                                            <div className="mt-2 grid grid-cols-2 gap-2">
+                                                {['Cash', 'Card', 'Bank Transfer', 'Other'].map(method => (
+                                                    <button
+                                                        key={method}
+                                                        onClick={() => { setPaymentMethod(method); setPaymentVerified(false); }}
+                                                        className={`h-11 rounded-xl border text-xs font-bold cursor-pointer ${paymentMethod === method ? 'border-emerald-500 bg-emerald-500/15 text-emerald-400' : 'border-white/10 bg-white/5 text-slate-400'}`}
+                                                    >
+                                                        {method}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+
+                                        {paymentMethod === 'Cash' ? (
+                                            <div className="mt-5">
+                                                <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Cash received</p>
+                                                <div className="mt-2 rounded-xl bg-white/5 px-4 py-3 text-right text-2xl font-black text-white">
+                                                    {formatCurrency(Number(cashReceived || 0))} <span className="text-xs text-slate-500">VND</span>
+                                                </div>
+                                                <div className="mt-2 grid grid-cols-3 gap-2">
+                                                    {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'backspace'].map(key => (
+                                                        <button key={key} onClick={() => handleCashKey(key)} className="h-10 rounded-lg border border-white/10 bg-white/5 text-sm font-bold hover:bg-white/10 cursor-pointer">
+                                                            {key === 'backspace' ? '⌫' : key === 'clear' ? 'C' : key}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                                <button onClick={confirmCashAmount} className="mt-3 h-12 w-full rounded-xl bg-emerald-500 text-sm font-black text-white cursor-pointer">
+                                                    Confirm Cash
+                                                </button>
+                                            </div>
+                                        ) : (
+                                            <div className="mt-5">
+                                                <button
+                                                    onClick={() => setPaymentVerified(value => !value)}
+                                                    className={`flex h-12 w-full items-center justify-center gap-2 rounded-xl border text-xs font-bold cursor-pointer ${paymentVerified ? 'border-emerald-500 bg-emerald-500/15 text-emerald-400' : 'border-white/10 bg-white/5 text-slate-400'}`}
+                                                >
+                                                    <span className="material-symbols-outlined text-base">{paymentVerified ? 'check_circle' : 'radio_button_unchecked'}</span>
+                                                    Payment received and verified
+                                                </button>
+                                                <button onClick={handlePay} disabled={!paymentVerified || actionLoading} className="mt-3 h-12 w-full rounded-xl bg-emerald-500 text-sm font-black text-white disabled:opacity-40 cursor-pointer">
+                                                    Confirm Payment
+                                                </button>
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Cash change confirmation */}
+            {showChangeDue && (
+                <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/80 p-4">
+                    <div className="w-full max-w-md rounded-3xl border border-emerald-500/30 bg-background-dark p-7 text-center shadow-2xl">
+                        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
+                            <span className="material-symbols-outlined text-3xl">payments</span>
+                        </div>
+                        <p className="mt-5 text-xs font-black uppercase tracking-[0.2em] text-slate-500">Change due</p>
+                        <p className="mt-2 text-4xl font-black text-emerald-400">
+                            {formatCurrency(Number(cashReceived) - totalBill)} <span className="text-sm text-slate-500">VND</span>
+                        </p>
+                        <div className="mt-5 grid grid-cols-2 gap-2 rounded-xl bg-white/5 p-3 text-xs">
+                            <div>
+                                <p className="text-slate-500">Received</p>
+                                <p className="mt-1 font-bold">{formatCurrency(Number(cashReceived))} VND</p>
+                            </div>
+                            <div>
+                                <p className="text-slate-500">Amount due</p>
+                                <p className="mt-1 font-bold">{formatCurrency(totalBill)} VND</p>
+                            </div>
+                        </div>
+                        <button
+                            onClick={async () => { setShowChangeDue(false); await handlePay(); }}
+                            disabled={actionLoading}
+                            className="mt-6 h-13 w-full rounded-xl bg-emerald-500 text-sm font-black text-white hover:bg-emerald-600 disabled:opacity-50 cursor-pointer"
+                        >
+                            Done · Cash Out
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            {/* Allergy selector */}
+            {showAllergyPopup && (
+                <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/70 p-4" onClick={() => setShowAllergyPopup(false)}>
+                    <div className="w-full max-w-md rounded-2xl border border-red-500/25 bg-background-dark p-5 shadow-2xl" onClick={event => event.stopPropagation()}>
+                        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-red-400">Safety alert</p>
+                        <h3 className="mt-1 text-xl font-black">Customer allergies</h3>
+                        <p className="mt-1 text-xs text-slate-500">Select all that apply. This alert stays visible above Order Items.</p>
+                        <div className="mt-5 grid grid-cols-2 gap-2">
+                            {allergyOptions.map(allergy => (
+                                <button key={allergy} onClick={() => setSelectedAllergies(current => current.includes(allergy) ? current.filter(value => value !== allergy) : [...current, allergy])} className={`h-11 rounded-xl border text-xs font-bold cursor-pointer ${selectedAllergies.includes(allergy) ? 'border-red-500/50 bg-red-500/20 text-red-300' : 'border-primary/15 bg-primary/5 text-slate-400'}`}>{allergy}</button>
+                            ))}
+                        </div>
+                        <div className="mt-5 flex gap-2">
+                            <button onClick={() => setShowAllergyPopup(false)} className="h-11 flex-1 rounded-xl border border-primary/15 text-xs font-bold cursor-pointer">Cancel</button>
+                            <button onClick={saveTableAllergies} className="h-11 flex-1 rounded-xl bg-red-500 text-xs font-black text-white cursor-pointer">Save alert</button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Transfer Table Popup */}
             {showTableSwitcher && (
@@ -831,6 +1248,79 @@ const TableView = () => {
                             >
                                 <span className="material-symbols-outlined text-sm">check</span>
                                 Update
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Internal cart-item note popup */}
+            {noteProductIds.length > 0 && activeNoteItems.length > 0 && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setNoteProductIds([])}>
+                    <div className="w-full max-w-md rounded-2xl border border-primary/20 bg-background-dark p-5 shadow-2xl" onClick={event => event.stopPropagation()}>
+                        <div className="mb-4 flex items-start justify-between gap-3">
+                            <div>
+                                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-400">Internal note</p>
+                                <h3 className="mt-1 text-lg font-bold">
+                                    {activeNoteItems.length === 1 ? activeNoteItems[0].name : `${activeNoteItems.length} selected items`}
+                                </h3>
+                                <p className="mt-1 text-[10px] text-slate-500">{activeNoteCategories.join(' · ') || 'General'}</p>
+                            </div>
+                            <button onClick={() => setNoteProductIds([])} className="flex size-8 cursor-pointer items-center justify-center rounded-lg bg-primary/5 text-slate-400 hover:bg-primary/10 hover:text-white">
+                                <span className="material-symbols-outlined text-lg">close</span>
+                            </button>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2">
+                            {activeNoteTemplates.map(note => (
+                                <button
+                                    key={note}
+                                    type="button"
+                                    onClick={() => toggleNoteTemplate(note)}
+                                    className={`rounded-lg border px-3 py-2.5 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                                        customItemNote.split(',').map(value => value.trim()).includes(note)
+                                            ? 'border-amber-500/50 bg-amber-500/15 text-amber-400'
+                                            : 'border-primary/15 bg-primary/5 text-slate-300 hover:border-primary/35'
+                                    }`}
+                                >
+                                    {note}
+                                </button>
+                            ))}
+                        </div>
+
+                        <p className="mb-2 mt-4 text-[10px] font-black uppercase tracking-wider text-red-400">Allergy</p>
+                        <div className="flex flex-wrap gap-2">
+                            {allergyOptions.map(allergy => {
+                                const note = `Allergy: ${allergy}`;
+                                const selected = customItemNote.split(',').map(value => value.trim()).includes(note);
+                                return (
+                                    <button key={allergy} type="button" onClick={() => toggleNoteTemplate(note)} className={`rounded-lg border px-2.5 py-2 text-[10px] font-bold cursor-pointer ${selected ? 'border-red-500/50 bg-red-500/20 text-red-300' : 'border-primary/15 bg-primary/5 text-slate-400'}`}>
+                                        {allergy}
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        <div className="my-4 flex items-center gap-3">
+                            <span className="h-px flex-1 bg-primary/10" />
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Custom note</span>
+                            <span className="h-px flex-1 bg-primary/10" />
+                        </div>
+
+                        <textarea
+                            value={customItemNote}
+                            onChange={event => setCustomItemNote(event.target.value)}
+                            maxLength={120}
+                            rows={3}
+                            placeholder="Type an internal note for kitchen/staff..."
+                            className="w-full resize-none rounded-xl border border-primary/20 bg-primary/5 px-3 py-2.5 text-sm outline-none placeholder:text-slate-600 focus:border-primary"
+                        />
+                        <div className="mt-4 flex gap-2">
+                            <button type="button" onClick={() => saveItemNote('')} className="h-10 flex-1 rounded-lg border border-primary/15 text-xs font-bold text-slate-400 hover:bg-primary/5 cursor-pointer">
+                                Clear note
+                            </button>
+                            <button type="button" onClick={() => saveItemNote(customItemNote)} className="h-10 flex-1 rounded-lg bg-amber-500 text-xs font-bold text-white hover:bg-amber-600 cursor-pointer">
+                                Save note
                             </button>
                         </div>
                     </div>

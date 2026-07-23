@@ -1,167 +1,189 @@
-import React, { useMemo, useState, useEffect } from 'react';
-import { Form, Input, Button, message } from 'antd';
-import { LockOutlined, UserOutlined } from '@ant-design/icons';
-import axiosClient from '../api/axiosClient';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import axiosClient from '../api/axiosClient';
+
+const initialValues = {
+    email: '',
+    password: '',
+    staffCode: '',
+    pin: '',
+};
 
 const Login = () => {
+    const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
-    // Make staff the default — admin access toggles the same page (no popup)
     const [selectedRole, setSelectedRole] = useState('staff');
+    const [values, setValues] = useState(initialValues);
+    const [errors, setErrors] = useState({});
+    const [notice, setNotice] = useState(null);
+    const [showSecret, setShowSecret] = useState(false);
 
-    // Shortcut: Ctrl+Shift+A to toggle between admin and staff (ignore when typing)
     useEffect(() => {
-        const handler = (e) => {
-            // avoid triggering when focusing inputs
+        const handler = (event) => {
             const active = document.activeElement;
-            const isInputFocused = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable);
+            const isInputFocused = active && (
+                active.tagName === 'INPUT'
+                || active.tagName === 'TEXTAREA'
+                || active.isContentEditable
+            );
             if (isInputFocused) return;
 
-            if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'a' || e.key === 'A')) {
-                e.preventDefault();
-                setSelectedRole((prev) => (prev === 'admin' ? 'staff' : 'admin'));
+            if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'a') {
+                event.preventDefault();
+                setSelectedRole((role) => (role === 'admin' ? 'staff' : 'admin'));
+                setErrors({});
+                setNotice(null);
+                setShowSecret(false);
             }
         };
 
         window.addEventListener('keydown', handler);
         return () => window.removeEventListener('keydown', handler);
     }, []);
-    const navigate = useNavigate();
 
     const roleMeta = useMemo(() => ({
         admin: {
-            label: 'Administrator',
-            helper: 'Manage staff, reports, and system settings.',
             emailHint: 'admin@rms.com',
         },
         staff: {
-            label: 'Staff',
-            helper: 'Quick access for daily POS operations.',
             emailHint: 'staff@rms.com',
         },
     }), []);
 
-    const onFinish = async (values) => {
+    const handleChange = (event) => {
+        const { name, value } = event.target;
+        const nextValue = name === 'pin' ? value.replace(/\D/g, '').slice(0, 4) : value;
+        setValues((current) => ({ ...current, [name]: nextValue }));
+        setErrors((current) => ({ ...current, [name]: undefined }));
+        setNotice(null);
+    };
+
+    const validate = () => {
+        const nextErrors = {};
+
+        if (selectedRole === 'staff') {
+            if (!values.staffCode.trim()) nextErrors.staffCode = 'Please input your staff code!';
+            if (!values.pin) nextErrors.pin = 'Please input your PIN!';
+            else if (!/^\d{4}$/.test(values.pin)) nextErrors.pin = 'PIN must be exactly 4 digits';
+        } else {
+            if (!values.email.trim()) nextErrors.email = 'Please input your email!';
+            else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) nextErrors.email = 'Invalid email format!';
+            if (!values.password) nextErrors.password = 'Please input your password!';
+        }
+
+        setErrors(nextErrors);
+        return Object.keys(nextErrors).length === 0;
+    };
+
+    const handleSubmit = async (event) => {
+        event.preventDefault();
+        if (!validate()) return;
+
         setLoading(true);
+        setNotice(null);
+
         try {
             const isStaff = selectedRole === 'staff';
             const payload = isStaff
-                ? { staffCode: values.staffCode, pin: values.pin }
-                : { email: values.email, password: values.password };
-
+                ? { staffCode: values.staffCode.trim(), pin: values.pin }
+                : { email: values.email.trim(), password: values.password };
             const res = await axiosClient.post(isStaff ? '/auth/staff-login' : '/auth/login', payload);
 
             localStorage.setItem('token', res.token);
             localStorage.setItem('user', JSON.stringify(res.user));
-            // store permissions separately for quick access
             localStorage.setItem('permissions', JSON.stringify(res.user.permissions || []));
-
-            message.success(`Welcome back, ${res.user.fullName}!`);
             navigate('/');
-
         } catch (error) {
             console.error('Login Error:', error);
-            message.error(error.response?.data?.message || 'Login failed! Please check your credentials.');
+            setNotice({
+                type: 'error',
+                message: error.response?.data?.message || 'Login failed! Please check your credentials.',
+            });
         } finally {
             setLoading(false);
         }
     };
 
-    return (
-        <div className="min-h-screen relative overflow-hidden bg-[radial-gradient(circle_at_top,_rgba(116,47,55,0.28),_transparent_28%),linear-gradient(135deg,_#241819_0%,_#1a1314_45%,_#0f0b0c_100%)] flex items-center justify-center px-4 py-8">
-            <div className="absolute inset-0 opacity-40 pointer-events-none" style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
+    const fieldClassName = (field) => `w-full h-12 rounded-2xl border bg-black/20 pl-11 pr-4 text-sm text-white outline-none transition-colors placeholder:text-slate-500 focus:ring-2 ${
+        errors[field]
+            ? 'border-red-400/70 focus:border-red-400 focus:ring-red-400/15'
+            : 'border-white/10 hover:border-white/20 focus:border-primary focus:ring-primary/20'
+    }`;
 
-            <div className="relative z-10 w-full max-w-md rounded-[28px] border border-white/10 bg-[#22191a]/95 shadow-[0_30px_90px_rgba(0,0,0,0.45)] backdrop-blur-xl px-6 py-8 sm:px-8">
-                <div className="text-center mb-7">
+    const renderField = ({ name, label, type = 'text', placeholder, icon, inputMode, maxLength }) => (
+        <label className="block">
+            <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{label}</span>
+            <span className="relative block">
+                <span className="material-symbols-outlined pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[20px] text-slate-500">
+                    {icon}
+                </span>
+                <input
+                    name={name}
+                    type={type === 'password' && showSecret ? 'text' : type}
+                    value={values[name]}
+                    onChange={handleChange}
+                    placeholder={placeholder}
+                    inputMode={inputMode}
+                    maxLength={maxLength}
+                    autoComplete={name === 'password' ? 'current-password' : 'off'}
+                    aria-invalid={Boolean(errors[name])}
+                    aria-describedby={errors[name] ? `${name}-error` : undefined}
+                    className={`${fieldClassName(name)} ${type === 'password' ? 'pr-12' : ''}`}
+                />
+                {type === 'password' && (
+                    <button
+                        type="button"
+                        onClick={() => setShowSecret((visible) => !visible)}
+                        aria-label={showSecret ? 'Hide password' : 'Show password'}
+                        className="absolute right-2 top-1/2 flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-white/5 hover:text-white"
+                    >
+                        <span className="material-symbols-outlined text-[20px]">{showSecret ? 'visibility_off' : 'visibility'}</span>
+                    </button>
+                )}
+            </span>
+            {errors[name] && <span id={`${name}-error`} className="mt-1.5 block text-xs text-red-400">{errors[name]}</span>}
+        </label>
+    );
+
+    return (
+        <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_top,_rgba(116,47,55,0.28),_transparent_28%),linear-gradient(135deg,_#241819_0%,_#1a1314_45%,_#0f0b0c_100%)] px-4 py-8">
+            <div className="pointer-events-none absolute inset-0 opacity-40" style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
+
+            <div className="relative z-10 w-full max-w-md rounded-[28px] border border-white/10 bg-[#22191a]/95 px-6 py-8 shadow-[0_30px_90px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:px-8">
+                <div className="mb-7 text-center">
                     <h1 className="text-3xl font-black tracking-tight text-white">Restaurant POS System</h1>
                     <p className="mt-2 text-sm uppercase tracking-[0.28em] text-slate-400">Elegant service starts here</p>
                 </div>
 
-                <Form
-                    name="login_form"
-                    onFinish={onFinish}
-                    layout="vertical"
-                    size="large"
-                    initialValues={{ email: '', password: '', staffCode: '', pin: '' }}
-                    className="login-form"
-                >
+                {notice && (
+                    <div role="alert" className="mb-5 flex items-start gap-3 rounded-2xl border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm text-red-300">
+                        <span className="material-symbols-outlined mt-0.5 text-[19px]">error</span>
+                        <span>{notice.message}</span>
+                    </div>
+                )}
+
+                <form onSubmit={handleSubmit} noValidate className="space-y-5">
                     {selectedRole === 'staff' ? (
                         <>
-                            <Form.Item
-                                name="staffCode"
-                                label={<span className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Staff Code</span>}
-                                rules={[{ required: true, message: 'Please input your staff code!' }]}
-                            >
-                                <Input
-                                    prefix={<UserOutlined className="text-slate-500" />}
-                                    placeholder="Enter your staff code"
-                                    className="h-12 rounded-2xl border-white/10 bg-black/20 text-white placeholder:text-slate-500"
-                                />
-                            </Form.Item>
-
-                            <Form.Item
-                                name="pin"
-                                label={<span className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">4-digit PIN</span>}
-                                rules={[
-                                    { required: true, message: 'Please input your PIN!' },
-                                    { len: 4, message: 'PIN must be exactly 4 digits' },
-                                    { pattern: /^\d{4}$/, message: 'PIN must contain only digits' },
-                                ]}
-                            >
-                                <Input.Password
-                                    prefix={<LockOutlined className="text-slate-500" />}
-                                    maxLength={4}
-                                    inputMode="numeric"
-                                    placeholder="Enter 4-digit PIN"
-                                    className="h-12 rounded-2xl border-white/10 bg-black/20 text-white placeholder:text-slate-500"
-                                />
-                            </Form.Item>
+                            {renderField({ name: 'staffCode', label: 'Staff Code', placeholder: 'Enter your staff code', icon: 'person' })}
+                            {renderField({ name: 'pin', label: '4-digit PIN', type: 'password', placeholder: 'Enter 4-digit PIN', icon: 'lock', inputMode: 'numeric', maxLength: 4 })}
                         </>
                     ) : (
                         <>
-                            <Form.Item
-                                name="email"
-                                label={<span className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Email Address</span>}
-                                rules={[
-                                    { required: true, message: 'Please input your email!' },
-                                    { type: 'email', message: 'Invalid email format!' }
-                                ]}
-                            >
-                                <Input
-                                    prefix={<UserOutlined className="text-slate-500" />}
-                                    placeholder={roleMeta[selectedRole].emailHint}
-                                    className="h-12 rounded-2xl border-white/10 bg-black/20 text-white placeholder:text-slate-500"
-                                />
-                            </Form.Item>
-
-                            <Form.Item
-                                name="password"
-                                label={<span className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">Password</span>}
-                                rules={[{ required: true, message: 'Please input your password!' }]}
-                            >
-                                <Input.Password
-                                    prefix={<LockOutlined className="text-slate-500" />}
-                                    placeholder="Enter your password"
-                                    className="h-12 rounded-2xl border-white/10 bg-black/20 text-white placeholder:text-slate-500"
-                                />
-                            </Form.Item>
+                            {renderField({ name: 'email', label: 'Email Address', type: 'email', placeholder: roleMeta[selectedRole].emailHint, icon: 'person' })}
+                            {renderField({ name: 'password', label: 'Password', type: 'password', placeholder: 'Enter your password', icon: 'lock' })}
                         </>
                     )}
 
-                    <Form.Item className="mb-0">
-                        <Button
-                            type="primary"
-                            htmlType="submit"
-                            block
-                            loading={loading}
-                            className="h-14 rounded-2xl border-0 bg-gradient-to-r from-primary to-[#a24552] text-base font-black uppercase tracking-[0.18em] shadow-[0_12px_30px_rgba(116,47,55,0.35)] hover:!from-[#8d3c47] hover:!to-[#b54e5c]"
-                        >
-                            Sign In
-                        </Button>
-                    </Form.Item>
-                </Form>
-
-                {/* Admin sign-in is handled inline via role toggle (Ctrl/Cmd+Shift+A). Press same shortcut to return to Staff. */}
+                    <button
+                        type="submit"
+                        disabled={loading}
+                        className="flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-primary to-[#a24552] text-base font-black uppercase tracking-[0.18em] text-white shadow-[0_12px_30px_rgba(116,47,55,0.35)] transition-all hover:from-[#8d3c47] hover:to-[#b54e5c] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                        {loading && <span className="size-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />}
+                        {loading ? 'Signing In' : 'Sign In'}
+                    </button>
+                </form>
             </div>
         </div>
     );
