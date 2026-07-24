@@ -11,6 +11,8 @@ const Staff = () => {
     const [form, setForm] = useState({ fullName: '', email: '', staffCode: '', pin: '', roleId: '' });
     const [error, setError] = useState(null);
     const [editingId, setEditingId] = useState(null);
+    const [saving, setSaving] = useState(false);
+    const [notice, setNotice] = useState('');
 
     const fetchUsers = async () => {
         setLoading(true);
@@ -38,19 +40,31 @@ const Staff = () => {
     const handleCreate = async (e) => {
         e.preventDefault();
         setError(null);
+        setNotice('');
+        setSaving(true);
         try {
+            const payload = {
+                fullName: form.fullName.trim(),
+                email: form.email.trim(),
+                staffCode: form.staffCode.trim(),
+                roleId: Number(form.roleId),
+            };
+            if (form.pin) payload.pin = form.pin;
             if (editingId) {
-                await staffApi.update(editingId, form);
+                await staffApi.update(editingId, payload);
             } else {
-                await staffApi.create(form);
+                await staffApi.create(payload);
             }
             setShowForm(false);
             setForm({ fullName: '', email: '', staffCode: '', pin: '', roleId: '' });
             setEditingId(null);
-            fetchUsers();
+            await fetchUsers();
+            setNotice(editingId ? 'Staff updated successfully.' : 'Staff created successfully.');
         } catch (err) {
             console.error(err);
             setError(err?.response?.data?.message || err.message || 'Create failed');
+        } finally {
+            setSaving(false);
         }
     };
 
@@ -102,9 +116,13 @@ const Staff = () => {
                     Add New Staff
                 </button>
             </div>
+            {notice && <div className="mb-4 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm font-semibold text-emerald-400">{notice}</div>}
+            {!showForm && error && <div className="mb-4 rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-400">{error}</div>}
 
             {showForm && (
-                <div className="mb-6 p-4 bg-slate-panel rounded-lg">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setShowForm(false)}>
+                <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-background-dark p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
+                    <div className="mb-5 flex items-center justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-primary">Staff account</p><h3 className="text-xl font-bold text-white">{editingId ? 'Edit Staff' : 'Create Staff'}</h3></div><button onClick={() => setShowForm(false)} className="grid size-9 place-items-center rounded-lg bg-white/5"><span className="material-symbols-outlined">close</span></button></div>
                     <form onSubmit={handleCreate} className="space-y-3">
                         <div>
                             <label className="text-sm text-slate-300">Full name</label>
@@ -139,10 +157,11 @@ const Staff = () => {
                         </div>
                         {error && <div className="text-sm text-red-400">{error}</div>}
                         <div className="flex gap-3">
-                            <button type="submit" className="bg-emerald-600 px-4 py-2 rounded text-white">{editingId ? 'Save' : 'Create'}</button>
+                            <button disabled={saving} type="submit" className="bg-emerald-600 px-4 py-2 rounded text-white disabled:opacity-40">{saving ? 'Saving...' : editingId ? 'Save' : 'Create'}</button>
                             <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded border border-primary/10 text-slate-300">Cancel</button>
                         </div>
                     </form>
+                </div>
                 </div>
             )}
 
@@ -157,6 +176,7 @@ const Staff = () => {
                                 <th>Email</th>
                                 <th>Staff Code</th>
                                 <th>Role</th>
+                                <th>Current Shift</th>
                                 <th>Active</th>
                                 <th>Actions</th>
                             </tr>
@@ -168,11 +188,17 @@ const Staff = () => {
                                     <td className="text-slate-300">{u.email}</td>
                                     <td className="text-slate-300">{u.staffCode || '-'}</td>
                                     <td className="text-slate-300">{u.role?.label || u.role?.name || 'Not assigned'}</td>
+                                    <td className="text-slate-300">{u.shifts?.[0] ? (
+                                        <div>
+                                            <span className="text-emerald-400 font-semibold">{u.shifts[0].shiftName || 'Active'}</span>
+                                            <div className="text-[10px] text-slate-500">{u.shifts[0].position || 'Staff'} · {u.shifts[0].area || 'Unassigned'}</div>
+                                        </div>
+                                    ) : <span className="text-slate-500">Off shift</span>}</td>
                                     <td className="text-slate-300">{
-                                        <label className="inline-flex items-center gap-2">
-                                            <input type="checkbox" checked={!!u.isActive} onChange={() => handleToggleActive(u)} />
-                                            <span className="text-sm">{u.isActive ? 'Active' : 'Inactive'}</span>
-                                        </label>
+                                        <button type="button" onClick={() => handleToggleActive(u)} aria-pressed={!!u.isActive} className="inline-flex items-center gap-2">
+                                            <span className={`relative h-6 w-11 rounded-full transition-colors ${u.isActive ? 'bg-emerald-500' : 'bg-slate-600'}`}><span className={`absolute top-1 size-4 rounded-full bg-white transition-all ${u.isActive ? 'left-6' : 'left-1'}`} /></span>
+                                            <span className={`text-xs font-bold ${u.isActive ? 'text-emerald-400' : 'text-slate-500'}`}>{u.isActive ? 'Active' : 'Inactive'}</span>
+                                        </button>
                                     }</td>
                                     <td className="text-slate-300">
                                         <div className="flex gap-2">
@@ -183,7 +209,7 @@ const Staff = () => {
                                 </tr>
                             )) : (
                                 <tr>
-                                    <td colSpan={6} className="py-6 text-slate-400">No staff found</td>
+                                    <td colSpan={7} className="py-6 text-slate-400">No staff found</td>
                                 </tr>
                             )}
                         </tbody>

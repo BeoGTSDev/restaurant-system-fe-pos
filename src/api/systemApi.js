@@ -3,6 +3,9 @@ import axiosClient from './axiosClient';
 const systemApi = {
     getBusinessDay: () => axiosClient.get('/system/business-day'),
     startNewBusinessDay: (data = {}) => axiosClient.post('/system/business-day/start', data),
+    addCashMovement: (data) => axiosClient.post('/system/business-day/cash-movements', data),
+    closeBusinessDay: (data) => axiosClient.post('/system/business-day/close', data),
+    resetTestEnvironment: () => axiosClient.post('/system/test-reset'),
 };
 
 export default systemApi;

@@ -1,176 +1,157 @@
 import React, { useEffect, useState } from 'react';
 import RequirePermission from '../components/RequirePermission';
+import CashCounter from '../components/CashCounter';
 import systemApi from '../api/systemApi';
 
-const formatDate = (value) => {
-    if (!value) return 'Not started';
-    return new Date(`${value}T00:00:00`).toLocaleDateString('en-GB', {
-        weekday: 'long',
-        day: '2-digit',
-        month: 'long',
-        year: 'numeric',
-    });
-};
+const money = value => Number(value || 0).toLocaleString('vi-VN');
 
 const Settings = () => {
-    const [businessDay, setBusinessDay] = useState(null);
-    const [calendarDate, setCalendarDate] = useState('');
-    const [loading, setLoading] = useState(true);
-    const [starting, setStarting] = useState(false);
-    const [showConfirm, setShowConfirm] = useState(false);
+    const [day, setDay] = useState(null);
+    const [summary, setSummary] = useState(null);
+    const [movementType, setMovementType] = useState('in');
+    const [amount, setAmount] = useState('');
+    const [reason, setReason] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [closing, setClosing] = useState(false);
+    const [resetting, setResetting] = useState(false);
     const [message, setMessage] = useState(null);
 
-    const loadBusinessDay = async () => {
+    const load = async () => {
         try {
             const response = await systemApi.getBusinessDay();
-            setBusinessDay(response.data || null);
-            setCalendarDate(response.calendarDate || '');
+            setDay(response.data);
+            setSummary(response.summary);
         } catch (error) {
-            setMessage({ type: 'error', text: error.response?.data?.message || 'Unable to load business day status.' });
+            setMessage({ error: true, text: error.response?.data?.message || 'Could not load business day.' });
+        }
+    };
+    useEffect(() => { load(); }, []);
+
+    const saveMovement = async () => {
+        if (!Number(amount) || !reason.trim()) {
+            setMessage({ error: true, text: 'Enter both an amount and a reason.' });
+            return;
+        }
+        setBusy(true);
+        try {
+            const response = await systemApi.addCashMovement({ type: movementType, amount: Number(amount), reason });
+            setSummary(response.summary);
+            setAmount('');
+            setReason('');
+            setMessage({ text: `Cash ${movementType} recorded successfully.` });
+        } catch (error) {
+            setMessage({ error: true, text: error.response?.data?.message || 'Cash movement failed.' });
         } finally {
-            setLoading(false);
+            setBusy(false);
         }
     };
 
-    useEffect(() => {
-        loadBusinessDay();
-    }, []);
+    const closeDay = async ({ total, denominations }) => {
+        setBusy(true);
+        try {
+            const response = await systemApi.closeBusinessDay({ closingCash: total, denominations });
+            const difference = Number(response.summary?.difference || 0);
+            window.alert(`Business day closed.\nCash difference: ${money(difference)} VND`);
+            window.location.reload();
+        } catch (error) {
+            setClosing(false);
+            setMessage({ error: true, text: error.response?.data?.message || 'Could not close the business day.' });
+        } finally {
+            setBusy(false);
+        }
+    };
 
-    const startNewDay = async () => {
-        setStarting(true);
+    const resetTestEnvironment = async () => {
+        const confirmed = window.confirm(
+            'Reset the POS test environment?\n\n' +
+            'This will close the current business day and shifts, cancel active orders, ' +
+            'reset tables, daily stock and current cash state.\n\n' +
+            'Tables, zones, categories, menu items and paid order history will NOT be deleted.'
+        );
+        if (!confirmed) return;
+
+        setResetting(true);
         setMessage(null);
         try {
-            const response = await systemApi.startNewBusinessDay();
-            setBusinessDay(response.data);
-            setShowConfirm(false);
-            setMessage({
-                type: 'success',
-                text: 'New business day started. Daily stock and table states have been reset.',
-            });
+            await systemApi.resetTestEnvironment();
+            window.alert('Test environment reset. The POS will return to the Start screen.');
+            window.location.reload();
         } catch (error) {
-            setShowConfirm(false);
             setMessage({
-                type: 'error',
-                text: error.response?.data?.message || 'Could not start a new business day.',
+                error: true,
+                text: error.response?.data?.message || 'Could not reset the test environment.'
             });
         } finally {
-            setStarting(false);
+            setResetting(false);
         }
     };
 
+    if (closing) {
+        return <div className="h-full overflow-auto p-6 grid place-items-center"><CashCounter title="Closing Cash Count" description={`Expected cash: ${money(summary?.expectedCash)} VND. Count the actual drawer cash without adjusting it.`} confirmLabel="Close Business Day" busy={busy} onCancel={() => setClosing(false)} onConfirm={closeDay} /></div>;
+    }
+
     return (
-        <div className="p-6 lg:p-8 max-w-6xl mx-auto">
-            <div className="mb-7">
-                <p className="text-primary text-xs font-bold tracking-[0.2em] uppercase mb-2">Maison Lucas</p>
-                <h2 className="text-3xl font-bold text-white">System Settings</h2>
-                <p className="text-slate-400 text-sm mt-2">Control the restaurant business day and operational state.</p>
+        <div className="h-full overflow-auto p-6 lg:p-8 max-w-6xl mx-auto">
+            <p className="text-primary text-xs font-bold tracking-[0.2em] uppercase">Maison Lucas</p>
+            <h2 className="text-3xl font-bold text-white mt-2">Business Day & Cash</h2>
+            <p className="text-slate-400 text-sm mt-2">Manage drawer movements and close the current operating day.</p>
+
+            {message && <div className={`mt-5 rounded-xl border px-4 py-3 text-sm ${message.error ? 'border-red-500/30 bg-red-500/10 text-red-300' : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'}`}>{message.text}</div>}
+
+            <div className="mt-7 grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                {[
+                    ['Opening cash', summary?.openingCash],
+                    ['Cash sales', summary?.cashSales],
+                    ['Cash in', summary?.cashIn],
+                    ['Cash out', summary?.cashOut],
+                    ['Expected cash', summary?.expectedCash],
+                ].map(([label, value]) => <div key={label} className="rounded-xl border border-white/10 bg-slate-panel p-4"><p className="text-[10px] uppercase tracking-wider text-slate-500">{label}</p><p className="text-lg font-bold text-white mt-2">{money(value)} <small className="text-[10px] text-slate-500">VND</small></p></div>)}
             </div>
 
-            {message && (
-                <div className={`mb-6 flex items-start gap-3 rounded-xl border px-4 py-3 ${
-                    message.type === 'success'
-                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                        : 'border-red-500/30 bg-red-500/10 text-red-300'
-                }`}>
-                    <span className="material-symbols-outlined text-xl">
-                        {message.type === 'success' ? 'check_circle' : 'error'}
-                    </span>
-                    <p className="text-sm">{message.text}</p>
-                </div>
-            )}
-
-            <section className="rounded-2xl border border-white/10 bg-slate-panel overflow-hidden">
-                <div className="px-6 py-5 border-b border-white/10 flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-4">
-                        <div className="size-11 rounded-xl bg-primary/15 text-primary flex items-center justify-center">
-                            <span className="material-symbols-outlined">calendar_today</span>
+            <div className="mt-6 grid lg:grid-cols-[1fr_360px] gap-6">
+                <section className="rounded-2xl border border-white/10 bg-slate-panel overflow-hidden">
+                    <div className="px-5 py-4 border-b border-white/10"><h3 className="font-bold text-white">Cash In / Out</h3><p className="text-xs text-slate-500 mt-1">Every drawer adjustment requires a reason.</p></div>
+                    <div className="p-5">
+                        <div className="grid grid-cols-2 gap-3">
+                            {['in', 'out'].map(type => <button key={type} onClick={() => setMovementType(type)} className={`rounded-xl py-3 font-bold capitalize border ${movementType === type ? 'bg-primary border-primary text-white' : 'border-white/10 text-slate-400'}`}>Cash {type}</button>)}
                         </div>
-                        <div>
-                            <h3 className="text-white font-bold">Business Day</h3>
-                            <p className="text-slate-400 text-xs mt-1">The operating date used by POS and shift management.</p>
+                        <div className="grid sm:grid-cols-2 gap-3 mt-4">
+                            <label className="text-xs text-slate-400">Amount<input inputMode="numeric" value={amount} onChange={event => setAmount(event.target.value.replace(/\D/g, ''))} className="mt-2 w-full rounded-xl bg-background-dark border border-white/10 p-3 text-white outline-none focus:border-primary" placeholder="0 VND" /></label>
+                            <label className="text-xs text-slate-400">Reason<input value={reason} onChange={event => setReason(event.target.value)} className="mt-2 w-full rounded-xl bg-background-dark border border-white/10 p-3 text-white outline-none focus:border-primary" placeholder="Petty cash, bank deposit..." /></label>
                         </div>
+                        <button disabled={busy} onClick={saveMovement} className="mt-4 rounded-xl bg-primary px-6 py-3 text-sm font-bold text-white disabled:opacity-50">Record Cash {movementType}</button>
                     </div>
-                    <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-[10px] font-bold tracking-wider text-emerald-400 uppercase">
-                        {businessDay?.status || 'Calendar mode'}
-                    </span>
-                </div>
-
-                <div className="p-6 grid gap-6 lg:grid-cols-[1fr_340px]">
-                    <div>
-                        <p className="text-xs uppercase tracking-widest text-slate-500 font-semibold">Current business date</p>
-                        <p className="text-2xl font-bold text-white mt-2">
-                            {loading ? 'Loading...' : formatDate(businessDay?.businessDate || calendarDate)}
-                        </p>
-                        <div className="mt-6 grid sm:grid-cols-3 gap-3">
-                            {[
-                                ['inventory_2', 'Daily stock', 'Reset today’s item limits'],
-                                ['table_restaurant', 'Tables', 'Return tables to Ready'],
-                                ['point_of_sale', 'Cash control', 'Ready for a new shift'],
-                            ].map(([icon, title, description]) => (
-                                <div key={title} className="rounded-xl border border-white/10 bg-black/10 p-4">
-                                    <span className="material-symbols-outlined text-primary text-xl">{icon}</span>
-                                    <p className="text-sm font-semibold text-white mt-3">{title}</p>
-                                    <p className="text-[11px] leading-relaxed text-slate-500 mt-1">{description}</p>
-                                </div>
-                            ))}
-                        </div>
+                    <div className="border-t border-white/10">
+                        {(summary?.movements || []).length === 0 ? <p className="p-5 text-sm text-slate-500">No cash movements today.</p> : summary.movements.map(item => <div key={item.id} className="px-5 py-3 border-b border-white/5 flex items-center gap-4"><span className={`material-symbols-outlined ${item.type === 'in' ? 'text-emerald-400' : 'text-red-400'}`}>{item.type === 'in' ? 'south_west' : 'north_east'}</span><div className="flex-1"><p className="text-sm text-white">{item.reason}</p><p className="text-[10px] text-slate-500">{new Date(item.createdAt).toLocaleString()}</p></div><b className={item.type === 'in' ? 'text-emerald-400' : 'text-red-400'}>{item.type === 'in' ? '+' : '-'}{money(item.amount)}</b></div>)}
                     </div>
+                </section>
 
-                    <div className="rounded-xl border border-primary/25 bg-primary/[0.07] p-5 flex flex-col">
-                        <div className="size-12 rounded-full bg-primary/15 text-primary flex items-center justify-center mb-4">
-                            <span className="material-symbols-outlined">restart_alt</span>
-                        </div>
-                        <h4 className="text-lg font-bold text-white">Start New Business Day</h4>
-                        <p className="text-xs leading-relaxed text-slate-400 mt-2 flex-1">
-                            Use after all orders and shifts are closed. Historical sales and reports will not be deleted.
+                <aside className="rounded-2xl border border-red-500/20 bg-red-500/[0.06] p-5 h-fit">
+                    <span className="material-symbols-outlined text-red-400 text-3xl">lock_clock</span>
+                    <h3 className="font-bold text-white text-lg mt-4">Close Business Day</h3>
+                    <p className="text-xs leading-relaxed text-slate-400 mt-2">Close all orders and staff shifts, then count actual drawer cash. The system records any shortage or surplus.</p>
+                    <p className="text-xs text-slate-500 mt-4">Opened: {day?.startedAt ? new Date(day.startedAt).toLocaleString() : '—'}</p>
+                    <button onClick={() => setClosing(true)} className="mt-5 w-full rounded-xl bg-red-600 py-3 text-sm font-bold text-white hover:bg-red-700">Count & Close Day</button>
+                    <div className="border-t border-red-500/20 mt-6 pt-5">
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-amber-400">Development tools</p>
+                        <p className="text-xs leading-relaxed text-slate-500 mt-2">
+                            Return the POS to its initial Start state for step-by-step testing. Menu and table master data are preserved.
                         </p>
                         <button
                             type="button"
-                            onClick={() => setShowConfirm(true)}
-                            disabled={loading || starting}
-                            className="mt-5 w-full rounded-xl bg-primary px-4 py-3 text-sm font-bold text-white hover:bg-primary/90 disabled:opacity-50 cursor-pointer"
+                            disabled={resetting}
+                            onClick={resetTestEnvironment}
+                            className="mt-4 w-full rounded-xl border border-amber-500/40 bg-amber-500/10 py-3 text-sm font-bold text-amber-300 hover:bg-amber-500/20 disabled:opacity-50"
                         >
-                            Start New Day
+                            {resetting ? 'Resetting...' : 'Reset Test Environment'}
                         </button>
                     </div>
-                </div>
-            </section>
-
-            {showConfirm && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                    <button className="absolute inset-0 bg-black/70 backdrop-blur-sm cursor-default" onClick={() => !starting && setShowConfirm(false)} aria-label="Close" />
-                    <div className="relative w-full max-w-md rounded-2xl border border-white/10 bg-background-dark shadow-2xl">
-                        <div className="p-6">
-                            <div className="size-12 rounded-full bg-amber-500/15 text-amber-400 flex items-center justify-center">
-                                <span className="material-symbols-outlined">warning</span>
-                            </div>
-                            <h3 className="text-xl font-bold text-white mt-5">Start a new business day?</h3>
-                            <p className="text-sm text-slate-400 leading-relaxed mt-2">
-                                Daily item quantities and sold-out-today values will reset. All tables will return to Ready.
-                            </p>
-                            <p className="text-xs text-amber-300 mt-4 rounded-lg bg-amber-500/10 px-3 py-2">
-                                The system will block this action if an order or shift is still open.
-                            </p>
-                        </div>
-                        <div className="px-6 py-4 border-t border-white/10 flex gap-3">
-                            <button type="button" disabled={starting} onClick={() => setShowConfirm(false)} className="flex-1 rounded-xl border border-white/10 py-3 text-sm font-semibold text-white hover:bg-white/5 cursor-pointer">
-                                Cancel
-                            </button>
-                            <button type="button" disabled={starting} onClick={startNewDay} className="flex-1 rounded-xl bg-primary py-3 text-sm font-bold text-white hover:bg-primary/90 disabled:opacity-50 cursor-pointer">
-                                {starting ? 'Starting...' : 'Confirm Start'}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+                </aside>
+            </div>
         </div>
     );
 };
 
 export default function SettingsPage() {
-    return (
-        <RequirePermission permission="manage_shifts">
-            <Settings />
-        </RequirePermission>
-    );
+    return <RequirePermission permission="manage_shifts"><Settings /></RequirePermission>;
 }

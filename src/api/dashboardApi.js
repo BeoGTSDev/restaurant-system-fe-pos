@@ -10,6 +10,9 @@ const dashboardApi = {
     openShift: (data) => axiosClient.post('/shifts/open', data),
     closeShift: (data) => axiosClient.post('/shifts/close', data),
     getUsers: () => axiosClient.get('/users'),
+    getOperationsReport: (businessDayId) => axiosClient.get('/revenue/operations', {
+        params: businessDayId ? { businessDayId } : undefined,
+    }),
 };
 
 export default dashboardApi;

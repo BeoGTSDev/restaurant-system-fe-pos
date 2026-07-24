@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import axiosClient from '../api/axiosClient';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import tableApi from '../api/tableApi';
 import orderApi from '../api/orderApi';
@@ -51,6 +52,13 @@ const statusText = {
     BillCheck: 'text-purple-400',
     CustomerPaid: 'text-teal-400',
 };
+const specialRequestStyle = {
+    VIP: 'border-amber-500/35 bg-amber-500/15 text-amber-300',
+    BIRTHDAY: 'border-pink-500/35 bg-pink-500/15 text-pink-300',
+    ANNIVERSARY: 'border-red-500/35 bg-red-500/15 text-red-300',
+    BUSINESS: 'border-blue-500/35 bg-blue-500/15 text-blue-300',
+};
+const specialRequestIcon = { VIP: 'star', BIRTHDAY: 'cake', ANNIVERSARY: 'favorite', BUSINESS: 'work' };
 
 const TableView = () => {
     const { id } = useParams();
@@ -72,6 +80,16 @@ const TableView = () => {
     const [selectedCartIds, setSelectedCartIds] = useState([]);
     const [customItemNote, setCustomItemNote] = useState('');
     const [selectedOrderItemId, setSelectedOrderItemId] = useState(null);
+    const [selectedOrderItemIds, setSelectedOrderItemIds] = useState([]);
+    const [multiSelectMode, setMultiSelectMode] = useState(false);
+    const [showItemTransfer, setShowItemTransfer] = useState(false);
+    const [transferTargetId, setTransferTargetId] = useState('');
+    const [transferReason, setTransferReason] = useState('');
+    const [showCancelApproval, setShowCancelApproval] = useState(false);
+    const [approval, setApproval] = useState({ staffCode: '', approvedBy: null, approverName: '', reason: '' });
+    const [approvalStep, setApprovalStep] = useState(1);
+    const holdTimer = useRef(null);
+    const suppressNextItemClick = useRef(false);
     const [showOrderCheck, setShowOrderCheck] = useState(false);
     const [showPayment, setShowPayment] = useState(false);
     const [paymentLocked, setPaymentLocked] = useState(false);
@@ -80,6 +98,7 @@ const TableView = () => {
     const [voucherCode, setVoucherCode] = useState('');
     const [cashReceived, setCashReceived] = useState('');
     const [showChangeDue, setShowChangeDue] = useState(false);
+    const [paymentError, setPaymentError] = useState('');
     const [showAllergyPopup, setShowAllergyPopup] = useState(false);
     const [selectedAllergies, setSelectedAllergies] = useState([]);
     const [localOrderNotes, setLocalOrderNotes] = useState(() => {
@@ -123,6 +142,14 @@ const TableView = () => {
         { value: 'ANNIVERSARY', label: 'Anniversary', icon: 'favorite', color: 'red' },
         { value: 'BUSINESS', label: 'Business', icon: 'work', color: 'blue' },
         { value: 'NONE', label: 'None', icon: 'remove_circle_outline', color: 'slate' },
+    ];
+    const cancellationReasons = [
+        'Guest changed their mind',
+        'Wrong item ordered',
+        'Duplicate order',
+        'Kitchen unavailable',
+        'Quality issue',
+        'Staff entry error',
     ];
 
     // Toast
@@ -323,14 +350,27 @@ const TableView = () => {
 
     const handlePay = async () => {
         setActionLoading(true);
+        setPaymentError('');
         try {
-            await orderApi.payBill(Number(id), { paymentMethod });
+            await orderApi.payBill(Number(id), {
+                paymentMethod,
+                cashReceived: paymentMethod === 'Cash' ? Number(cashReceived || 0) : undefined,
+            });
             await fetchData();
             showToast('Payment completed!', 'success');
+            setShowChangeDue(false);
             setShowPayment(false);
             setTimeout(() => navigate('/tables'), 800);
+            return true;
         } catch (err) {
-            showToast(err.response?.data?.message || 'Failed to pay');
+            const backendMessage = err.response?.data?.message || 'Failed to pay';
+            const visibleMessage = backendMessage;
+            if (paymentMethod === 'Cash' && showChangeDue) {
+                setPaymentError(visibleMessage);
+            } else {
+                showToast(visibleMessage);
+            }
+            return false;
         } finally { setActionLoading(false); }
     };
 
@@ -338,6 +378,7 @@ const TableView = () => {
         setPaymentLocked(table.status === 'BillCheck');
         setVoucherCode('');
         setCashReceived('');
+        setPaymentError('');
         setPaymentVerified(false);
         setShowChangeDue(false);
         setShowPayment(true);
@@ -375,6 +416,7 @@ const TableView = () => {
 
     const confirmCashAmount = () => {
         const received = Number(cashReceived || 0);
+        setPaymentError('');
         if (received < totalBill) {
             showToast('Cash received is less than the amount due', 'error');
             return;
@@ -406,13 +448,69 @@ const TableView = () => {
     const cancelSelectedOrderItem = () => {
         if (table?.status === 'BillCheck' || paymentLocked) return;
         if (!selectedOrderItem) return;
-        showToast('Cancelling requires backend bill recalculation support', 'error');
+        setApproval({ staffCode: '', approvedBy: null, approverName: '', reason: '' });
+        setApprovalStep(1);
+        setShowCancelApproval(true);
+    };
+
+    const beginItemHold = (item) => {
+        clearTimeout(holdTimer.current);
+        holdTimer.current = setTimeout(() => {
+            suppressNextItemClick.current = true;
+            setMultiSelectMode(true);
+            setSelectedOrderItemId(item.id);
+            setSelectedOrderItemIds(current => Array.from(new Set([...current, item.id])));
+        }, 1000);
+    };
+    const endItemHold = () => clearTimeout(holdTimer.current);
+    const selectOrderItem = item => {
+        if (suppressNextItemClick.current) {
+            suppressNextItemClick.current = false;
+            return;
+        }
+        if (multiSelectMode) {
+            setSelectedOrderItemIds(current => current.includes(item.id) ? current.filter(value => value !== item.id) : [...current, item.id]);
+            setSelectedOrderItemId(item.id);
+        } else {
+            setSelectedOrderItemId(current => current === item.id ? null : item.id);
+            setSelectedOrderItemIds(current => current.includes(item.id) ? [] : [item.id]);
+        }
+    };
+    const confirmItemTransfer = async () => {
+        const picked = allOrderItems.filter(item => selectedOrderItemIds.includes(item.id));
+        const orderIds = [...new Set(picked.map(item => item.orderId))];
+        if (orderIds.length !== 1) return showToast('Selected items must belong to the same order', 'error');
+        setActionLoading(true);
+        try {
+            await orderApi.transferItems(orderIds[0], { orderItemIds: selectedOrderItemIds, targetTableId: Number(transferTargetId), reason: transferReason || 'Guest requested item transfer' });
+            setShowItemTransfer(false); setSelectedOrderItemIds([]); setSelectedOrderItemId(null); setMultiSelectMode(false);
+            await fetchData(); showToast('Selected items transferred', 'success');
+        } catch (err) { showToast(err.response?.data?.message || 'Item transfer failed', 'error'); }
+        finally { setActionLoading(false); }
+    };
+    const verifySupervisorCode = async () => {
+        setActionLoading(true);
+        try {
+            const authorized = await axiosClient.post('/auth/authorize-supervisor', { staffCode: approval.staffCode });
+            setApproval(value => ({ ...value, approvedBy: authorized.data.id, approverName: `${authorized.data.fullName} · ${authorized.data.role}` }));
+            setApprovalStep(2);
+        } catch (err) { showToast(err.response?.data?.message || 'Supervisor code was not accepted', 'error'); }
+        finally { setActionLoading(false); }
+    };
+    const confirmCancellation = async () => {
+        setActionLoading(true);
+        try {
+            await orderApi.cancelItem(selectedOrderItem.id, { approvedBy: approval.approvedBy, reason: approval.reason });
+            setShowCancelApproval(false); setSelectedOrderItemId(null); setSelectedOrderItemIds([]);
+            await fetchData(); showToast('Item cancelled with supervisor approval', 'success');
+        } catch (err) { showToast(err.response?.data?.message || 'Supervisor approval failed', 'error'); }
+        finally { setActionLoading(false); }
     };
 
     const saveTableAllergies = async () => {
         const allergyNote = selectedAllergies.length ? `ALLERGY: ${selectedAllergies.join(', ')}` : '';
         try {
-            await tableApi.updateTable(Number(id), { specialNote: allergyNote });
+            await tableApi.updateTable(Number(id), { allergyNote });
             await fetchData();
             setShowAllergyPopup(false);
             showToast('Allergy alert updated', 'success');
@@ -664,7 +762,7 @@ const TableView = () => {
             {/* ═══════════════ RIGHT — ORDER DETAIL (4/10) ═══════════════ */}
             <div className="w-[40%] flex flex-col h-full bg-charcoal">
                 {/* Table Info Header */}
-                <div className="px-4 py-3 border-b border-primary/10 flex-shrink-0 flex items-center gap-2">
+                <div className="px-4 py-3 border-b border-primary/10 flex-shrink-0 flex flex-wrap items-center gap-2">
                     <button
                         onClick={() => setShowTableSwitcher(true)}
                         className="h-9 px-3 rounded-lg border border-primary/25 bg-primary/10 text-sm font-black hover:bg-primary/20 hover:border-primary/50 transition-colors cursor-pointer flex-shrink-0"
@@ -693,6 +791,14 @@ const TableView = () => {
                         <span className="material-symbols-outlined text-xs">flag</span>
                         {natFull[table.nationality] || table.nationality || 'No Show'}
                     </button>
+                    <button
+                        onClick={() => { if (canManageTables) { setNewNote(table.specialNote || 'NONE'); setShowNoteEdit(true); } else showToast('Permission denied', 'error'); }}
+                        className={`h-9 max-w-32 rounded-lg border px-2.5 text-[10px] font-bold flex items-center gap-1 ${specialRequestStyle[table.specialNote] || 'border-primary/10 bg-primary/5 text-slate-500'}`}
+                        title={table.specialNote || 'No special request'}
+                    >
+                        <span className="material-symbols-outlined text-sm">{specialRequestIcon[table.specialNote] || 'sticky_note_2'}</span>
+                        <span className="truncate">{table.specialNote || 'No special request'}</span>
+                    </button>
                 </div>
 
                 {/* Order Items List */}
@@ -703,20 +809,20 @@ const TableView = () => {
                             <button
                                 type="button"
                                 onClick={() => {
-                                    const existing = table.specialNote?.startsWith('ALLERGY:')
-                                        ? table.specialNote.replace('ALLERGY:', '').split(',').map(value => value.trim()).filter(Boolean)
+                                    const existing = table.allergyNote?.startsWith('ALLERGY:')
+                                        ? table.allergyNote.replace('ALLERGY:', '').split(',').map(value => value.trim()).filter(Boolean)
                                         : [];
                                     setSelectedAllergies(existing);
                                     setShowAllergyPopup(true);
                                 }}
                                 className={`flex h-9 w-full items-center justify-center gap-2 rounded-lg border text-[11px] font-black uppercase tracking-wide cursor-pointer ${
-                                    table.specialNote?.startsWith('ALLERGY:')
+                                    table.allergyNote?.startsWith('ALLERGY:')
                                         ? 'border-red-500/50 bg-red-500/20 text-red-300 animate-pulse'
                                         : 'border-amber-500/25 bg-amber-500/10 text-amber-400 hover:bg-amber-500/15'
                                 }`}
                             >
                                 <span className="material-symbols-outlined text-base">warning</span>
-                                {table.specialNote?.startsWith('ALLERGY:') ? table.specialNote : 'Add customer allergy alert'}
+                                {table.allergyNote?.startsWith('ALLERGY:') ? table.allergyNote : 'Add customer allergy alert'}
                             </button>
                             <div className="flex items-center justify-between mb-2">
                                 <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
@@ -733,6 +839,9 @@ const TableView = () => {
                                     <button disabled={!selectedOrderItem || table.status === 'BillCheck' || paymentLocked} onClick={addSelectedOrderItemToCart} title="Add one more to cart" className="flex size-8 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400 disabled:opacity-30 cursor-pointer">
                                         <span className="material-symbols-outlined text-sm">add</span>
                                     </button>
+                                    <button disabled={!selectedOrderItemIds.length || table.status === 'BillCheck' || paymentLocked} onClick={() => setShowItemTransfer(true)} title="Transfer selected items" className="flex size-8 items-center justify-center rounded-lg bg-blue-500/15 text-blue-400 disabled:opacity-30 cursor-pointer">
+                                        <span className="material-symbols-outlined text-sm">move_item</span>
+                                    </button>
                                 </div>
                             </div>
                             </div>
@@ -743,9 +852,12 @@ const TableView = () => {
                                     <button
                                         type="button"
                                         key={item.id || idx}
-                                        onClick={() => setSelectedOrderItemId(current => current === item.id ? null : item.id)}
+                                        onPointerDown={() => beginItemHold(item)}
+                                        onPointerUp={endItemHold}
+                                        onPointerLeave={endItemHold}
+                                        onClick={() => selectOrderItem(item)}
                                         className={`w-full rounded-xl border p-3 text-left transition-colors cursor-pointer ${
-                                            selectedOrderItemId === item.id
+                                            selectedOrderItemIds.includes(item.id)
                                                 ? 'border-primary/60 bg-primary/15 ring-1 ring-primary/20'
                                                 : 'border-primary/10 bg-primary/5 hover:border-primary/25'
                                         }`}
@@ -969,8 +1081,14 @@ const TableView = () => {
 
             {/* Cash change confirmation */}
             {showChangeDue && (
-                <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/80 p-4">
-                    <div className="w-full max-w-md rounded-3xl border border-emerald-500/30 bg-background-dark p-7 text-center shadow-2xl">
+                <div
+                    className="fixed inset-0 z-[110] flex items-center justify-center bg-black/80 p-4"
+                    onClick={() => !actionLoading && setShowChangeDue(false)}
+                >
+                    <div
+                        className="w-full max-w-md rounded-3xl border border-emerald-500/30 bg-background-dark p-7 text-center shadow-2xl"
+                        onClick={event => event.stopPropagation()}
+                    >
                         <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
                             <span className="material-symbols-outlined text-3xl">payments</span>
                         </div>
@@ -988,10 +1106,24 @@ const TableView = () => {
                                 <p className="mt-1 font-bold">{formatCurrency(totalBill)} VND</p>
                             </div>
                         </div>
+                        {paymentError && (
+                            <div className="mt-4 flex items-start gap-3 rounded-xl border border-red-500/35 bg-red-500/10 p-3 text-left text-sm text-red-300">
+                                <span className="material-symbols-outlined text-xl">error</span>
+                                <p>{paymentError}</p>
+                            </div>
+                        )}
                         <button
-                            onClick={async () => { setShowChangeDue(false); await handlePay(); }}
+                            type="button"
+                            onClick={() => setShowChangeDue(false)}
                             disabled={actionLoading}
-                            className="mt-6 h-13 w-full rounded-xl bg-emerald-500 text-sm font-black text-white hover:bg-emerald-600 disabled:opacity-50 cursor-pointer"
+                            className="mt-6 h-13 w-full rounded-xl border border-white/10 text-sm font-bold text-slate-300 hover:bg-white/5 disabled:opacity-50 cursor-pointer"
+                        >
+                            Back to Payment
+                        </button>
+                        <button
+                            onClick={handlePay}
+                            disabled={actionLoading}
+                            className="mt-3 h-13 w-full rounded-xl bg-emerald-500 text-sm font-black text-white hover:bg-emerald-600 disabled:opacity-50 cursor-pointer"
                         >
                             Done · Cash Out
                         </button>
@@ -1038,40 +1170,67 @@ const TableView = () => {
                             </button>
                         </div>
                         <div className="overflow-y-auto hide-scrollbar flex-1">
-                            <div className="grid grid-cols-4 gap-2">
-                                {allTables.filter(t => t.id !== Number(id)).map(t => {
-                                    const isReady = t.status === 'Ready';
-                                    return (
-                                    <button
-                                        key={t.id}
-                                        onClick={async () => {
-                                            if (!isReady) {
-                                                showToast(`${t.name} is occupied — cannot transfer`, 'error');
-                                                return;
-                                            }
+                            <div className="space-y-5">
+                                {Object.entries(allTables.filter(t => t.id !== Number(id)).reduce((groups, t) => {
+                                    const zoneName = t.zone?.name || 'No Zone';
+                                    (groups[zoneName] ||= []).push(t);
+                                    return groups;
+                                }, {})).map(([zoneName, zoneTables]) => <section key={zoneName}>
+                                    <div className="mb-2 flex items-center gap-2"><span className="material-symbols-outlined text-base text-primary">location_on</span><h4 className="text-sm font-black text-white">{zoneName}</h4><span className="text-[10px] text-slate-500">{zoneTables.filter(t => t.status === 'Ready').length} available</span></div>
+                                    <div className="grid grid-cols-4 gap-2">{zoneTables.map(t => {
+                                        const isReady = t.status === 'Ready';
+                                        return <button key={t.id} disabled={!isReady} onClick={async () => {
                                             try {
                                                 await tableApi.transferTable(Number(id), t.id);
                                                 setShowTableSwitcher(false);
                                                 showToast(`Transferred to ${t.name}`, 'success');
                                                 navigate(`/tables/${t.id}`);
-                                            } catch (err) {
-                                                showToast(err?.response?.data?.message || 'Transfer failed', 'error');
-                                            }
-                                        }}
-                                        className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border transition-all cursor-pointer ${
-                                            isReady
-                                                ? 'border-primary/10 text-slate-400 hover:border-primary/30 hover:bg-primary/5'
-                                                : 'border-primary/20 text-slate-200 opacity-60 hover:border-red-400/40'
-                                        }`}
-                                    >
-                                        <span className={`size-3 rounded-full ${statusDot[t.status] || 'bg-slate-500'}`} />
-                                        <span className="font-bold text-sm">{t.name}</span>
-                                        <span className="text-[10px] text-slate-500 uppercase">{statusLabel[t.status] || t.status}</span>
-                                    </button>
-                                    );
-                                })}
+                                            } catch (err) { showToast(err?.response?.data?.message || 'Transfer failed', 'error'); }
+                                        }} className={`flex flex-col items-center gap-1.5 rounded-xl border p-3 transition-all ${isReady ? 'cursor-pointer border-emerald-500/35 bg-emerald-500/10 text-emerald-300 shadow-lg shadow-emerald-500/5 hover:bg-emerald-500/20' : 'cursor-not-allowed border-white/5 bg-white/[.02] text-slate-600 opacity-35'}`}>
+                                            <span className={`size-3 rounded-full ${statusDot[t.status] || 'bg-slate-500'}`} /><span className="text-sm font-black">{t.name}</span><span className="text-[9px] uppercase">{statusLabel[t.status] || t.status}</span>
+                                        </button>;
+                                    })}</div>
+                                </section>)}
                             </div>
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Transfer selected order items */}
+            {showItemTransfer && (
+                <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-4" onClick={() => setShowItemTransfer(false)}>
+                    <div className="w-full max-w-lg rounded-2xl border border-blue-500/25 bg-background-dark p-6" onClick={e => e.stopPropagation()}>
+                        <p className="text-[10px] font-black uppercase tracking-[.2em] text-blue-400">Item transfer</p>
+                        <h3 className="mt-1 text-xl font-black">Move {selectedOrderItemIds.length} selected item(s)</h3>
+                        <p className="mt-1 text-xs text-slate-500">Hold an item for 1 second to start multi-select, then click other items.</p>
+                        <div className="mt-5 grid grid-cols-4 gap-2">
+                            {allTables.filter(t => t.id !== Number(id) && ['Escort', 'Order', 'OrderCheck'].includes(t.status)).map(t => <button key={t.id} onClick={() => setTransferTargetId(String(t.id))} className={`h-16 rounded-xl border text-sm font-bold ${String(t.id) === transferTargetId ? 'border-blue-500 bg-blue-500/20 text-blue-300' : 'border-white/10 bg-white/5 text-slate-400'}`}>{t.name}<span className="mt-1 block text-[9px] uppercase opacity-60">{statusLabel[t.status] || t.status}</span></button>)}
+                        </div>
+                        <input value={transferReason} onChange={e => setTransferReason(e.target.value)} placeholder="Transfer reason" className="mt-4 h-11 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-white outline-none" />
+                        <div className="mt-5 flex gap-2"><button onClick={() => setShowItemTransfer(false)} className="h-11 flex-1 rounded-xl border border-white/10">Back</button><button disabled={!transferTargetId || actionLoading} onClick={confirmItemTransfer} className="h-11 flex-1 rounded-xl bg-blue-500 font-black disabled:opacity-30">Transfer items</button></div>
+                    </div>
+                </div>
+            )}
+
+            {/* Supervisor approval for a real item cancellation */}
+            {showCancelApproval && (
+                <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/75 p-4" onClick={() => setShowCancelApproval(false)}>
+                    <div className="w-full max-w-md rounded-2xl border border-red-500/30 bg-background-dark p-6" onClick={e => e.stopPropagation()}>
+                        <p className="text-[10px] font-black uppercase tracking-[.2em] text-red-400">Protected action</p>
+                        <h3 className="mt-1 text-xl font-black">Cancel {selectedOrderItem?.product?.name}</h3>
+                        <div className="mt-4 flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider"><span className={approvalStep === 1 ? 'text-red-400' : 'text-emerald-400'}>1. Staff code</span><span className="text-slate-600">→</span><span className={approvalStep === 2 ? 'text-red-400' : 'text-slate-600'}>2. Reason</span></div>
+                        {approvalStep === 1 ? <>
+                            <p className="mt-4 text-xs text-slate-500">Enter an active Leader, Assistant Manager, RM or Admin staff code. No password is required.</p>
+                            <input autoFocus value={approval.staffCode} onChange={e => setApproval({...approval, staffCode:e.target.value})} onKeyDown={e => { if (e.key === 'Enter' && approval.staffCode) verifySupervisorCode(); }} placeholder="Supervisor staff code" className="mt-4 h-12 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-center text-lg font-black tracking-widest text-white outline-none" />
+                            <div className="mt-3 grid grid-cols-3 gap-2">{[1,2,3,4,5,6,7,8,9,'clear',0,'backspace'].map(key => <button key={key} onClick={() => setApproval(value => ({...value, staffCode: key === 'clear' ? '' : key === 'backspace' ? value.staffCode.slice(0,-1) : `${value.staffCode}${key}`.slice(0,12)}))} className="h-11 rounded-xl bg-white/5 font-bold hover:bg-white/10">{key === 'backspace' ? '⌫' : key === 'clear' ? 'Clear' : key}</button>)}</div>
+                            <div className="mt-4 flex gap-2"><button onClick={() => setShowCancelApproval(false)} className="h-11 flex-1 rounded-xl border border-white/10">Back</button><button disabled={!approval.staffCode.trim() || actionLoading} onClick={verifySupervisorCode} className="h-11 flex-1 rounded-xl bg-red-500 font-black disabled:opacity-30">Continue</button></div>
+                        </> : <>
+                            <div className="mt-4 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs font-bold text-emerald-400">{approval.approverName}</div>
+                            <p className="mt-4 text-xs text-slate-500">Select the cancellation reason.</p>
+                            <div className="mt-3 grid grid-cols-2 gap-2">{cancellationReasons.map(reason => <button key={reason} onClick={() => setApproval({...approval, reason})} className={`min-h-12 rounded-xl border px-3 text-left text-xs font-bold ${approval.reason === reason ? 'border-red-500/50 bg-red-500/20 text-red-300' : 'border-white/10 bg-white/5 text-slate-400'}`}>{reason}</button>)}</div>
+                            <div className="mt-4 flex gap-2"><button onClick={() => setApprovalStep(1)} className="h-11 flex-1 rounded-xl border border-white/10">Previous</button><button disabled={!approval.reason || actionLoading} onClick={confirmCancellation} className="h-11 flex-1 rounded-xl bg-red-500 font-black disabled:opacity-30">Confirm cancellation</button></div>
+                        </>}
                     </div>
                 </div>
             )}
@@ -1354,7 +1513,7 @@ const TableView = () => {
 
             {/* Toast Notification */}
             {toast && (
-                <div className="fixed top-4 right-4 z-[60] animate-slide-in">
+                <div className="fixed left-1/2 top-5 z-[100] -translate-x-1/2 animate-slide-in">
                     <div className={`flex items-center gap-2 px-3 py-2 rounded-lg shadow-lg border backdrop-blur-md ${
                         toast.type === 'success'
                             ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'

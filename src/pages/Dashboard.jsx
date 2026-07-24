@@ -76,8 +76,11 @@ const Dashboard = () => {
                 if (ordersRes?.data) {
                     const orders = ordersRes.data;
                     setActiveOrders(orders.filter(o => ['Pending', 'Order'].includes(o.status)).length);
+                    const businessDayStartedAt = dailyRes?.startedAt ? new Date(dailyRes.startedAt) : null;
                     const paidOrders = orders
-                        .filter(o => o.status === 'Paid')
+                        .filter(o => o.status === 'Paid' && (
+                            !businessDayStartedAt || new Date(o.updatedAt) >= businessDayStartedAt
+                        ))
                         .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
                         .slice(0, 6);
                     setRecentBills(paidOrders);
@@ -178,31 +181,8 @@ const Dashboard = () => {
     }
 
     return (
+        <div className="h-full w-full overflow-y-auto">
         <div className="max-w-[1200px] mx-auto w-full p-8 space-y-8">
-            {/* Row 1: Greeting */}
-            <div className="bg-slate-panel border border-primary/10 rounded-xl p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <div className="flex items-center gap-5">
-                    <div className="size-14 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center">
-                        <span className="material-symbols-outlined text-primary text-3xl">waving_hand</span>
-                    </div>
-                    <div>
-                        <h1 className="text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
-                            {getGreeting()}, {user.fullName || 'User'}
-                        </h1>
-                        <p className="text-slate-500 dark:text-slate-400 mt-1.5 text-sm">
-                            Welcome back to the dashboard — here's your daily overview
-                        </p>
-                    </div>
-                </div>
-                <div className="flex items-center gap-3">
-                    <div className="px-4 py-2 bg-primary/10 border border-primary/30 rounded-full flex items-center gap-2">
-                        <span className="material-symbols-outlined text-primary text-base">shield_person</span>
-                        <span className="text-primary text-sm font-bold capitalize">
-                            {user.role || 'Staff'}
-                        </span>
-                    </div>
-                </div>
-            </div>
 
             {/* Row 2: KPI Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -414,7 +394,7 @@ const Dashboard = () => {
                     </div>
                 </div>
             </div>
-        </div>
+        </div></div>
     );
 };
 

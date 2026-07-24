@@ -6,6 +6,8 @@ const orderApi = {
     checkBill: (tableId) => axiosClient.get(`/orders/table/${tableId}/bill`),
     payBill: (tableId, data) => axiosClient.put(`/orders/table/${tableId}/pay`, data),
     updateItemStatus: (itemId, data) => axiosClient.put(`/orders/items/${itemId}/status`, data),
+    cancelItem: (itemId, data) => axiosClient.post(`/orders/items/${itemId}/cancel`, data),
+    transferItems: (orderId, data) => axiosClient.post(`/orders/${orderId}/transfer-items`, data),
 };
 
 export default orderApi;

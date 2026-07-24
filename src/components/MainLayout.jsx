@@ -9,9 +9,10 @@ const navItems = [
     { key: '/tables', icon: 'table_restaurant', label: 'Tables', perms: ['manage_tables', 'create_order'] },
     { key: '/transfers', icon: 'swap_horiz', label: 'Transfers', perms: ['update_order', 'view_orders'] },
     { key: '/staff', icon: 'group', label: 'Staff', perms: ['manage_users'] },
+    { key: '/inventory', icon: 'inventory_2', label: 'Inventory', perms: ['manage_inventory'] },
     { key: '/reports', icon: 'analytics', label: 'Reports', perms: ['view_reports'] },
     { key: '/shift', icon: 'schedule', label: 'Shift', perms: ['manage_shifts'] },
-    { key: '/settings', icon: 'settings', label: 'Settings', perms: ['manage_shifts', 'manage_roles', 'manage_users'] },
+    { key: '/settings', icon: 'payments', label: 'Cash & Day', perms: ['manage_shifts', 'manage_roles', 'manage_users'] },
 ];
 
 const MainLayout = () => {

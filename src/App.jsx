@@ -11,6 +11,9 @@ import Transfers from './pages/Transfers';
 import Settings from './pages/Settings';
 import Shift from './pages/Shift';
 import MainLayout from './components/MainLayout.jsx';
+import OpenBusinessDay from './pages/OpenBusinessDay';
+import Inventory from './pages/Inventory';
+import systemApi from './api/systemApi';
 
 
 const ProtectedRoute = ({ children }) => {
@@ -19,6 +22,30 @@ const ProtectedRoute = ({ children }) => {
         return <Navigate to="/login" replace />;
     }
     return children;
+};
+
+const BusinessDayGate = () => {
+  const [loadingDay, setLoadingDay] = useState(true);
+  const [businessDay, setBusinessDay] = useState(null);
+  const [calendarDate, setCalendarDate] = useState('');
+
+  useEffect(() => {
+    systemApi.getBusinessDay()
+      .then(response => {
+        setBusinessDay(response.data || null);
+        setCalendarDate(response.calendarDate || '');
+      })
+      .catch(() => setBusinessDay(null))
+      .finally(() => setLoadingDay(false));
+  }, []);
+
+  if (loadingDay) {
+    return <div className="h-screen bg-background-dark grid place-items-center text-slate-400">Loading Maison Lucas POS...</div>;
+  }
+  if (!businessDay) {
+    return <OpenBusinessDay calendarDate={calendarDate} onOpened={setBusinessDay} />;
+  }
+  return <MainLayout />;
 };
 
 
@@ -57,7 +84,7 @@ function App() {
             path="/"
             element={
               <ProtectedRoute>
-                <MainLayout />
+                <BusinessDayGate />
               </ProtectedRoute>
             }
           >
@@ -70,6 +97,7 @@ function App() {
             <Route path="transfers" element={<Transfers />} />
             <Route path="settings" element={<Settings />} />
             <Route path="shift" element={<Shift />} />
+            <Route path="inventory" element={<Inventory />} />
           </Route>
         </Routes>
       </Router>

@@ -45,6 +45,7 @@ const Tables = () => {
     // Modals
     const [showAddTable, setShowAddTable] = useState(false);
     const [showAddZone, setShowAddZone] = useState(false);
+    const [showAddMenu, setShowAddMenu] = useState(false);
     const [newTableName, setNewTableName] = useState('');
     const [newTableZone, setNewTableZone] = useState('');
     const [newZoneName, setNewZoneName] = useState('');
@@ -254,10 +255,10 @@ const Tables = () => {
         <div className="flex flex-col h-full overflow-hidden">
             {/* Zone Tabs & Controls */}
             <div className="px-8 py-4 flex items-center justify-between border-b border-primary/10 flex-shrink-0">
-                <div className="flex gap-2 p-1 bg-primary/5 rounded-xl overflow-x-auto hide-scrollbar">
+                <div className="flex gap-2 p-1.5 bg-primary/5 rounded-xl overflow-x-auto hide-scrollbar">
                     <button
                         onClick={() => setActiveZone('all')}
-                        className={`px-6 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${activeZone === 'all' ? 'bg-primary text-white' : 'text-slate-500 hover:text-primary'}`}
+                        className={`px-7 py-3 rounded-lg text-base font-bold whitespace-nowrap transition-colors ${activeZone === 'all' ? 'bg-primary text-white' : 'text-slate-400 hover:text-primary'}`}
                     >
                         All Zones
                     </button>
@@ -265,19 +266,11 @@ const Tables = () => {
                         <button
                             key={z.id}
                             onClick={() => setActiveZone(String(z.id))}
-                            className={`px-6 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${activeZone === String(z.id) ? 'bg-primary text-white' : 'text-slate-500 hover:text-primary'}`}
+                            className={`px-7 py-3 rounded-lg text-base font-bold whitespace-nowrap transition-colors ${activeZone === String(z.id) ? 'bg-primary text-white' : 'text-slate-400 hover:text-primary'}`}
                         >
                             {z.name}
                         </button>
                     ))}
-                    {canManageTables && (
-                        <button
-                            onClick={() => setShowAddZone(true)}
-                            className="px-3 py-2 rounded-lg text-sm font-medium text-slate-400 hover:text-primary transition-colors flex items-center gap-1"
-                        >
-                            <span className="material-symbols-outlined text-sm">add</span>
-                        </button>
-                    )}
                 </div>
                 <div className="flex items-center gap-4">
                     <div className="relative">
@@ -292,11 +285,11 @@ const Tables = () => {
                     </div>
                     {canManageTables && (
                         <button
-                            onClick={() => { setNewTableZone(activeZone !== 'all' ? activeZone : ''); setShowAddTable(true); }}
+                            onClick={() => setShowAddMenu(true)}
                             className="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-sm font-medium transition-all cursor-pointer"
                         >
                             <span className="material-symbols-outlined text-sm">add</span>
-                            Add Table
+                            Add
                         </button>
                     )}
                 </div>
@@ -383,14 +376,6 @@ const Tables = () => {
                             );
                         })}
 
-                        {/* Add Table Placeholder */}
-                        <button
-                            onClick={() => { setNewTableZone(activeZone !== 'all' ? activeZone : ''); setShowAddTable(true); }}
-                            className="border-2 border-dashed border-primary/20 rounded-xl flex flex-col items-center justify-center gap-1.5 text-slate-400 hover:border-primary/50 hover:text-primary transition-all h-[168px] cursor-pointer"
-                        >
-                            <span className="material-symbols-outlined text-3xl">add_circle</span>
-                            <span className="font-medium text-xs">New Table</span>
-                        </button>
                     </div>
                 ) : (
                     <div className="flex flex-col items-center justify-center h-full text-slate-500 gap-3">
@@ -427,13 +412,27 @@ const Tables = () => {
                     </div>
                 </div>
                 <button
-                    onClick={fetchData}
+                    onClick={async () => { setActionLoading('refresh'); await fetchData(); setActionLoading(null); showToast('Tables refreshed', 'success'); }}
+                    disabled={actionLoading === 'refresh'}
                     className="px-4 py-2 text-sm font-semibold bg-primary text-white rounded-lg hover:bg-primary/90 cursor-pointer flex items-center gap-2"
                 >
-                    <span className="material-symbols-outlined text-sm">refresh</span>
-                    Refresh
+                    <span className={`material-symbols-outlined text-sm ${actionLoading === 'refresh' ? 'animate-spin' : ''}`}>refresh</span>
+                    {actionLoading === 'refresh' ? 'Refreshing...' : 'Refresh'}
                 </button>
             </footer>
+
+            {showAddMenu && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setShowAddMenu(false)}>
+                    <div className="w-full max-w-sm rounded-2xl border border-primary/20 bg-background-dark p-6" onClick={e => e.stopPropagation()}>
+                        <h3 className="text-lg font-bold">Add to table layout</h3>
+                        <p className="mt-1 text-xs text-slate-500">Choose what you want to create.</p>
+                        <div className="mt-5 grid grid-cols-2 gap-3">
+                            <button onClick={() => { setShowAddMenu(false); setNewTableZone(activeZone !== 'all' ? activeZone : ''); setShowAddTable(true); }} className="flex min-h-28 flex-col items-center justify-center rounded-xl border border-primary/20 bg-primary/5 font-bold hover:bg-primary/15"><span className="material-symbols-outlined mb-2 text-3xl text-primary">table_restaurant</span>New Table</button>
+                            <button onClick={() => { setShowAddMenu(false); setShowAddZone(true); }} className="flex min-h-28 flex-col items-center justify-center rounded-xl border border-primary/20 bg-primary/5 font-bold hover:bg-primary/15"><span className="material-symbols-outlined mb-2 text-3xl text-primary">meeting_room</span>New Area</button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Open Table Modal */}
             {showOpenTable && (
@@ -682,7 +681,7 @@ const Tables = () => {
 
             {/* Toast Notification */}
             {toast && (
-                <div className="fixed top-4 right-4 z-[60] animate-slide-in">
+                <div className="fixed left-1/2 top-5 z-[100] -translate-x-1/2 animate-slide-in">
                     <div className={`flex items-center gap-2 px-3 py-2 rounded-lg shadow-lg border backdrop-blur-md ${
                         toast.type === 'success'
                             ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'

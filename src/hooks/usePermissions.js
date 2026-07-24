@@ -11,6 +11,12 @@ export function getStoredPermissions() {
 
 export default function usePermissions() {
   const has = useCallback((permission) => {
+    try {
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      if (String(user.role || '').toLowerCase().includes('admin')) return true;
+    } catch {
+      // Continue with the stored permission list.
+    }
     const perms = getStoredPermissions();
     if (!permission) return false;
     if (Array.isArray(permission)) {
