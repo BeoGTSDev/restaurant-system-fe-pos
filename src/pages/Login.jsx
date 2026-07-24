@@ -151,7 +151,7 @@ const Login = () => {
 
             <div className="relative z-10 w-full max-w-md rounded-[28px] border border-white/10 bg-[#22191a]/95 px-6 py-8 shadow-[0_30px_90px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:px-8">
                 <div className="mb-7 text-center">
-                    <h1 className="text-3xl font-black tracking-tight text-white">Restaurant POS System</h1>
+                    <h1 className="text-3xl font-black tracking-tight text-white">Maison Lucas POS</h1>
                     <p className="mt-2 text-sm uppercase tracking-[0.28em] text-slate-400">Elegant service starts here</p>
                 </div>
 

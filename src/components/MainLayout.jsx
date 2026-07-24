@@ -11,7 +11,7 @@ const navItems = [
     { key: '/staff', icon: 'group', label: 'Staff', perms: ['manage_users'] },
     { key: '/reports', icon: 'analytics', label: 'Reports', perms: ['view_reports'] },
     { key: '/shift', icon: 'schedule', label: 'Shift', perms: ['manage_shifts'] },
-    { key: '/settings', icon: 'settings', label: 'Settings', perms: ['manage_roles', 'manage_users'] },
+    { key: '/settings', icon: 'settings', label: 'Settings', perms: ['manage_shifts', 'manage_roles', 'manage_users'] },
 ];
 
 const MainLayout = () => {
@@ -68,8 +68,8 @@ const MainLayout = () => {
                         <span className="material-symbols-outlined text-white">restaurant</span>
                     </div>
                     <div>
-                        <h1 className="text-white text-lg font-bold leading-none">POS</h1>
-                        <p className="text-slate-400 text-xs mt-1">Management Console</p>
+                        <h1 className="text-white text-lg font-bold leading-none">Maison Lucas</h1>
+                        <p className="text-slate-400 text-xs mt-1">POS Management</p>
                     </div>
                 </div>
 
