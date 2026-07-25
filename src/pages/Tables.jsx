@@ -90,7 +90,11 @@ const Tables = () => {
         }
     }, []);
 
-    useEffect(() => { fetchData(); }, [fetchData]);
+    useEffect(() => {
+        fetchData();
+        const syncTimer = window.setInterval(fetchData, 5000);
+        return () => window.clearInterval(syncTimer);
+    }, [fetchData]);
     useEffect(() => () => window.clearTimeout(longPressTimerRef.current), []);
 
     // Filtered tables
