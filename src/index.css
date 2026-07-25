@@ -18,6 +18,14 @@ body {
   padding: 0;
 }
 
+.material-symbols-outlined {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  line-height: 1 !important;
+  vertical-align: middle;
+}
+
 html {
   background-color: #1d1516;
 }
@@ -28,6 +36,17 @@ html {
 .hide-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* POS touch screens keep scrolling behavior without showing desktop scroll rails. */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+*::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
 }
 
 @keyframes slide-in {

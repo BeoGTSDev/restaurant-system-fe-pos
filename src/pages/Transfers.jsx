@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import axiosClient from '../api/axiosClient';
 import RequirePermission from '../components/RequirePermission';
 
@@ -11,7 +11,7 @@ const Transfers = () => {
     const [active, setActive] = useState('table');
     const [records, setRecords] = useState([]);
     const [error, setError] = useState('');
-    const load = async () => {
+    const load = useCallback(async () => {
         setError('');
         try {
             if (active === 'item') {
@@ -22,8 +22,12 @@ const Transfers = () => {
                 setRecords(response.data || []);
             }
         } catch (e) { setError(e.response?.data?.message || 'Unable to load transfers.'); }
-    };
-    useEffect(() => { load(); }, [active]);
+    }, [active]);
+    useEffect(() => {
+        // Loading is intentionally tied to the selected audit section.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        load();
+    }, [load]);
     return <RequirePermission permission="view_orders"><div className="h-full overflow-auto p-6 lg:p-8">
         <p className="text-primary text-xs font-bold tracking-[0.2em] uppercase">Operations audit</p>
         <h2 className="mt-2 text-3xl font-bold text-white">Transfers</h2>

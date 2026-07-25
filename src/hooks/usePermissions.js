@@ -4,7 +4,7 @@ export function getStoredPermissions() {
   try {
     const p = localStorage.getItem('permissions');
     return p ? JSON.parse(p) : [];
-  } catch (e) {
+  } catch {
     return [];
   }
 }

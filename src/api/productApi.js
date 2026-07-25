@@ -9,6 +9,7 @@ const productApi = {
     update: (id, data) => axiosClient.put(`/products/${id}`, data, {
         headers: { 'Content-Type': 'multipart/form-data' },
     }),
+    setAvailability: (id, data) => axiosClient.patch(`/products/${id}/availability`, data),
     delete: (id) => axiosClient.delete(`/products/${id}`),
 };
 

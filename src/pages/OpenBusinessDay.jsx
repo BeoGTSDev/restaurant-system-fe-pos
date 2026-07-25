@@ -33,7 +33,7 @@ const OpenBusinessDay = ({ calendarDate, onOpened }) => {
         <div className="min-h-screen bg-background-dark text-white flex flex-col">
             <header className="px-8 py-6 flex justify-between items-center border-b border-white/10">
                 <div><h1 className="text-2xl font-black">Maison Lucas</h1><p className="text-xs text-slate-500 mt-1">Point of Sale</p></div>
-                <button onClick={() => { localStorage.clear(); window.location.hash = '#/login'; }} className="text-sm text-slate-400 hover:text-white flex items-center gap-2"><span className="material-symbols-outlined">logout</span>Log out</button>
+                <button onClick={() => { localStorage.clear(); sessionStorage.clear(); window.location.hash = '#/login'; }} className="text-sm text-slate-400 hover:text-white flex items-center gap-2"><span className="material-symbols-outlined">logout</span>Log out</button>
             </header>
             <div className="flex-1 grid place-items-center p-6">
                 <div className="w-full max-w-3xl text-center">

@@ -1,229 +1,299 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import staffApi from '../api/staffApi';
 import roleApi from '../api/roleApi';
 import RequirePermission from '../components/RequirePermission';
+import AppSelect from '../components/AppSelect';
+
+const PAGE_SIZE = 5;
+const emptyForm = { fullName: '', email: '', staffCode: '', pin: '', roleId: '' };
+
+const emailFromName = name => {
+    const slug = String(name || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/gi, 'd')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '');
+    return slug ? `${slug}@rms.com` : '';
+};
+
+const roleName = user => user.role?.label || user.role?.name || 'Not assigned';
 
 const Staff = () => {
+    const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+    const isAdmin = String(currentUser.role || '').toLowerCase() === 'admin';
     const [users, setUsers] = useState([]);
     const [roles, setRoles] = useState([]);
     const [loading, setLoading] = useState(false);
     const [showForm, setShowForm] = useState(false);
-    const [form, setForm] = useState({ fullName: '', email: '', staffCode: '', pin: '', roleId: '' });
-    const [error, setError] = useState(null);
+    const [form, setForm] = useState(emptyForm);
+    const [emailTouched, setEmailTouched] = useState(false);
+    const [error, setError] = useState('');
     const [editingId, setEditingId] = useState(null);
     const [saving, setSaving] = useState(false);
     const [notice, setNotice] = useState('');
+    const [pages, setPages] = useState({});
+    const [fullRole, setFullRole] = useState(null);
+    const [contextMenu, setContextMenu] = useState(null);
+    const [togglingId, setTogglingId] = useState(null);
 
     const fetchUsers = async () => {
         setLoading(true);
         try {
-            const [usersRes, rolesRes] = await Promise.all([
-                staffApi.getAll(),
-                roleApi.getAll(),
-            ]);
-            if (usersRes?.data) setUsers(usersRes.data);
-            if (rolesRes?.data) setRoles(rolesRes.data);
-        } catch (err) {
-            console.error(err);
-            setError(err.message || 'Failed to fetch users');
+            const [usersRes, rolesRes] = await Promise.all([staffApi.getAll(), roleApi.getAll()]);
+            setUsers((usersRes?.data || []).sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)));
+            setRoles(rolesRes?.data || []);
+        } catch (requestError) {
+            setError(requestError.response?.data?.message || requestError.message || 'Failed to fetch staff.');
         } finally {
             setLoading(false);
         }
     };
 
+    useEffect(() => { fetchUsers(); }, []);
     useEffect(() => {
-        fetchUsers();
+        const closeMenu = () => setContextMenu(null);
+        window.addEventListener('click', closeMenu);
+        window.addEventListener('scroll', closeMenu, true);
+        return () => {
+            window.removeEventListener('click', closeMenu);
+            window.removeEventListener('scroll', closeMenu, true);
+        };
     }, []);
 
-    const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+    const loginAs = async user => {
+        if (!isAdmin || user.role?.name === 'Admin') return;
+        try {
+            const response = await staffApi.impersonate(user.id);
+            sessionStorage.setItem('admin-original-session', JSON.stringify({
+                token: sessionStorage.getItem('token'),
+                user: localStorage.getItem('user'),
+                permissions: localStorage.getItem('permissions')
+            }));
+            sessionStorage.setItem('token', response.token);
+            localStorage.setItem('user', JSON.stringify(response.user));
+            localStorage.setItem('permissions', JSON.stringify(response.user.permissions || []));
+            window.location.hash = '#/';
+            window.location.reload();
+        } catch (requestError) {
+            setContextMenu(null);
+            setError(requestError.response?.data?.message || 'Could not log in to this account.');
+        }
+    };
 
-    const handleCreate = async (e) => {
-        e.preventDefault();
-        setError(null);
+    const groupedUsers = useMemo(() => {
+        const groups = [];
+        roles.forEach(role => {
+            const members = users.filter(user => Number(user.roleId) === Number(role.id));
+            if (members.length) groups.push({ key: String(role.id), role, members });
+        });
+        const unassigned = users.filter(user => !user.roleId || !roles.some(role => Number(role.id) === Number(user.roleId)));
+        if (unassigned.length) groups.push({ key: 'unassigned', role: { name: 'Not assigned', label: 'Not assigned' }, members: unassigned });
+        return groups;
+    }, [roles, users]);
+
+    const openCreate = async () => {
+        setError('');
         setNotice('');
+        setEditingId(null);
+        setEmailTouched(false);
+        setForm(emptyForm);
+        setShowForm(true);
+        try {
+            const response = await staffApi.getNextCode();
+            setForm(current => ({ ...current, staffCode: response?.data?.staffCode || '' }));
+        } catch (requestError) {
+            setError(requestError.response?.data?.message || 'Could not generate the next staff code.');
+        }
+    };
+
+    const handleChange = event => {
+        const { name, value } = event.target;
+        if (name === 'fullName') {
+            setForm(current => ({ ...current, fullName: value, email: emailTouched ? current.email : emailFromName(value) }));
+            return;
+        }
+        if (name === 'email') setEmailTouched(true);
+        const normalized = name === 'pin' ? value.replace(/\D/g, '').slice(0, 4) : value;
+        setForm(current => ({ ...current, [name]: normalized }));
+    };
+
+    const handleSave = async event => {
+        event.preventDefault();
+        setError('');
+        setNotice('');
+        if (!form.fullName.trim() || !form.email.trim() || !form.staffCode.trim() || !form.roleId) {
+            setError('Name, email, staff code and role are required.');
+            return;
+        }
+        if (!editingId && !/^\d{4}$/.test(form.pin)) {
+            setError('A 4-digit PIN is required.');
+            return;
+        }
         setSaving(true);
         try {
             const payload = {
                 fullName: form.fullName.trim(),
-                email: form.email.trim(),
+                email: form.email.trim().toLowerCase(),
                 staffCode: form.staffCode.trim(),
-                roleId: Number(form.roleId),
+                roleId: Number(form.roleId)
             };
             if (form.pin) payload.pin = form.pin;
-            if (editingId) {
-                await staffApi.update(editingId, payload);
-            } else {
-                await staffApi.create(payload);
-            }
+            editingId ? await staffApi.update(editingId, payload) : await staffApi.create(payload);
+            const wasEditing = Boolean(editingId);
             setShowForm(false);
-            setForm({ fullName: '', email: '', staffCode: '', pin: '', roleId: '' });
             setEditingId(null);
+            setForm(emptyForm);
             await fetchUsers();
-            setNotice(editingId ? 'Staff updated successfully.' : 'Staff created successfully.');
-        } catch (err) {
-            console.error(err);
-            setError(err?.response?.data?.message || err.message || 'Create failed');
+            setNotice(wasEditing ? 'Staff details updated.' : 'New staff account created.');
+        } catch (requestError) {
+            setError(requestError.response?.data?.message || requestError.message || 'Could not save staff.');
         } finally {
             setSaving(false);
         }
     };
 
-    const handleEdit = (user) => {
+    const handleEdit = user => {
+        setContextMenu(null);
+        setError('');
         setEditingId(user.id);
+        setEmailTouched(true);
         setForm({
             fullName: user.fullName || '',
             email: user.email || '',
             staffCode: user.staffCode || '',
             pin: '',
-            roleId: user.roleId ? String(user.roleId) : '',
+            roleId: user.roleId ? String(user.roleId) : ''
         });
         setShowForm(true);
     };
 
-    const handleToggleActive = async (user) => {
+    const handleToggleActive = async user => {
+        if (togglingId) return;
+        setTogglingId(user.id);
+        setError('');
+        const nextValue = !user.isActive;
+        setUsers(current => current.map(item => item.id === user.id ? { ...item, isActive: nextValue } : item));
         try {
-            await staffApi.update(user.id, { isActive: !user.isActive });
-            fetchUsers();
-        } catch (err) {
-            console.error(err);
-            setError('Failed to update user');
+            const response = await staffApi.setActive(user.id, nextValue);
+            const savedValue = Boolean(response?.data?.isActive);
+            setUsers(current => current.map(item => item.id === user.id ? { ...item, isActive: savedValue } : item));
+            setNotice(`${user.fullName} is now ${nextValue ? 'active' : 'inactive'}.`);
+        } catch (requestError) {
+            setUsers(current => current.map(item => item.id === user.id ? { ...item, isActive: !nextValue } : item));
+            setError(requestError.response?.data?.message || 'Could not update staff status.');
+        } finally {
+            setTogglingId(null);
         }
     };
 
-    const handleDelete = async (id) => {
-        if (!window.confirm('Delete this user?')) return;
+    const handleDelete = async user => {
+        setContextMenu(null);
+        if (!window.confirm(`Delete ${user.fullName}?\n\nThis action cannot be undone.`)) return;
+        setError('');
         try {
-            await staffApi.remove(id);
-            fetchUsers();
-        } catch (err) {
-            console.error(err);
-            setError('Delete failed');
+            await staffApi.remove(user.id);
+            setUsers(current => current.filter(item => item.id !== user.id));
+            setNotice(`${user.fullName} was deleted.`);
+        } catch (requestError) {
+            setError(requestError.response?.data?.message || 'Could not delete this staff account.');
         }
     };
 
-    return (
-        <div className="p-6">
-            <div className="flex items-center justify-between mb-6">
-                <h2 className="text-2xl font-bold text-white">Staff Management</h2>
-                <button
-                    onClick={() => {
-                        setEditingId(null);
-                        setForm({ fullName: '', email: '', staffCode: '', pin: '', roleId: '' });
-                        setShowForm(true);
-                    }}
-                    className="bg-primary px-4 py-2 rounded text-white"
-                >
-                    Add New Staff
-                </button>
-            </div>
-            {notice && <div className="mb-4 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm font-semibold text-emerald-400">{notice}</div>}
-            {!showForm && error && <div className="mb-4 rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-400">{error}</div>}
+    const showContextMenu = (event, user) => {
+        event.preventDefault();
+        const width = 180;
+        const height = isAdmin && user.role?.name !== 'Admin' ? 164 : 122;
+        setContextMenu({
+            user,
+            x: Math.min(event.clientX, window.innerWidth - width - 12),
+            y: Math.min(event.clientY, window.innerHeight - height - 12)
+        });
+    };
 
-            {showForm && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setShowForm(false)}>
-                <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-background-dark p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
-                    <div className="mb-5 flex items-center justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-primary">Staff account</p><h3 className="text-xl font-bold text-white">{editingId ? 'Edit Staff' : 'Create Staff'}</h3></div><button onClick={() => setShowForm(false)} className="grid size-9 place-items-center rounded-lg bg-white/5"><span className="material-symbols-outlined">close</span></button></div>
-                    <form onSubmit={handleCreate} className="space-y-3">
-                        <div>
-                            <label className="text-sm text-slate-300">Full name</label>
-                            <input name="fullName" value={form.fullName} onChange={handleChange} className="w-full mt-1 p-2 rounded bg-background-dark border border-primary/10" />
-                        </div>
-                        <div>
-                            <label className="text-sm text-slate-300">Email</label>
-                            <input name="email" value={form.email} onChange={handleChange} className="w-full mt-1 p-2 rounded bg-background-dark border border-primary/10" />
-                        </div>
-                        <div>
-                            <label className="text-sm text-slate-300">Staff code</label>
-                            <input name="staffCode" value={form.staffCode} onChange={handleChange} className="w-full mt-1 p-2 rounded bg-background-dark border border-primary/10" />
-                        </div>
-                        <div>
-                            <label className="text-sm text-slate-300">4-digit PIN</label>
-                            <input name="pin" value={form.pin} onChange={handleChange} inputMode="numeric" maxLength={4} type="password" className="w-full mt-1 p-2 rounded bg-background-dark border border-primary/10" />
-                        </div>
-                        <div>
-                            <label className="text-sm text-slate-300">Role</label>
-                            <select
-                                name="roleId"
-                                value={form.roleId}
-                                onChange={handleChange}
-                                required
-                                className="w-full mt-1 p-2 rounded bg-background-dark border border-primary/10 text-white"
-                            >
-                                <option value="">Select a role</option>
-                                {roles.map(role => (
-                                    <option key={role.id} value={role.id}>{role.label || role.name}</option>
-                                ))}
-                            </select>
-                        </div>
-                        {error && <div className="text-sm text-red-400">{error}</div>}
-                        <div className="flex gap-3">
-                            <button disabled={saving} type="submit" className="bg-emerald-600 px-4 py-2 rounded text-white disabled:opacity-40">{saving ? 'Saving...' : editingId ? 'Save' : 'Create'}</button>
-                            <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded border border-primary/10 text-slate-300">Cancel</button>
-                        </div>
-                    </form>
-                </div>
-                </div>
-            )}
+    return <div className="h-full overflow-auto bg-[#1b1415] p-5 lg:p-7">
+        <header className="flex flex-wrap items-center justify-between gap-4">
+            <div><p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.18em] text-primary"><span className="material-symbols-outlined text-base">groups</span>Team administration</p><h2 className="mt-1 text-3xl font-black tracking-tight text-white">Staff Management</h2><p className="mt-1 text-sm text-slate-500">Staff are grouped by role. Right-click a person to edit or delete.</p></div>
+            <button onClick={openCreate} className="flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-white shadow-lg shadow-primary/10 hover:brightness-110"><span className="material-symbols-outlined text-xl">person_add</span>Add staff</button>
+        </header>
 
-            <div className="bg-slate-panel rounded-lg p-4">
-                {loading ? (
-                    <div className="text-slate-400">Loading...</div>
-                ) : (
-                    <table className="w-full text-sm">
-                        <thead>
-                            <tr className="text-left text-slate-400">
-                                <th className="py-2">Name</th>
-                                <th>Email</th>
-                                <th>Staff Code</th>
-                                <th>Role</th>
-                                <th>Current Shift</th>
-                                <th>Active</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {users && users.length ? users.map((u) => (
-                                <tr key={u.id} className="border-t border-primary/8">
-                                    <td className="py-3 text-white">{u.fullName}</td>
-                                    <td className="text-slate-300">{u.email}</td>
-                                    <td className="text-slate-300">{u.staffCode || '-'}</td>
-                                    <td className="text-slate-300">{u.role?.label || u.role?.name || 'Not assigned'}</td>
-                                    <td className="text-slate-300">{u.shifts?.[0] ? (
-                                        <div>
-                                            <span className="text-emerald-400 font-semibold">{u.shifts[0].shiftName || 'Active'}</span>
-                                            <div className="text-[10px] text-slate-500">{u.shifts[0].position || 'Staff'} · {u.shifts[0].area || 'Unassigned'}</div>
-                                        </div>
-                                    ) : <span className="text-slate-500">Off shift</span>}</td>
-                                    <td className="text-slate-300">{
-                                        <button type="button" onClick={() => handleToggleActive(u)} aria-pressed={!!u.isActive} className="inline-flex items-center gap-2">
-                                            <span className={`relative h-6 w-11 rounded-full transition-colors ${u.isActive ? 'bg-emerald-500' : 'bg-slate-600'}`}><span className={`absolute top-1 size-4 rounded-full bg-white transition-all ${u.isActive ? 'left-6' : 'left-1'}`} /></span>
-                                            <span className={`text-xs font-bold ${u.isActive ? 'text-emerald-400' : 'text-slate-500'}`}>{u.isActive ? 'Active' : 'Inactive'}</span>
-                                        </button>
-                                    }</td>
-                                    <td className="text-slate-300">
-                                        <div className="flex gap-2">
-                                            <button onClick={() => handleEdit(u)} className="px-2 py-1 rounded border text-sm">Edit</button>
-                                            <button onClick={() => handleDelete(u.id)} className="px-2 py-1 rounded border text-sm text-rose-400">Delete</button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            )) : (
-                                <tr>
-                                    <td colSpan={7} className="py-6 text-slate-400">No staff found</td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
-                )}
-            </div>
-        </div>
-    );
+        {notice && <div className="mt-5 flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300"><span className="material-symbols-outlined text-lg">check_circle</span>{notice}</div>}
+        {!showForm && error && <div className="mt-5 flex items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300"><span className="material-symbols-outlined text-lg">error</span>{error}</div>}
+
+        <section className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {[
+                ['Total staff', users.length, 'badge', 'text-white'],
+                ['Active', users.filter(user => user.isActive).length, 'check_circle', 'text-emerald-400'],
+                ['Inactive', users.filter(user => !user.isActive).length, 'pause_circle', 'text-slate-400'],
+                ['Roles staffed', groupedUsers.length, 'work', 'text-primary']
+            ].map(([label, value, icon, color]) => <div key={label} className="flex items-center gap-3 rounded-2xl border border-white/[.08] bg-[#251d1e] p-4"><span className={`material-symbols-outlined grid size-10 place-items-center rounded-xl bg-white/[.05] ${color}`}>{icon}</span><div><p className={`text-2xl font-black leading-none ${color}`}>{value}</p><p className="mt-1 text-xs text-slate-500">{label}</p></div></div>)}
+        </section>
+
+        {loading ? <div className="grid min-h-64 place-items-center text-slate-500"><span className="material-symbols-outlined animate-spin text-3xl">progress_activity</span></div>
+            : <div className="mt-5 space-y-4">{groupedUsers.map(group => {
+                const totalPages = Math.max(1, Math.ceil(group.members.length / PAGE_SIZE));
+                const page = Math.min(pages[group.key] || 1, totalPages);
+                const members = group.members.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+                return <RoleGroup key={group.key} group={group} members={members} page={page} totalPages={totalPages} onPage={next => setPages(current => ({ ...current, [group.key]: next }))} onViewFull={() => setFullRole(group)} onToggle={handleToggleActive} onContextMenu={showContextMenu} togglingId={togglingId} />;
+            })}{!groupedUsers.length && <div className="rounded-2xl border border-dashed border-white/10 py-16 text-center text-slate-500"><span className="material-symbols-outlined text-5xl">group_off</span><p className="mt-3 text-sm font-bold">No staff accounts found</p></div>}</div>}
+
+        {showForm && <StaffForm form={form} roles={roles} editingId={editingId} saving={saving} error={error} onChange={handleChange} onSubmit={handleSave} onClose={() => { setShowForm(false); setError(''); }} />}
+        {fullRole && <FullRoleModal group={fullRole} onClose={() => setFullRole(null)} onToggle={handleToggleActive} onContextMenu={showContextMenu} togglingId={togglingId} />}
+
+        {contextMenu && <div onClick={event => event.stopPropagation()} className="fixed z-[80] w-44 overflow-hidden rounded-xl border border-white/10 bg-[#2a2021] p-1.5 shadow-2xl" style={{ left: contextMenu.x, top: contextMenu.y }}>
+            <p className="truncate border-b border-white/[.06] px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">{contextMenu.user.fullName}</p>
+            <button onClick={() => handleEdit(contextMenu.user)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-200 hover:bg-white/[.06]"><span className="material-symbols-outlined text-lg">edit</span>Edit staff</button>
+            {isAdmin && contextMenu.user.role?.name !== 'Admin' && <button onClick={() => loginAs(contextMenu.user)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-emerald-300 hover:bg-emerald-500/10"><span className="material-symbols-outlined text-lg">login</span>Login to this account</button>}
+            <button onClick={() => handleDelete(contextMenu.user)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-red-400 hover:bg-red-500/10"><span className="material-symbols-outlined text-lg">delete</span>Delete staff</button>
+        </div>}
+    </div>;
 };
 
+const RoleGroup = ({ group, members, page, totalPages, onPage, onViewFull, onToggle, onContextMenu, togglingId }) => <section className="overflow-hidden rounded-2xl border border-white/[.08] bg-[#251d1e]">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[.07] px-4 py-3">
+        <div className="flex items-center gap-3"><span className="material-symbols-outlined grid size-9 place-items-center rounded-xl bg-primary/10 text-xl text-primary">supervisor_account</span><div><h3 className="text-sm font-black text-white">{group.role.label || group.role.name}</h3><p className="text-[10px] text-slate-500">{group.members.length} staff member{group.members.length === 1 ? '' : 's'}</p></div></div>
+        <div className="flex items-center gap-2">
+            {group.members.length > PAGE_SIZE && <><button disabled={page === 1} onClick={() => onPage(page - 1)} className="material-symbols-outlined grid size-8 place-items-center rounded-lg border border-white/[.08] text-lg text-slate-400 disabled:opacity-25">chevron_left</button><span className="min-w-10 text-center text-[10px] font-bold text-slate-500">{page}/{totalPages}</span><button disabled={page === totalPages} onClick={() => onPage(page + 1)} className="material-symbols-outlined grid size-8 place-items-center rounded-lg border border-white/[.08] text-lg text-slate-400 disabled:opacity-25">chevron_right</button><button onClick={onViewFull} className="ml-1 h-8 rounded-lg bg-white/[.05] px-3 text-[10px] font-bold text-slate-300 hover:bg-white/10">View full list</button></>}
+        </div>
+    </div>
+    <div className="hidden grid-cols-[minmax(180px,1.1fr)_minmax(190px,1fr)_105px_minmax(145px,.8fr)_70px] gap-4 border-b border-white/[.05] px-4 py-2 text-[9px] font-bold uppercase tracking-wider text-slate-600 md:grid"><span>Name</span><span>Email</span><span>Staff code</span><span>Current shift</span><span className="text-center">Active</span></div>
+    <div className="divide-y divide-white/[.05]">{members.map(user => <StaffRow key={user.id} user={user} onToggle={onToggle} onContextMenu={onContextMenu} toggling={togglingId === user.id} />)}</div>
+</section>;
+
+const StaffRow = ({ user, onToggle, onContextMenu, toggling }) => {
+    const shift = user.shifts?.[0];
+    const initials = String(user.fullName || '?').split(/\s+/).slice(-2).map(part => part[0]).join('').toUpperCase();
+    return <div onContextMenu={event => onContextMenu(event, user)} className="grid items-center gap-3 px-4 py-3 transition hover:bg-white/[.025] md:grid-cols-[minmax(180px,1.1fr)_minmax(190px,1fr)_105px_minmax(145px,.8fr)_70px] md:gap-4">
+        <div className="flex min-w-0 items-center gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/15 text-xs font-black text-primary">{initials}</span><div className="min-w-0"><p className="truncate text-sm font-bold text-white">{user.fullName}</p><p className="text-[10px] text-slate-600 md:hidden">{roleName(user)}</p></div></div>
+        <p className="truncate text-xs text-slate-400">{user.email}</p>
+        <span className="w-fit rounded-lg bg-white/[.045] px-2 py-1 font-mono text-xs font-bold tracking-wider text-slate-300">{user.staffCode || '—'}</span>
+        <div>{shift ? <><p className="text-xs font-bold text-emerald-400">{shift.shiftName || 'On shift'}</p><p className="truncate text-[9px] text-slate-600">{shift.position || 'Staff'} · {shift.area || 'Unassigned'}</p></> : <span className="text-xs text-slate-600">Off shift</span>}</div>
+        <div className="flex justify-center"><button disabled={toggling} onClick={() => onToggle(user)} title={user.isActive ? 'Deactivate staff' : 'Activate staff'} aria-pressed={Boolean(user.isActive)} className={`relative h-6 w-11 rounded-full transition-colors disabled:opacity-50 ${user.isActive ? 'bg-emerald-500' : 'bg-slate-700'}`}><span className={`absolute top-1 size-4 rounded-full bg-white shadow transition-all ${user.isActive ? 'left-6' : 'left-1'}`} /></button></div>
+    </div>;
+};
+
+const StaffForm = ({ form, roles, editingId, saving, error, onChange, onSubmit, onClose }) => <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4 backdrop-blur-sm" onClick={onClose}>
+    <div className="relative w-full max-w-xl overflow-visible rounded-2xl border border-white/10 bg-[#21191a] shadow-2xl" onClick={event => event.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-white/[.07] px-5 py-4"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-primary">Staff account</p><h3 className="mt-1 text-xl font-black text-white">{editingId ? 'Edit staff' : 'Add new staff'}</h3></div><button onClick={onClose} className="material-symbols-outlined grid size-9 place-items-center rounded-xl text-slate-500 hover:bg-white/5 hover:text-white">close</button></div>
+        <form onSubmit={onSubmit}>
+            <div className="grid gap-4 p-5 sm:grid-cols-2">
+                <Field label="Full name" className="sm:col-span-2"><input autoFocus required name="fullName" value={form.fullName} onChange={onChange} className="staff-field" placeholder="Enter full name" /></Field>
+                <Field label="Email" hint="Suggested from name; you can edit it"><input required name="email" type="email" value={form.email} onChange={onChange} className="staff-field" placeholder="name@rms.com" /></Field>
+                <Field label="Staff code" hint={editingId ? 'Must remain unique' : 'Generated automatically'}><div className="relative"><input required name="staffCode" value={form.staffCode} onChange={onChange} className="staff-field pr-10 font-mono tracking-widest" placeholder="Generating..." /><span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-lg text-emerald-500">verified</span></div></Field>
+                <Field label="Role"><AppSelect value={form.roleId} onChange={value => onChange({ target: { name: 'roleId', value } })} options={roles.map(role => ({ value: role.id, label: role.label || role.name }))} placeholder="Select a role" icon="work" /></Field>
+                <Field label={editingId ? 'New PIN' : '4-digit PIN'} hint={editingId ? 'Leave blank to keep current PIN' : 'Required for staff login'}><input name="pin" value={form.pin} onChange={onChange} inputMode="numeric" maxLength={4} type="password" className="staff-field tracking-[.5em]" placeholder="••••" /></Field>
+                {error && <div className="sm:col-span-2 rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm text-red-300">{error}</div>}
+            </div>
+            <div className="flex gap-2 border-t border-white/[.07] px-5 py-4"><button type="button" onClick={onClose} className="h-11 flex-1 rounded-xl border border-white/10 text-sm font-bold text-slate-300">Cancel</button><button disabled={saving} className="h-11 flex-1 rounded-xl bg-primary text-sm font-bold text-white disabled:opacity-50">{saving ? 'Saving...' : editingId ? 'Save changes' : 'Create staff'}</button></div>
+        </form>
+        <style>{`.staff-field{height:44px;width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.035);padding-left:12px;padding-right:12px;color:white;outline:none;font-size:14px}.staff-field:focus{border-color:#742f37;box-shadow:0 0 0 3px rgba(116,47,55,.12)}.staff-field option{background:#21191a}.staff-field::placeholder{color:#53505a}`}</style>
+    </div>
+</div>;
+
+const Field = ({ label, hint, className = '', children }) => <label className={className}><span className="mb-1.5 flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-slate-500"><span>{label}</span>{hint && <span className="normal-case tracking-normal text-slate-600">{hint}</span>}</span>{children}</label>;
+
+const FullRoleModal = ({ group, onClose, onToggle, onContextMenu, togglingId }) => <div className="fixed inset-0 z-40 grid place-items-center bg-black/75 p-4 backdrop-blur-sm" onClick={onClose}><div className="flex max-h-[82vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#21191a]" onClick={event => event.stopPropagation()}><div className="flex items-center justify-between border-b border-white/[.07] px-5 py-4"><div><p className="text-[10px] font-bold uppercase tracking-wider text-primary">Full staff list</p><h3 className="mt-1 text-xl font-black text-white">{group.role.label || group.role.name} <span className="text-sm text-slate-500">({group.members.length})</span></h3></div><button onClick={onClose} className="material-symbols-outlined grid size-9 place-items-center rounded-xl text-slate-500 hover:bg-white/5">close</button></div><div className="hidden grid-cols-[minmax(180px,1.1fr)_minmax(190px,1fr)_105px_minmax(145px,.8fr)_70px] gap-4 border-b border-white/[.05] px-4 py-2 text-[9px] font-bold uppercase tracking-wider text-slate-600 md:grid"><span>Name</span><span>Email</span><span>Staff code</span><span>Current shift</span><span className="text-center">Active</span></div><div className="divide-y divide-white/[.05] overflow-y-auto">{group.members.map(user => <StaffRow key={user.id} user={user} onToggle={onToggle} onContextMenu={onContextMenu} toggling={togglingId === user.id} />)}</div></div></div>;
+
 export default function StaffPage() {
-    return (
-        <RequirePermission permission="manage_users">
-            <Staff />
-        </RequirePermission>
-    );
+    return <RequirePermission permission="manage_users"><Staff /></RequirePermission>;
 }

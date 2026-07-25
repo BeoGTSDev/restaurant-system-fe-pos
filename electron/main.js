@@ -1,6 +1,7 @@
 const { app, BrowserWindow, Menu, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const isDev = process.env.NODE_ENV === 'development';
 
 // Ensure Electron uses a project-local userData folder to avoid OS cache permission issues during dev
 const userDataPath = path.join(__dirname, '..', '..', '.electron-user-data');
@@ -26,6 +27,8 @@ function createWindow() {
         webPreferences: {
             nodeIntegration: false,
             contextIsolation: true,
+            sandbox: true,
+            webSecurity: true,
             preload: path.join(__dirname, 'preload.js') 
         }
     });
@@ -50,6 +53,11 @@ function createWindow() {
             }
         }
     });
+    win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    win.webContents.on('will-navigate', (event, url) => {
+        const allowed = url.startsWith('file://') || (isDev && url.startsWith('http://localhost:5173'));
+        if (!allowed) event.preventDefault();
+    });
 
     const handleConfirmExit = (evt) => {
         if (evt.sender === win.webContents) {
@@ -70,8 +78,6 @@ function createWindow() {
         ipcMain.removeListener('app:confirm-exit', handleConfirmExit);
         ipcMain.removeListener('app:cancel-exit', handleCancelExit);
     });
-
-const isDev = process.env.NODE_ENV === 'development' ; 
 
 if (isDev) {
     win.loadURL('http://localhost:5173');

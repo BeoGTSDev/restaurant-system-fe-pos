@@ -2,6 +2,9 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import tableApi from '../api/tableApi';
 import usePermissions from '../hooks/usePermissions';
+import QRCode from 'qrcode';
+
+const CUSTOMER_WEB_URL = (import.meta.env.VITE_CUSTOMER_WEB_URL || 'http://localhost:3000').replace(/\/$/, '');
 
 /* ── Status config ── */
 const statusConfig = {
@@ -52,6 +55,7 @@ const Tables = () => {
     const [newZoneDesc, setNewZoneDesc] = useState('');
     const [actionLoading, setActionLoading] = useState(null);
     const [zoneDropdownOpen, setZoneDropdownOpen] = useState(false);
+    const [qrPreview, setQrPreview] = useState(null);
 
     // Open Table modal
     const [showOpenTable, setShowOpenTable] = useState(false);
@@ -210,6 +214,17 @@ const Tables = () => {
         } finally { setActionLoading(null); }
     };
 
+    const showTableQr = async (event, table) => {
+        event.stopPropagation();
+        try {
+            const url = `${CUSTOMER_WEB_URL}?qr=${encodeURIComponent(table.qrCode)}`;
+            const image = await QRCode.toDataURL(url, { width: 360, margin: 2, color: { dark: '#1d1516', light: '#ffffff' } });
+            setQrPreview({ table, url, image });
+        } catch {
+            showToast('Could not generate this table QR code');
+        }
+    };
+
     const handleAddTable = async (e) => {
         e.preventDefault();
         if (!newTableName.trim()) return;
@@ -327,6 +342,7 @@ const Tables = () => {
                                 >
                                     {/* Top status bar with label */}
                                     <div className={`${cfg.badgeBg} relative flex-shrink-0 h-7 px-2.5 flex items-center justify-center`}>
+                                        {canManageTables && table.qrCode && <button onClick={event => showTableQr(event, table)} title={`Show QR for ${table.name}`} className="absolute left-1.5 z-10 grid size-6 place-items-center rounded-md bg-black/20 text-white/75 hover:bg-black/35 hover:text-white"><span className="material-symbols-outlined text-sm">qr_code_2</span></button>}
                                         <span className="text-[10px] font-bold uppercase tracking-wide text-white truncate">{cfg.label}</span>
                                             {isOccupied && (
                                             <span className="absolute right-2.5 text-[11px] font-bold tabular-nums text-white/90">
@@ -334,7 +350,6 @@ const Tables = () => {
                                             </span>
                                         )}
                                     </div>
-
                                     {/* Content */}
                                     <div className="p-2.5 flex flex-col flex-1 min-h-0 justify-center">
                                         {/* Table name and current bill */}
@@ -680,6 +695,8 @@ const Tables = () => {
             )}
 
             {/* Toast Notification */}
+            {qrPreview && <div className="fixed inset-0 z-[70] grid place-items-center bg-black/70 p-4 backdrop-blur-sm" onClick={() => setQrPreview(null)}><div className="w-full max-w-md rounded-2xl border border-white/10 bg-background-dark p-6 text-center shadow-2xl" onClick={event => event.stopPropagation()}><div className="flex items-start justify-between text-left"><div><p className="text-[10px] font-bold uppercase tracking-wider text-primary">Customer ordering QR</p><h3 className="mt-1 text-2xl font-black text-white">{qrPreview.table.name}</h3></div><button onClick={() => setQrPreview(null)} className="material-symbols-outlined grid size-9 place-items-center rounded-xl text-slate-500 hover:bg-white/5">close</button></div><div className="mx-auto mt-5 w-fit rounded-2xl bg-white p-3"><img src={qrPreview.image} alt={`QR code for ${qrPreview.table.name}`} className="size-64" /></div><div className={`mx-auto mt-4 w-fit rounded-full px-3 py-1 text-[10px] font-black uppercase ${qrPreview.table.qrSessionActive ? 'bg-emerald-500/10 text-emerald-400' : 'bg-slate-500/10 text-slate-500'}`}>{qrPreview.table.qrSessionActive ? 'Session active · guests can join' : 'Session closed · open table to enable'}</div><p className="mt-3 break-all text-[10px] text-slate-600">{qrPreview.url}</p><button onClick={() => navigator.clipboard?.writeText(qrPreview.url).then(() => showToast('QR link copied', 'success'))} className="mt-4 h-11 w-full rounded-xl bg-primary text-sm font-bold text-white">Copy customer link</button></div></div>}
+
             {toast && (
                 <div className="fixed left-1/2 top-5 z-[100] -translate-x-1/2 animate-slide-in">
                     <div className={`flex items-center gap-2 px-3 py-2 rounded-lg shadow-lg border backdrop-blur-md ${

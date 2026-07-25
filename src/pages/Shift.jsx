@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import axiosClient from '../api/axiosClient';
 import staffApi from '../api/staffApi';
 import RequirePermission from '../components/RequirePermission';
+import AppSelect from '../components/AppSelect';
+import usePermissions from '../hooks/usePermissions';
 
 const periods = ['Morning', 'Mid', 'Evening'];
 const receptionPositions = ['Cashier', 'Receptionist'];
@@ -50,6 +52,8 @@ const Shift = () => {
             setMessage({ error: true, text: error.response?.data?.message || 'Unable to load shift roster.' });
         }
     };
+    // The roster must be reloaded whenever the selected service period changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     useEffect(() => { load(); }, [activePeriod]);
 
     const isOpen = area => area.permanent || areaStates[area.zoneId] !== false;
@@ -153,8 +157,8 @@ const Shift = () => {
         <section className="mt-6 rounded-2xl border border-primary/20 bg-slate-panel p-5">
             <div className="flex items-center justify-between"><div><p className="text-[10px] font-black uppercase tracking-wider text-primary">2. Build area team</p><h3 className="mt-1 text-xl font-black text-white">{selectedArea}</h3></div><span className="text-xs text-slate-500">{areaMembers(selectedArea).length} people prepared</span></div>
             <div className="mt-4 grid gap-3 md:grid-cols-4">
-                <select value={editor.staffId} onChange={e => setEditor({...editor, staffId:e.target.value})} className="rounded-xl border border-white/10 bg-background-dark p-3 text-sm text-white"><option value="">Select staff</option>{availableStaff.map(item => <option key={item.id} value={item.id}>{item.fullName} · {item.role?.label || item.role?.name || 'Staff'}</option>)}</select>
-                <select value={editor.position} onChange={e => setEditor({...editor, position:e.target.value})} className="rounded-xl border border-white/10 bg-background-dark p-3 text-sm text-white">{currentPositions.map(position => <option key={position}>{position}</option>)}</select>
+                <AppSelect value={editor.staffId} onChange={staffId => setEditor({...editor, staffId})} options={availableStaff.map(item => ({ value: item.id, label: `${item.fullName} · ${item.role?.label || item.role?.name || 'Staff'}` }))} placeholder="Select staff" icon="person" />
+                <AppSelect value={editor.position} onChange={position => setEditor({...editor, position})} options={currentPositions} placeholder="Select position" icon="badge" />
                 <input value={editor.notes} onChange={e => setEditor({...editor, notes:e.target.value})} placeholder="Position note (optional)" className="rounded-xl border border-white/10 bg-background-dark p-3 text-sm text-white" />
                 <button onClick={addPerson} className="rounded-xl bg-primary px-5 py-3 text-sm font-black text-white">Add to {selectedArea}</button>
             </div>
@@ -173,12 +177,31 @@ const Shift = () => {
             })}
         </section>
 
-        {moveItem && <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" onClick={() => setMoveItem(null)}><div className="w-full max-w-lg rounded-2xl border border-blue-500/25 bg-background-dark p-6" onClick={e => e.stopPropagation()}><p className="text-[10px] font-black uppercase tracking-wider text-blue-400">Move or swap staff</p><h3 className="mt-1 text-xl font-black">{staffName(moveItem.staffId)} is at {moveItem.area}</h3><div className="mt-5 grid gap-3"><select value={moveForm.destination} onChange={e => { const destination=e.target.value; setMoveForm({...moveForm,destination,position:(destination==='Reception'?receptionPositions:floorPositions)[1],swapWithId:''}); }} className="h-12 rounded-xl border border-white/10 bg-background-dark px-3 text-white">{areas.filter(area => isOpen(area)).map(area => <option key={area.id}>{area.name}</option>)}</select><select value={moveForm.position} onChange={e => setMoveForm({...moveForm,position:e.target.value})} className="h-12 rounded-xl border border-white/10 bg-background-dark px-3 text-white">{(moveForm.destination === 'Reception' ? receptionPositions : floorPositions).map(position => <option key={position}>{position}</option>)}</select><select value={moveForm.swapWithId} onChange={e => setMoveForm({...moveForm,swapWithId:e.target.value})} className="h-12 rounded-xl border border-white/10 bg-background-dark px-3 text-white"><option value="">Move only · no swap</option>{draft.filter(item => item.area === moveForm.destination && item.localId !== moveItem.localId).map(item => <option key={item.localId} value={item.localId}>Swap with {staffName(item.staffId)} · {item.position}</option>)}</select></div><div className="mt-5 flex gap-2"><button onClick={() => setMoveItem(null)} className="h-11 flex-1 rounded-xl border border-white/10">Cancel</button><button onClick={applyMove} className="h-11 flex-1 rounded-xl bg-blue-500 font-black">Apply Change</button></div></div></div>}
+        {moveItem && <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" onClick={() => setMoveItem(null)}><div className="w-full max-w-lg rounded-2xl border border-blue-500/25 bg-background-dark p-6" onClick={e => e.stopPropagation()}><p className="text-[10px] font-black uppercase tracking-wider text-blue-400">Move or swap staff</p><h3 className="mt-1 text-xl font-black">{staffName(moveItem.staffId)} is at {moveItem.area}</h3><div className="mt-5 grid gap-3"><AppSelect className="h-12" value={moveForm.destination} onChange={destination => setMoveForm({...moveForm,destination,position:(destination==='Reception'?receptionPositions:floorPositions)[1],swapWithId:''})} options={areas.filter(area => isOpen(area)).map(area => area.name)} placeholder="Select destination" icon="location_on" /><AppSelect className="h-12" value={moveForm.position} onChange={position => setMoveForm({...moveForm,position})} options={moveForm.destination === 'Reception' ? receptionPositions : floorPositions} placeholder="Select position" icon="badge" /><AppSelect className="h-12" value={moveForm.swapWithId} onChange={swapWithId => setMoveForm({...moveForm,swapWithId})} options={[{ value: '', label: 'Move only · no swap' }, ...draft.filter(item => item.area === moveForm.destination && item.localId !== moveItem.localId).map(item => ({ value: item.localId, label: `Swap with ${staffName(item.staffId)} · ${item.position}` }))]} icon="swap_horiz" /></div><div className="mt-5 flex gap-2"><button onClick={() => setMoveItem(null)} className="h-11 flex-1 rounded-xl border border-white/10">Cancel</button><button onClick={applyMove} className="h-11 flex-1 rounded-xl bg-blue-500 font-black">Apply Change</button></div></div></div>}
     </div>;
 };
 
 const PersonSummary = ({ item, staffName, onMove }) => <button onClick={() => onMove(item)} className="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-black/10 p-3 text-left hover:border-blue-500/30"><div className="grid size-9 place-items-center rounded-full bg-primary/15 text-xs font-black text-primary">{staffName(item.staffId).slice(0,1)}</div><div className="min-w-0"><p className="truncate text-sm font-bold text-white">{staffName(item.staffId)}</p><p className="truncate text-[10px] text-slate-500">{item.position}{item.notes ? ` · ${item.notes}` : ''}</p></div><span className="material-symbols-outlined ml-auto text-sm text-blue-400">swap_horiz</span></button>;
 
 export default function ShiftPage() {
-    return <RequirePermission permission="manage_shifts"><Shift /></RequirePermission>;
+    const { hasPermission } = usePermissions();
+    return hasPermission('manage_shifts') ? <RequirePermission permission="manage_shifts"><Shift /></RequirePermission> : <PublishedDeployment />;
 }
+
+const PublishedDeployment = () => {
+    const [data, setData] = useState({ assignments: [], businessDay: null });
+    const [period, setPeriod] = useState('Morning');
+    useEffect(() => { axiosClient.get('/shifts/roster/current').then(response => setData(response.data || {})); }, []);
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    const assignments = (data.assignments || []).filter(item => item.shiftName === period);
+    const mine = assignments.find(item => Number(item.cashierId) === Number(user.id));
+    const groups = Object.entries(assignments.reduce((result, item) => {
+        (result[item.area || 'Unassigned'] ||= []).push(item);
+        return result;
+    }, {}));
+    return <div className="h-full overflow-y-auto p-6 lg:p-8"><p className="text-xs font-black uppercase tracking-[.2em] text-primary">Published staffing plan</p><h2 className="mt-2 text-3xl font-black text-white">Shift Deployment</h2><p className="mt-2 text-sm text-slate-500">{data.businessDay?.businessDate || 'No open business day'}</p>
+        <div className="mt-6 grid grid-cols-3 gap-2 rounded-2xl border border-white/10 bg-slate-panel p-2">{periods.map(value => <button key={value} onClick={() => setPeriod(value)} className={`h-12 rounded-xl text-sm font-black ${period === value ? 'bg-primary text-white' : 'text-slate-500'}`}>{value}</button>)}</div>
+        {mine && <div className="mt-5 rounded-2xl border border-emerald-500/25 bg-emerald-500/[.07] p-5"><p className="text-[10px] font-black uppercase text-emerald-400">Your position</p><h3 className="mt-2 text-2xl font-black text-white">{mine.position}</h3><p className="mt-1 text-sm text-slate-400">{mine.area}{mine.notes ? ` · ${mine.notes}` : ''}</p></div>}
+        <div className="mt-5 space-y-3">{groups.map(([area, members]) => <section key={area} className="rounded-2xl border border-white/10 bg-slate-panel p-5"><div className="flex items-center justify-between"><h3 className="text-lg font-black text-white">{area}</h3><span className="text-xs text-slate-500">{members.length} staff</span></div><div className="mt-3 grid gap-2 md:grid-cols-2">{members.map(item => <div key={item.id} className={`rounded-xl border p-3 ${Number(item.cashierId) === Number(user.id) ? 'border-emerald-500/30 bg-emerald-500/[.06]' : 'border-white/[.07] bg-black/10'}`}><b className="text-sm text-white">{item.cashier?.fullName || `Staff #${item.cashierId}`}</b><p className="mt-1 text-xs text-slate-500">{item.position}{item.notes ? ` · ${item.notes}` : ''}</p></div>)}</div></section>)}</div>
+    </div>;
+};

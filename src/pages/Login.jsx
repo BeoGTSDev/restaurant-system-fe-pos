@@ -19,6 +19,12 @@ const Login = () => {
     const [showSecret, setShowSecret] = useState(false);
 
     useEffect(() => {
+        const sessionMessage = localStorage.getItem('sessionMessage');
+        if (sessionMessage) {
+            setNotice({ type: 'warning', message: sessionMessage });
+            localStorage.removeItem('sessionMessage');
+        }
+
         const handler = (event) => {
             const active = document.activeElement;
             const isInputFocused = active && (
@@ -89,7 +95,7 @@ const Login = () => {
                 : { email: values.email.trim(), password: values.password };
             const res = await axiosClient.post(isStaff ? '/auth/staff-login' : '/auth/login', payload);
 
-            localStorage.setItem('token', res.token);
+            sessionStorage.setItem('token', res.token);
             localStorage.setItem('user', JSON.stringify(res.user));
             localStorage.setItem('permissions', JSON.stringify(res.user.permissions || []));
             navigate('/');
@@ -156,8 +162,8 @@ const Login = () => {
                 </div>
 
                 {notice && (
-                    <div role="alert" className="mb-5 flex items-start gap-3 rounded-2xl border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm text-red-300">
-                        <span className="material-symbols-outlined mt-0.5 text-[19px]">error</span>
+                    <div role="alert" className={`mb-5 flex items-start gap-3 rounded-2xl px-4 py-3 text-sm ${notice.type === 'warning' ? 'border border-amber-400/20 bg-amber-400/10 text-amber-200' : 'border border-red-400/20 bg-red-400/10 text-red-300'}`}>
+                        <span className="material-symbols-outlined mt-0.5 text-[19px]">{notice.type === 'warning' ? 'schedule' : 'error'}</span>
                         <span>{notice.message}</span>
                     </div>
                 )}

@@ -6,6 +6,8 @@ import orderApi from '../api/orderApi';
 import categoryApi from '../api/categoryApi';
 import productApi from '../api/productApi';
 import usePermissions from '../hooks/usePermissions';
+import { sortMenuByAvailability } from '../utils/menuAvailability';
+import AppSelect from '../components/AppSelect';
 
 /* ── Helpers ── */
 const formatCurrency = (n) => Number(n || 0).toLocaleString('vi-VN');
@@ -70,6 +72,7 @@ const TableView = () => {
     const [orders, setOrders] = useState([]);
     const [categories, setCategories] = useState([]);
     const [products, setProducts] = useState([]);
+    const [chargeConfig, setChargeConfig] = useState({});
     const [loading, setLoading] = useState(true);
     const [activeCategory, setActiveCategory] = useState('all');
     const [menuSearch, setMenuSearch] = useState('');
@@ -96,6 +99,9 @@ const TableView = () => {
     const [paymentMethod, setPaymentMethod] = useState('Cash');
     const [paymentVerified, setPaymentVerified] = useState(false);
     const [voucherCode, setVoucherCode] = useState('');
+    const [appliedVoucher, setAppliedVoucher] = useState(null);
+    const [billDiscountPercent, setBillDiscountPercent] = useState(0);
+    const [billDiscountReason, setBillDiscountReason] = useState('');
     const [cashReceived, setCashReceived] = useState('');
     const [showChangeDue, setShowChangeDue] = useState(false);
     const [paymentError, setPaymentError] = useState('');
@@ -164,15 +170,17 @@ const TableView = () => {
     const canCreateOrder = hasPermission('create_order');
     const canUpdateOrder = hasPermission('update_order');
     const canCashout = hasPermission('cashout');
+    const canApproveBillDiscount = hasPermission('approve_bill_discount');
 
     /* ── Fetch ── */
     const fetchData = useCallback(async () => {
         try {
-            const [tablesRes, ordersRes, catsRes, prodsRes] = await Promise.all([
+            const [tablesRes, ordersRes, catsRes, prodsRes, dayRes] = await Promise.all([
                 tableApi.getAllTables(),
                 orderApi.getAllOrders(),
                 categoryApi.getAll(),
                 productApi.getAll(),
+                axiosClient.get('/system/business-day'),
             ]);
 
             const allTablesData = tablesRes?.data ? [...tablesRes.data].sort((a, b) => a.id - b.id) : [];
@@ -188,6 +196,7 @@ const TableView = () => {
 
             if (catsRes?.data) setCategories(catsRes.data);
             if (prodsRes?.data) setProducts(prodsRes.data);
+            setChargeConfig(dayRes?.data || {});
         } catch (err) {
             console.error('Failed to fetch table view data:', err);
         } finally {
@@ -212,14 +221,27 @@ const TableView = () => {
     );
 
     const totalBill = orders.reduce((sum, o) => sum + (o.totalPrice || 0), 0);
+    const voucherAdjustedTotal = Number(appliedVoucher?.totalAmount ?? totalBill);
+    const billDiscountAmount = Math.round(voucherAdjustedTotal * Number(billDiscountPercent || 0) / 100);
+    const alcoholGross = allOrderItems
+        .filter(item => /beer|wine|cocktail|alcohol|spirit/i.test(item.product?.category?.name || ''))
+        .reduce((sum, item) => sum + Number(item.price) * Number(item.quantity), 0);
+    const discountedSubtotal = Math.max(0, voucherAdjustedTotal - billDiscountAmount);
+    const alcoholShare = totalBill > 0 ? alcoholGross / totalBill : 0;
+    const alcoholTaxBase = discountedSubtotal * alcoholShare;
+    const foodTaxBase = discountedSubtotal - alcoholTaxBase;
+    const foodVatIncluded = chargeConfig.foodVatActive ? Math.round(foodTaxBase * Number(chargeConfig.foodVatRate || 0) / 100) : 0;
+    const alcoholVatIncluded = chargeConfig.alcoholVatActive ? Math.round(alcoholTaxBase * Number(chargeConfig.alcoholVatRate || 0) / 100) : 0;
+    const serviceChargeAmount = chargeConfig.serviceChargeActive ? Math.round(discountedSubtotal * Number(chargeConfig.serviceChargeRate || 0) / 100) : 0;
+    const payableTotal = discountedSubtotal + foodVatIncluded + alcoholVatIncluded + serviceChargeAmount;
 
-    const filteredProducts = products.filter(p => {
+    const filteredProducts = sortMenuByAvailability(products.filter(p => {
         const matchCat = activeCategory === 'all' || p.categoryId === Number(activeCategory);
-        const nameToShow = p.internalName || p.name;
+        const nameToShow = p.displayName || p.name;
         const matchSearch = !menuSearch || nameToShow.toLowerCase().includes(menuSearch.toLowerCase());
         const visibleOnMenu = p.status !== 'Disabled';
         return matchCat && matchSearch && visibleOnMenu;
-    });
+    }));
 
     const getProductTone = (product) => {
         const category = (product.category?.name || '').toLowerCase();
@@ -251,7 +273,7 @@ const TableView = () => {
                 updated[idx] = { ...updated[idx], quantity: updated[idx].quantity + 1 };
                 return updated;
             }
-            const nameToStore = product.internalName || product.name;
+            const nameToStore = product.displayName || product.name;
             return [...prev, {
                 productId: product.id,
                 name: nameToStore,
@@ -355,6 +377,9 @@ const TableView = () => {
             await orderApi.payBill(Number(id), {
                 paymentMethod,
                 cashReceived: paymentMethod === 'Cash' ? Number(cashReceived || 0) : undefined,
+                voucherCode: appliedVoucher?.code || undefined,
+                billDiscountPercent,
+                billDiscountReason: billDiscountPercent ? billDiscountReason : undefined,
             });
             await fetchData();
             showToast('Payment completed!', 'success');
@@ -377,11 +402,32 @@ const TableView = () => {
     const openPaymentWorkspace = () => {
         setPaymentLocked(table.status === 'BillCheck');
         setVoucherCode('');
+        setAppliedVoucher(null);
+        setBillDiscountPercent(0);
+        setBillDiscountReason('');
         setCashReceived('');
         setPaymentError('');
         setPaymentVerified(false);
         setShowChangeDue(false);
         setShowPayment(true);
+    };
+
+    const applyVoucher = async () => {
+        if (!voucherCode.trim()) {
+            setAppliedVoucher(null);
+            showToast('Enter a voucher code first', 'error');
+            return;
+        }
+        setActionLoading(true);
+        try {
+            const response = await axiosClient.post('/vouchers/validate', { tableId: Number(id), code: voucherCode.trim() });
+            setAppliedVoucher(response.data);
+            setVoucherCode(response.data.code);
+            showToast(`${response.data.code} applied · ${formatCurrency(response.data.discountAmount)} VND discount`, 'success');
+        } catch (err) {
+            setAppliedVoucher(null);
+            showToast(err.response?.data?.message || 'Voucher is not valid', 'error');
+        } finally { setActionLoading(false); }
     };
 
     const lockBillForPayment = async () => {
@@ -417,7 +463,7 @@ const TableView = () => {
     const confirmCashAmount = () => {
         const received = Number(cashReceived || 0);
         setPaymentError('');
-        if (received < totalBill) {
+        if (received < payableTotal) {
             showToast('Cash received is less than the amount due', 'error');
             return;
         }
@@ -615,7 +661,7 @@ const TableView = () => {
                         <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
                             {filteredProducts.map(product => {
                                 const inCart = cart.find(c => c.productId === product.id);
-                                const nameToShow = product.internalName || product.name;
+                                const nameToShow = product.displayName || product.name;
                                 const tone = getProductTone(product);
                                 const soldOut = product.status !== 'In Stock' || product.remainingQty === 0;
                                 return (
@@ -986,36 +1032,53 @@ const TableView = () => {
                             </button>
                         </div>
                         <div className="grid flex-1 grid-cols-[1fr_420px] gap-6 overflow-hidden p-8">
-                            <div className="overflow-y-auto rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-                                <h3 className="mb-4 text-sm font-black uppercase tracking-wider text-slate-400">Bill items</h3>
-                                <div className="space-y-2">
+                            <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
+                                <h3 className="border-b border-white/10 px-5 py-4 text-sm font-black uppercase tracking-wider text-slate-400">Bill items</h3>
+                                <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-5">
                                     {allOrderItems.filter(item => item.status !== 'Cancelled').map(item => (
                                         <div key={item.id} className="flex justify-between rounded-xl bg-white/[0.04] px-4 py-3">
                                             <div>
-                                                <p className="font-bold">{item.product?.internalName || item.product?.name}</p>
+                                                <p className="font-bold">{item.product?.displayName || item.product?.name}</p>
                                                 {item.note && <p className="mt-1 text-xs text-amber-400">{item.note}</p>}
                                             </div>
                                             <p className="font-bold">x{item.quantity}</p>
                                         </div>
                                     ))}
                                 </div>
+                                <div className="flex-shrink-0 space-y-2 border-t border-white/10 bg-[#181213] px-5 py-4 text-xs">
+                                    <div className="flex justify-between text-slate-400"><span>Item total</span><b className="text-white">{formatCurrency(totalBill)} VND</b></div>
+                                    {chargeConfig.foodVatActive && <div className="flex justify-between text-slate-500"><span>Food VAT ({Number(chargeConfig.foodVatRate)}%)</span><span>+{formatCurrency(foodVatIncluded)} VND</span></div>}
+                                    {chargeConfig.alcoholVatActive && alcoholGross > 0 && <div className="flex justify-between text-slate-500"><span>Alcohol VAT ({Number(chargeConfig.alcoholVatRate)}%)</span><span>+{formatCurrency(alcoholVatIncluded)} VND</span></div>}
+                                    {chargeConfig.serviceChargeActive && <div className="flex justify-between text-slate-500"><span>{chargeConfig.serviceChargeName || 'Service charge'} ({Number(chargeConfig.serviceChargeRate)}%)</span><span>+{formatCurrency(serviceChargeAmount)} VND</span></div>}
+                                    {appliedVoucher && <div className="flex justify-between text-emerald-400"><span>Voucher · {appliedVoucher.code}</span><b>-{formatCurrency(appliedVoucher.discountAmount)} VND</b></div>}
+                                    {billDiscountAmount > 0 && <div className="flex justify-between text-amber-300"><span>Bill discount · {billDiscountPercent}%</span><b>-{formatCurrency(billDiscountAmount)} VND</b></div>}
+                                    <div className="flex justify-between border-t border-white/10 pt-3 text-base font-black"><span>Amount due</span><span className="text-emerald-400">{formatCurrency(payableTotal)} VND</span></div>
+                                </div>
                             </div>
                             <div className="flex flex-col rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.04] p-6">
                                 <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Amount due</p>
-                                <p className="mt-2 text-4xl font-black text-emerald-400">{formatCurrency(totalBill)} <span className="text-sm text-slate-500">VND</span></p>
+                                <p className="mt-2 text-4xl font-black text-emerald-400">{formatCurrency(payableTotal)} <span className="text-sm text-slate-500">VND</span></p>
+                                {appliedVoucher && <div className="mt-2 flex items-center justify-between rounded-lg bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300"><span>{appliedVoucher.code} · {appliedVoucher.discountPercent}% {appliedVoucher.scope.toLowerCase()}</span><b>-{formatCurrency(appliedVoucher.discountAmount)} VND</b></div>}
                                 {!paymentLocked ? (
                                     <>
                                         <div className="mt-8">
                                             <label className="text-xs font-bold uppercase tracking-wider text-slate-400">Voucher</label>
                                             <div className="mt-2 flex gap-2">
-                                                <input value={voucherCode} onChange={event => setVoucherCode(event.target.value)} placeholder="Enter voucher code" className="h-11 min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-3 text-sm outline-none focus:border-emerald-500/50" />
-                                                <button onClick={() => showToast('Voucher validation requires backend support', 'error')} className="h-11 rounded-xl border border-white/10 px-4 text-xs font-bold cursor-pointer">Apply</button>
+                                                <input value={voucherCode} onChange={event => { setVoucherCode(event.target.value.toUpperCase()); setAppliedVoucher(null); }} placeholder="DR10001 or FD50018" className="h-11 min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-3 text-sm uppercase outline-none focus:border-emerald-500/50" />
+                                                <button disabled={actionLoading} onClick={applyVoucher} className="h-11 rounded-xl border border-white/10 px-4 text-xs font-bold cursor-pointer disabled:opacity-40">Apply</button>
                                             </div>
                                         </div>
+                                        {canApproveBillDiscount && <div className="mt-5">
+                                            <label className="text-xs font-bold uppercase tracking-wider text-slate-400">Bill discount</label>
+                                            <div className="mt-2 grid grid-cols-5 gap-2">
+                                                {[0, 5, 10, 15, 20].map(percent => <button key={percent} onClick={() => { setBillDiscountPercent(percent); if (!percent) setBillDiscountReason(''); }} className={`h-10 rounded-lg border text-xs font-black ${billDiscountPercent === percent ? 'border-amber-400 bg-amber-500/15 text-amber-300' : 'border-white/10 bg-white/5 text-slate-400'}`}>{percent ? `${percent}%` : 'None'}</button>)}
+                                            </div>
+                                            {billDiscountPercent > 0 && <div className="mt-2"><AppSelect value={billDiscountReason} onChange={setBillDiscountReason} options={['Guest complaint', 'Service recovery', 'Quality issue', 'Manager courtesy']} placeholder="Select approved reason" icon="support_agent" /></div>}
+                                        </div>}
                                         <div className="mt-5 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-300">
                                             Check items and apply discounts before locking the bill. No changes are allowed afterward.
                                         </div>
-                                        <button onClick={lockBillForPayment} disabled={actionLoading} className="mt-auto h-14 rounded-xl bg-amber-500 text-base font-black text-white hover:bg-amber-600 disabled:opacity-50 cursor-pointer">
+                                        <button onClick={lockBillForPayment} disabled={actionLoading || (billDiscountPercent > 0 && !billDiscountReason)} className="mt-auto h-14 rounded-xl bg-amber-500 text-base font-black text-white hover:bg-amber-600 disabled:opacity-50 cursor-pointer">
                                             Bill Check · Lock Bill
                                         </button>
                                     </>
@@ -1094,7 +1157,7 @@ const TableView = () => {
                         </div>
                         <p className="mt-5 text-xs font-black uppercase tracking-[0.2em] text-slate-500">Change due</p>
                         <p className="mt-2 text-4xl font-black text-emerald-400">
-                            {formatCurrency(Number(cashReceived) - totalBill)} <span className="text-sm text-slate-500">VND</span>
+                            {formatCurrency(Number(cashReceived) - payableTotal)} <span className="text-sm text-slate-500">VND</span>
                         </p>
                         <div className="mt-5 grid grid-cols-2 gap-2 rounded-xl bg-white/5 p-3 text-xs">
                             <div>
@@ -1103,7 +1166,7 @@ const TableView = () => {
                             </div>
                             <div>
                                 <p className="text-slate-500">Amount due</p>
-                                <p className="mt-1 font-bold">{formatCurrency(totalBill)} VND</p>
+                                <p className="mt-1 font-bold">{formatCurrency(payableTotal)} VND</p>
                             </div>
                         </div>
                         {paymentError && (

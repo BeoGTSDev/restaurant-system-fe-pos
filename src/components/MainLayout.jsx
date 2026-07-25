@@ -5,14 +5,17 @@ import { useEffect } from 'react';
 
 const navItems = [
     { key: '/', icon: 'dashboard', label: 'Dashboard', perms: [] },
-    { key: '/products', icon: 'restaurant_menu', label: 'Menu', perms: ['manage_products', 'create_order'] },
+    { key: '/products', icon: 'restaurant_menu', label: 'Menu', perms: ['view_menu', 'manage_products', 'create_order'] },
     { key: '/tables', icon: 'table_restaurant', label: 'Tables', perms: ['manage_tables', 'create_order'] },
     { key: '/transfers', icon: 'swap_horiz', label: 'Transfers', perms: ['update_order', 'view_orders'] },
     { key: '/staff', icon: 'group', label: 'Staff', perms: ['manage_users'] },
     { key: '/inventory', icon: 'inventory_2', label: 'Inventory', perms: ['manage_inventory'] },
+    { key: '/receipts', icon: 'receipt_long', label: 'Receipt List', perms: ['view_receipts', 'cashout', 'view_reports'] },
+    { key: '/vouchers', icon: 'confirmation_number', label: 'Vouchers', perms: ['manage_vouchers'] },
     { key: '/reports', icon: 'analytics', label: 'Reports', perms: ['view_reports'] },
-    { key: '/shift', icon: 'schedule', label: 'Shift', perms: ['manage_shifts'] },
-    { key: '/settings', icon: 'payments', label: 'Cash & Day', perms: ['manage_shifts', 'manage_roles', 'manage_users'] },
+    { key: '/shift', icon: 'schedule', label: 'Shift', perms: [] },
+    { key: '/settings', icon: 'payments', label: 'Cash & Day', perms: ['manage_cash_day', 'manage_shifts', 'cashout'] },
+    { key: '/roles', icon: 'admin_panel_settings', label: 'Roles & Access', perms: ['manage_roles'] },
 ];
 
 const MainLayout = () => {
@@ -21,11 +24,12 @@ const MainLayout = () => {
     const user = JSON.parse(localStorage.getItem('user') || '{}');
     const { hasPermission } = usePermissions();
     const isAdminRole = !!(user.role && String(user.role).toLowerCase().includes('admin'));
+    const hasAdminReturnSession = Boolean(sessionStorage.getItem('admin-original-session'));
 
     useEffect(() => {
         // If permissions not stored but a valid token exists, decode token payload and sync to localStorage
         try {
-            const token = localStorage.getItem('token');
+            const token = sessionStorage.getItem('token');
             const storedPermissions = localStorage.getItem('permissions');
             if (token && storedPermissions === null) {
                 const parts = token.split('.');
@@ -50,7 +54,21 @@ const MainLayout = () => {
 
     const handleLogout = () => {
         localStorage.clear();
+        sessionStorage.clear();
         navigate('/login');
+    };
+
+    const returnToAdmin = () => {
+        try {
+            const original = JSON.parse(sessionStorage.getItem('admin-original-session') || '{}');
+            if (!original.token) return handleLogout();
+            sessionStorage.setItem('token', original.token);
+            if (original.user) localStorage.setItem('user', original.user);
+            if (original.permissions) localStorage.setItem('permissions', original.permissions);
+            sessionStorage.removeItem('admin-original-session');
+            window.location.hash = '#/staff';
+            window.location.reload();
+        } catch { handleLogout(); }
     };
 
     const getGreeting = () => {
@@ -102,6 +120,7 @@ const MainLayout = () => {
 
                 {/* User Profile */}
                 <div className="p-4 mt-auto">
+                    {hasAdminReturnSession && <button onClick={returnToAdmin} className="mb-2 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs font-black text-amber-300"><span className="material-symbols-outlined text-base">admin_panel_settings</span>Return to Admin</button>}
                     <div className="flex items-center gap-3 bg-slate-panel rounded-xl px-3 py-2.5 border border-primary/20">
                         <div
                             onClick={() => navigate('/profile')}

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import axiosClient from '../api/axiosClient';
 import RequirePermission from '../components/RequirePermission';
+import AppSelect from '../components/AppSelect';
 
 const CATEGORY_ICONS = {
     Produce: 'nutrition',
@@ -192,7 +193,7 @@ const Inventory = () => {
                     <div className="p-5">
                         {modal === 'new' ? <div className="grid gap-3 sm:grid-cols-2">
                             <label className="sm:col-span-2"><FieldLabel text="Ingredient name" /><input className="field" placeholder="e.g. Atlantic Salmon" onChange={e => setForm({ ...form, name: e.target.value })} /></label>
-                            <label><FieldLabel text="Category" /><select className="field" value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>{Object.keys(CATEGORY_ICONS).map(category => <option key={category}>{category}</option>)}</select></label>
+                            <label><FieldLabel text="Category" /><AppSelect value={form.category} onChange={value => setForm({ ...form, category: value })} options={Object.keys(CATEGORY_ICONS)} icon="category" /></label>
                             <label><FieldLabel text="Unit" /><input className="field" placeholder="kg, bottle, piece" value={form.unit} onChange={e => setForm({ ...form, unit: e.target.value })} /></label>
                             <label><FieldLabel text="Opening quantity" /><input className="field" type="number" value={form.quantity} onChange={e => setForm({ ...form, quantity: e.target.value })} /></label>
                             <label><FieldLabel text="Reorder level" /><input className="field" type="number" value={form.reorderLevel} onChange={e => setForm({ ...form, reorderLevel: e.target.value })} /></label>

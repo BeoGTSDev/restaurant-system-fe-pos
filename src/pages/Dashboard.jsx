@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { useOutletContext } from 'react-router-dom';
 import dashboardApi from '../api/dashboardApi';
 
 /* color helpers for badges / status pills */
@@ -46,8 +45,6 @@ const formatCurrency = (num) => {
 /* ────────────────────────────────────────────────────── */
 
 const Dashboard = () => {
-    const { user, getGreeting } = useOutletContext();
-
     const [loading, setLoading] = useState(true);
     const [dailyRevenue, setDailyRevenue] = useState({ totalRevenue: 0, totalOrders: 0 });
     const [monthlyRevenue, setMonthlyRevenue] = useState([]);

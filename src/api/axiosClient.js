@@ -11,7 +11,7 @@ const axiosClient = axios.create({
 
 
 axiosClient.interceptors.request.use(async (config) => {
-    const token = localStorage.getItem('token');
+    const token = sessionStorage.getItem('token');
     if (token) {
         config.headers.Authorization = `Bearer ${token}`;
     }
@@ -26,8 +26,24 @@ axiosClient.interceptors.response.use(
         return response;
     },
     (error) => {
-        throw error;
+        const status = error?.response?.status;
+        const message = String(error?.response?.data?.message || '');
+        const requestUrl = String(error?.config?.url || '');
+        const authenticationFailed = status === 401
+            || /invalid token|session expired|no token provided/i.test(message);
+        const isLoginRequest = /\/auth\/login|\/login/i.test(requestUrl);
+
+        if (authenticationFailed && !isLoginRequest) {
+            sessionStorage.removeItem('token');
+            localStorage.removeItem('user');
+            localStorage.removeItem('permissions');
+            localStorage.setItem('sessionMessage', 'Your session expired. Please log in again.');
+            if (window.location.hash !== '#/login') {
+                window.location.hash = '#/login';
+            }
+        }
+        return Promise.reject(error);
     }
 );
 
-export default axiosClient;   
+export default axiosClient;

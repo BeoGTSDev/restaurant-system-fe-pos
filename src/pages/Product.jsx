@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import productApi from '../api/productApi';
 import categoryApi from '../api/categoryApi';
 import usePermissions from '../hooks/usePermissions';
+import { sortMenuByAvailability } from '../utils/menuAvailability';
 
 /* ── Status helpers ── */
 const statusConfig = {
@@ -16,6 +17,7 @@ const legacyAvailabilityModalEnabled = false;
 const Products = () => {
     const { hasPermission } = usePermissions();
     const canManageProducts = hasPermission('manage_products');
+    const canSetAvailability = hasPermission('set_menu_availability');
     const canManageCategories = hasPermission('manage_categories');
 
     const [products, setProducts] = useState([]);
@@ -94,23 +96,23 @@ const Products = () => {
     }, [isCategoryDropdownOpen]);
 
     /* ── Filter logic ── */
-    const filtered = products.filter((p) => {
+    const filtered = sortMenuByAvailability(products.filter((p) => {
         const matchCat = activeCategory === 'all' || p.categoryId === Number(activeCategory);
         const combined = `${p.name || ''} ${p.internalName || ''} ${p.displayName || ''}`.toLowerCase();
         const matchSearch = combined.includes(search.toLowerCase());
         return matchCat && matchSearch;
-    });
+    }));
 
     const stats = {
         total: products.length,
         active: products.filter(p => p.status === 'In Stock').length,
         soldOut: products.filter(p => p.status !== 'In Stock').length,
     };
-    const configuredProducts = products.filter(product =>
+    const configuredProducts = sortMenuByAvailability(products.filter(product =>
         product.availabilityDate ||
         product.remainingQty != null ||
         product.status !== 'In Stock'
-    );
+    ));
 
     /* ── Handlers ── */
     const openAddItem = () => {
@@ -210,6 +212,7 @@ const Products = () => {
 
     /* ── Sold Out panel ── */
     const openSoldOut = (product) => {
+        if (!canSetAvailability) return;
         setSoldOutProduct(product);
         setSoldOutStatus(product.status);
         setRemainingQty(product.remainingQty != null ? String(product.remainingQty) : '');
@@ -224,7 +227,7 @@ const Products = () => {
                 status: soldOutStatus,
                 remainingQty: soldOutStatus === 'In Stock' ? remainingQty : '',
             };
-            const response = await productApi.update(soldOutProduct.id, payload);
+            const response = await productApi.setAvailability(soldOutProduct.id, payload);
             showToast(`${soldOutProduct.name} → ${statusConfig[soldOutStatus]?.label || soldOutStatus}`);
             if (response?.product) setSoldOutProduct(response.product);
             await fetchData();
@@ -242,7 +245,7 @@ const Products = () => {
         try {
             const payload = { status };
             if (status === 'In Stock') payload.remainingQty = '';
-            await productApi.update(soldOutProduct.id, payload);
+            await productApi.setAvailability(soldOutProduct.id, payload);
             showToast(`${soldOutProduct.name} → ${statusConfig[status]?.label || status}`);
             setShowSoldOut(false);
             fetchData();
@@ -352,13 +355,13 @@ const Products = () => {
                                 return (
                                     <article
                                         key={product.id}
-                                        onClick={() => openSoldOut(product)}
+                                        onClick={() => canSetAvailability && openSoldOut(product)}
                                         onKeyDown={(event) => {
-                                            if (event.key === 'Enter' || event.key === ' ') openSoldOut(product);
+                                            if (canSetAvailability && (event.key === 'Enter' || event.key === ' ')) openSoldOut(product);
                                         }}
                                         role="button"
                                         tabIndex={0}
-                                        className={`bg-slate-panel rounded-xl border flex items-center gap-3 px-4 py-3 transition-all cursor-pointer group ${
+                                        className={`bg-slate-panel rounded-xl border flex items-center gap-3 px-4 py-3 transition-all group ${canSetAvailability ? 'cursor-pointer' : 'cursor-default'} ${
                                             soldOutProduct?.id === product.id
                                                 ? 'border-primary bg-primary/10 ring-1 ring-primary/30'
                                                 : 'border-primary/10 hover:border-primary/30'
@@ -420,7 +423,9 @@ const Products = () => {
                         <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Daily availability</p>
                         <h2 className="mt-1 truncate text-base font-bold text-white">{soldOutProduct ? soldOutProduct.name : 'Select a menu item'}</h2>
                     </div>
-                    {showSoldOut && soldOutProduct ? (
+                    {!canSetAvailability ? (
+                        <div className="flex min-h-52 flex-col items-center justify-center px-8 text-center text-slate-500"><span className="material-symbols-outlined text-5xl">visibility</span><p className="mt-3 text-sm font-semibold text-slate-300">Menu is read only</p><p className="mt-1 text-xs">A Leader or a role with Set menu availability can change daily stock.</p></div>
+                    ) : showSoldOut && soldOutProduct ? (
                         <div className="space-y-3 p-4">
                             <div className="grid grid-cols-1 gap-2">
                                 <button type="button" onClick={() => setSoldOutStatus('In Stock')} className={`flex h-10 items-center gap-2 rounded-lg border px-3 cursor-pointer ${soldOutStatus === 'In Stock' ? 'border-emerald-500 bg-emerald-500/15 text-emerald-400' : 'border-white/10 text-slate-400'}`}><span className="material-symbols-outlined text-base leading-none">check_circle</span><span className="text-[10px] font-black uppercase">Available</span></button>
@@ -450,7 +455,7 @@ const Products = () => {
                         <div className="h-[calc(100%-76px)] overflow-y-auto px-3 pb-3 hide-scrollbar">
                             {configuredProducts.length > 0 ? configuredProducts.map(product => {
                                 const config = statusConfig[product.status] || defaultSt;
-                                return <button key={product.id} type="button" onClick={() => openSoldOut(product)} className="mb-2 flex w-full items-center gap-3 rounded-xl border border-white/5 bg-background-dark/45 px-3 py-3 text-left hover:border-primary/30 cursor-pointer"><span className={`flex size-8 items-center justify-center rounded-lg ${config.bg} ${config.text}`}><span className="material-symbols-outlined text-base">{config.icon}</span></span><span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold text-white">{product.name}</span><span className={`text-[10px] font-semibold ${config.text}`}>{config.label}</span></span>{product.remainingQty != null && <span className={`flex size-12 items-center justify-center rounded-xl text-2xl font-black tabular-nums ${config.bg} ${config.text}`}>{product.remainingQty}</span>}</button>;
+                                return <button key={product.id} type="button" onClick={() => canSetAvailability && openSoldOut(product)} className={`mb-2 flex w-full items-center gap-3 rounded-xl border border-white/5 bg-background-dark/45 px-3 py-3 text-left ${canSetAvailability ? 'cursor-pointer hover:border-primary/30' : 'cursor-default'}`}><span className={`flex size-8 items-center justify-center rounded-lg ${config.bg} ${config.text}`}><span className="material-symbols-outlined text-base">{config.icon}</span></span><span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold text-white">{product.name}</span><span className={`text-[10px] font-semibold ${config.text}`}>{config.label}</span></span>{product.remainingQty != null && <span className={`flex size-12 items-center justify-center rounded-xl text-2xl font-black tabular-nums ${config.bg} ${config.text}`}>{product.remainingQty}</span>}</button>;
                             }) : <p className="px-3 pb-5 text-center text-xs text-slate-600">No items have been set yet.</p>}
                         </div>
                     </div>
