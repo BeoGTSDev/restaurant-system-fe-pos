@@ -489,6 +489,11 @@ const TableView = () => {
         }
         setActionLoading(true);
         try {
+            await orderApi.saveBillAdjustments(Number(id), {
+                voucherCode: appliedVoucher?.code || null,
+                billDiscountPercent,
+                billDiscountReason: billDiscountPercent ? billDiscountReason : null,
+            });
             await orderApi.checkBill(Number(id));
             await fetchData();
             setPaymentLocked(true);

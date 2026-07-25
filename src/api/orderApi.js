@@ -4,6 +4,7 @@ const orderApi = {
     createOrder: (data) => axiosClient.post('/orders/create', data),
     getAllOrders: () => axiosClient.get('/orders'),
     checkBill: (tableId) => axiosClient.get(`/orders/table/${tableId}/bill`),
+    saveBillAdjustments: (tableId, data) => axiosClient.post(`/orders/table/${tableId}/bill-adjustments`, data),
     payBill: (tableId, data) => axiosClient.put(`/orders/table/${tableId}/pay`, data),
     createCounterTransfer: (tableId) => axiosClient.post('/payments/sepay/pos/create', { tableId }),
     getTransferStatus: (reference, token) => axiosClient.get(`/payments/sepay/${reference}/status`, {
