@@ -105,6 +105,8 @@ const TableView = () => {
     const [cashReceived, setCashReceived] = useState('');
     const [showChangeDue, setShowChangeDue] = useState(false);
     const [paymentError, setPaymentError] = useState('');
+    const [transferPayment, setTransferPayment] = useState(null);
+    const [transferError, setTransferError] = useState('');
     const [showAllergyPopup, setShowAllergyPopup] = useState(false);
     const [selectedAllergies, setSelectedAllergies] = useState([]);
     const [localOrderNotes, setLocalOrderNotes] = useState(() => {
@@ -209,6 +211,37 @@ const TableView = () => {
         const syncTimer = window.setInterval(fetchData, 5000);
         return () => window.clearInterval(syncTimer);
     }, [fetchData]);
+
+    useEffect(() => {
+        if (!transferPayment?.reference || !transferPayment?.clientToken || transferPayment.status !== 'Pending') return undefined;
+        let active = true;
+        const checkStatus = async () => {
+            try {
+                const response = await orderApi.getTransferStatus(
+                    transferPayment.reference,
+                    transferPayment.clientToken
+                );
+                const status = response?.data;
+                if (!active || !status) return;
+                setTransferPayment(current => current ? { ...current, ...status } : current);
+                if (status.status === 'Paid') {
+                    await fetchData();
+                    showToast('Bank transfer verified. Bill paid automatically.', 'success');
+                    window.setTimeout(() => navigate('/tables'), 900);
+                } else if (['Failed', 'Expired'].includes(status.status)) {
+                    setTransferError(status.failureReason || 'The payment request is no longer valid.');
+                }
+            } catch (err) {
+                if (active) setTransferError(err.response?.data?.message || 'Could not verify the transfer.');
+            }
+        };
+        checkStatus();
+        const timer = window.setInterval(checkStatus, 2500);
+        return () => {
+            active = false;
+            window.clearInterval(timer);
+        };
+    }, [transferPayment?.reference, transferPayment?.clientToken, transferPayment?.status, fetchData, navigate]);
 
     /* ── Derived ── */
     const allOrderItems = orders.flatMap(order =>
@@ -371,8 +404,14 @@ const TableView = () => {
     };
 
     const handlePay = async () => {
+        if (paymentMethod === 'Bank Transfer') {
+            showToast('Bank transfers are completed automatically after verification.', 'error');
+            return false;
+        }
         setActionLoading(true);
         setPaymentError('');
+        setTransferPayment(null);
+        setTransferError('');
         try {
             await orderApi.payBill(Number(id), {
                 paymentMethod,
@@ -410,6 +449,19 @@ const TableView = () => {
         setPaymentVerified(false);
         setShowChangeDue(false);
         setShowPayment(true);
+    };
+
+    const createCounterTransfer = async () => {
+        setActionLoading(true);
+        setTransferError('');
+        try {
+            const response = await orderApi.createCounterTransfer(Number(id));
+            setTransferPayment(response?.data || null);
+        } catch (err) {
+            setTransferError(err.response?.data?.message || 'Could not create a bank transfer code.');
+        } finally {
+            setActionLoading(false);
+        }
     };
 
     const applyVoucher = async () => {
@@ -1094,7 +1146,12 @@ const TableView = () => {
                                                 {['Cash', 'Card', 'Bank Transfer', 'Other'].map(method => (
                                                     <button
                                                         key={method}
-                                                        onClick={() => { setPaymentMethod(method); setPaymentVerified(false); }}
+                                                        onClick={() => {
+                                                            setPaymentMethod(method);
+                                                            setPaymentVerified(false);
+                                                            setTransferError('');
+                                                            if (method !== 'Bank Transfer') setTransferPayment(null);
+                                                        }}
                                                         className={`h-11 rounded-xl border text-xs font-bold cursor-pointer ${paymentMethod === method ? 'border-emerald-500 bg-emerald-500/15 text-emerald-400' : 'border-white/10 bg-white/5 text-slate-400'}`}
                                                     >
                                                         {method}
@@ -1119,6 +1176,44 @@ const TableView = () => {
                                                 <button onClick={confirmCashAmount} className="mt-3 h-12 w-full rounded-xl bg-emerald-500 text-sm font-black text-white cursor-pointer">
                                                     Confirm Cash
                                                 </button>
+                                            </div>
+                                        ) : paymentMethod === 'Bank Transfer' ? (
+                                            <div className="mt-5">
+                                                {!transferPayment ? (
+                                                    <>
+                                                        <div className="rounded-xl border border-sky-500/20 bg-sky-500/10 p-3 text-xs leading-5 text-sky-200">
+                                                            Generate a unique code for this bill. The table will cash out automatically only after SePay verifies the transfer.
+                                                        </div>
+                                                        <button
+                                                            onClick={createCounterTransfer}
+                                                            disabled={actionLoading}
+                                                            className="mt-3 h-12 w-full rounded-xl bg-sky-500 text-sm font-black text-white disabled:opacity-40"
+                                                        >
+                                                            {actionLoading ? 'Generating...' : 'Generate Bank QR'}
+                                                        </button>
+                                                    </>
+                                                ) : (
+                                                    <div className="rounded-2xl border border-sky-500/25 bg-sky-500/5 p-4 text-center">
+                                                        <img
+                                                            src={transferPayment.qrUrl}
+                                                            alt={`Bank transfer QR ${transferPayment.reference}`}
+                                                            className="mx-auto size-48 rounded-xl bg-white object-contain p-2"
+                                                        />
+                                                        <p className="mt-3 text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">Payment code</p>
+                                                        <p className="mt-1 font-mono text-2xl font-black tracking-wider text-sky-300">{transferPayment.reference}</p>
+                                                        <p className="mt-2 text-xl font-black text-white">{formatCurrency(transferPayment.amount)} VND</p>
+                                                        <p className="mt-1 text-xs text-slate-400">{transferPayment.bankCode} · {transferPayment.accountNumber}</p>
+                                                        <div className="mt-3 flex items-center justify-center gap-2 text-xs font-bold text-amber-300">
+                                                            <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
+                                                            Waiting for bank confirmation
+                                                        </div>
+                                                    </div>
+                                                )}
+                                                {transferError && (
+                                                    <div className="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+                                                        {transferError}
+                                                    </div>
+                                                )}
                                             </div>
                                         ) : (
                                             <div className="mt-5">
