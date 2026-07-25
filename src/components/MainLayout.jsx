@@ -6,7 +6,7 @@ import { useEffect } from 'react';
 const navItems = [
     { key: '/', icon: 'dashboard', label: 'Dashboard', perms: [] },
     { key: '/products', icon: 'restaurant_menu', label: 'Menu', perms: ['view_menu', 'manage_products', 'create_order'] },
-    { key: '/tables', icon: 'table_restaurant', label: 'Tables', perms: ['manage_tables', 'create_order'] },
+    { key: '/tables', icon: 'table_restaurant', label: 'Tables', perms: ['view_tables', 'manage_tables', 'create_order'] },
     { key: '/transfers', icon: 'swap_horiz', label: 'Transfers', perms: ['update_order', 'view_orders'] },
     { key: '/staff', icon: 'group', label: 'Staff', perms: ['manage_users'] },
     { key: '/inventory', icon: 'inventory_2', label: 'Inventory', perms: ['manage_inventory'] },

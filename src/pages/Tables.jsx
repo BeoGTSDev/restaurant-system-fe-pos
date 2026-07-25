@@ -342,7 +342,7 @@ const Tables = () => {
                                 >
                                     {/* Top status bar with label */}
                                     <div className={`${cfg.badgeBg} relative flex-shrink-0 h-7 px-2.5 flex items-center justify-center`}>
-                                        {canManageTables && table.qrCode && <button onClick={event => showTableQr(event, table)} title={`Show QR for ${table.name}`} className="absolute left-1.5 z-10 grid size-6 place-items-center rounded-md bg-black/20 text-white/75 hover:bg-black/35 hover:text-white"><span className="material-symbols-outlined text-sm">qr_code_2</span></button>}
+                                        {table.qrCode && <button onClick={event => showTableQr(event, table)} title={`Show QR for ${table.name}`} className="absolute left-1.5 z-10 grid size-6 place-items-center rounded-md bg-black/20 text-white/75 hover:bg-black/35 hover:text-white"><span className="material-symbols-outlined text-sm">qr_code_2</span></button>}
                                         <span className="text-[10px] font-bold uppercase tracking-wide text-white truncate">{cfg.label}</span>
                                             {isOccupied && (
                                             <span className="absolute right-2.5 text-[11px] font-bold tabular-nums text-white/90">
