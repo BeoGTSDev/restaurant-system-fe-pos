@@ -20,7 +20,7 @@ const defaultStatus = { color: 'slate', label: 'Unknown', bgHeader: 'bg-slate-50
 
 const noteIcon = { VIP: 'star', BIRTHDAY: 'cake', ANNIVERSARY: 'favorite', BUSINESS: 'work' };
 const noteColor = { VIP: 'text-amber-400', BIRTHDAY: 'text-pink-400', ANNIVERSARY: 'text-red-400', BUSINESS: 'text-blue-400' };
-const natLabel = { VN: 'VN', US: 'US', JP: 'JP', KR: 'KR', CN: 'CN', OTHER: 'Other', Vietnamese: 'VN', American: 'US', Japanese: 'JP', Korean: 'KR', Chinese: 'CN' };
+const natLabel = { VN: 'VN', US: 'EN', JP: 'JP', KR: 'KR', CN: 'CN', FR: 'FR', TH: 'TH', RU: 'RU', OTHER: 'Other', Vietnamese: 'VN', American: 'EN', Japanese: 'JP', Korean: 'KR', Chinese: 'CN' };
 
 const elapsed = (iso) => {
     if (!iso) return '';
@@ -112,6 +112,9 @@ const Tables = () => {
 
     // Nationalities
     const nationalities = [
+        { code: 'FR', label: 'French', flag: 'FR' },
+        { code: 'TH', label: 'Thai', flag: 'TH' },
+        { code: 'RU', label: 'Russian', flag: 'RU' },
         { code: 'VN', label: 'Vietnamese', flag: '🇻🇳' },
         { code: 'US', label: 'American', flag: '🇺🇸' },
         { code: 'JP', label: 'Japanese', flag: '🇯🇵' },
@@ -517,7 +520,7 @@ const Tables = () => {
                                 Nationality
                             </label>
                             <div className="grid grid-cols-3 gap-2">
-                                {nationalities.map(n => (
+                                {nationalities.filter(n => n.code !== 'OTHER').map(n => (
                                     <button
                                         key={n.code}
                                         type="button"

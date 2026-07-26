@@ -129,6 +129,9 @@ const TableView = () => {
 
     // Options
     const nationalities = [
+        { code: 'FR', label: 'French', flag: 'FR' },
+        { code: 'TH', label: 'Thai', flag: 'TH' },
+        { code: 'RU', label: 'Russian', flag: 'RU' },
         { code: 'VN', label: 'Vietnamese', flag: '🇻🇳' },
         { code: 'US', label: 'American', flag: '🇺🇸' },
         { code: 'JP', label: 'Japanese', flag: '🇯🇵' },
@@ -136,7 +139,7 @@ const TableView = () => {
         { code: 'CN', label: 'Chinese', flag: '🇨🇳' },
         { code: 'OTHER', label: 'Other', flag: '🌐' },
     ];
-    const natFull = { VN: 'Vietnamese', US: 'American', JP: 'Japanese', KR: 'Korean', CN: 'Chinese', OTHER: 'Other', Vietnamese: 'Vietnamese', American: 'American', Japanese: 'Japanese', Korean: 'Korean', Chinese: 'Chinese' };
+    const natFull = { VN: 'Vietnamese', US: 'English', JP: 'Japanese', KR: 'Korean', CN: 'Chinese', FR: 'French', TH: 'Thai', RU: 'Russian', OTHER: 'Other', Vietnamese: 'Vietnamese', American: 'English', Japanese: 'Japanese', Korean: 'Korean', Chinese: 'Chinese' };
     const noteColorMap = {
         amber: { active: 'bg-amber-500/20 text-amber-400 border-amber-500/40 shadow-lg', idle: 'bg-primary/5 border-primary/15 text-slate-300 hover:border-primary/40 hover:bg-primary/10' },
         pink: { active: 'bg-pink-500/20 text-pink-400 border-pink-500/40 shadow-lg', idle: 'bg-primary/5 border-primary/15 text-slate-300 hover:border-primary/40 hover:bg-primary/10' },
@@ -341,7 +344,7 @@ const TableView = () => {
         drink: ['No ice', 'Less ice', 'No sugar', 'Less sugar'],
         default: ['No onion', 'Less spicy', 'Extra spicy', 'No sugar', 'Less salt'],
     };
-    const allergyOptions = ['Peanut', 'Dairy', 'Gluten', 'Shellfish', 'Egg', 'Soy'];
+    const allergyOptions = ['Dairy', 'Gluten', 'Peanuts', 'Tree nuts', 'Shellfish', 'Fish', 'Eggs', 'Soy', 'Sesame', 'Mustard', 'Celery', 'Sulphites'];
     const activeNoteItems = cart.filter(item => noteProductIds.includes(item.productId));
     const activeNoteCategories = [...new Set(activeNoteItems.map(item => item.categoryName.toLowerCase()))];
     const activeNoteTemplates = [...new Set(activeNoteCategories.flatMap(category => {
@@ -613,7 +616,7 @@ const TableView = () => {
     const saveTableAllergies = async () => {
         const allergyNote = selectedAllergies.length ? `ALLERGY: ${selectedAllergies.join(', ')}` : '';
         try {
-            await tableApi.updateTable(Number(id), { allergyNote });
+            await tableApi.updateTable(Number(id), { allergyNote, guestAllergies: selectedAllergies });
             await fetchData();
             setShowAllergyPopup(false);
             showToast('Allergy alert updated', 'success');
@@ -892,7 +895,7 @@ const TableView = () => {
                         className={`h-9 px-2.5 rounded-lg border text-[10px] font-bold tracking-wide flex items-center gap-1 flex-shrink-0 ${table.nationality ? 'bg-sky-500/10 border-sky-500/20 text-sky-400' : 'bg-primary/5 border-primary/10 text-slate-500'}`}
                     >
                         <span className="material-symbols-outlined text-xs">flag</span>
-                        {natFull[table.nationality] || table.nationality || 'No Show'}
+                        {natFull[table.nationality] || table.nationality || 'No Show'}{table.guestLanguage ? ` · ${String(table.guestLanguage).toUpperCase()}` : ''}
                     </button>
                     <button
                         onClick={() => { if (canManageTables) { setNewNote(table.specialNote || 'NONE'); setShowNoteEdit(true); } else showToast('Permission denied', 'error'); }}
@@ -912,7 +915,9 @@ const TableView = () => {
                             <button
                                 type="button"
                                 onClick={() => {
-                                    const existing = table.allergyNote?.startsWith('ALLERGY:')
+                                    const existing = Array.isArray(table.guestAllergies)
+                                        ? table.guestAllergies
+                                        : table.allergyNote?.startsWith('ALLERGY:')
                                         ? table.allergyNote.replace('ALLERGY:', '').split(',').map(value => value.trim()).filter(Boolean)
                                         : [];
                                     setSelectedAllergies(existing);
@@ -1491,7 +1496,7 @@ const TableView = () => {
                             </div>
                         </div>
                         <div className="grid grid-cols-3 gap-2 mb-4">
-                            {nationalities.map(n => (
+                            {nationalities.filter(n => n.code !== 'OTHER').map(n => (
                                 <button
                                     key={n.code}
                                     type="button"
