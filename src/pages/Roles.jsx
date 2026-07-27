@@ -6,6 +6,7 @@ const MODULES = [
     ['Overview', ['view_dashboard']],
     ['Menu', ['view_menu','manage_products','set_menu_availability','manage_categories']],
     ['Tables & Orders', ['view_tables','manage_tables','create_order','view_orders','update_order','delete_order','update_order_status']],
+    ['Dish Up', ['view_dishup','manage_expeditor','work_kitchen_station','view_kitchen_logs']],
     ['Transfers', ['view_transfers']],
     ['Staff & Shifts', ['manage_users','manage_shifts','approve_booking']],
     ['Inventory', ['manage_inventory']],
