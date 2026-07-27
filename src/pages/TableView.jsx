@@ -217,21 +217,26 @@ const TableView = () => {
         return () => window.clearInterval(syncTimer);
     }, [fetchData]);
 
+    const syncedTableStatus = table?.status;
+    const tableVoucherCode = table?.billVoucherCode;
+    const tableDiscountPercent = table?.billDiscountPercent;
+    const tableDiscountReason = table?.billDiscountReason;
+
     useEffect(() => {
-        if (!table || table.status !== 'BillCheck') return;
-        setBillDiscountPercent(Number(table.billDiscountPercent || 0));
-        setBillDiscountReason(table.billDiscountReason || '');
-        setVoucherCode(table.billVoucherCode || '');
-        if (!table.billVoucherCode) {
+        if (syncedTableStatus !== 'BillCheck') return;
+        setBillDiscountPercent(Number(tableDiscountPercent || 0));
+        setBillDiscountReason(tableDiscountReason || '');
+        setVoucherCode(tableVoucherCode || '');
+        if (!tableVoucherCode) {
             setAppliedVoucher(null);
             return;
         }
         let active = true;
-        axiosClient.post('/vouchers/validate', { tableId: Number(id), code: table.billVoucherCode })
+        axiosClient.post('/vouchers/validate', { tableId: Number(id), code: tableVoucherCode })
             .then(response => active && setAppliedVoucher(response.data))
             .catch(() => active && setAppliedVoucher(null));
         return () => { active = false; };
-    }, [id, table?.status, table?.billVoucherCode, table?.billDiscountPercent, table?.billDiscountReason]);
+    }, [id, syncedTableStatus, tableVoucherCode, tableDiscountPercent, tableDiscountReason]);
 
     useEffect(() => {
         if (!transferPayment?.reference || !transferPayment?.clientToken || transferPayment.status !== 'Pending') return undefined;
