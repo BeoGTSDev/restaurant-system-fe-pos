@@ -2,6 +2,7 @@ import React from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import usePermissions from '../hooks/usePermissions';
 import { useEffect } from 'react';
+import ThemeSwitcher from '../theme/ThemeSwitcher.jsx';
 
 const navItems = [
     { key: '/', icon: 'dashboard', label: 'Dashboard', perms: [] },
@@ -121,6 +122,7 @@ const MainLayout = () => {
                 {/* User Profile */}
                 <div className="p-4 mt-auto">
                     {hasAdminReturnSession && <button onClick={returnToAdmin} className="mb-2 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs font-black text-amber-300"><span className="material-symbols-outlined text-base">admin_panel_settings</span>Return to Admin</button>}
+                    <div className="mb-2 flex justify-end"><ThemeSwitcher /></div>
                     <div className="flex items-center gap-3 bg-slate-panel rounded-xl px-3 py-2.5 border border-primary/20">
                         <div
                             onClick={() => navigate('/profile')}

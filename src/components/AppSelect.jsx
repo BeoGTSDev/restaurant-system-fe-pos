@@ -52,7 +52,7 @@ const AppSelect = ({
             <span className={`min-w-0 flex-1 truncate ${selected ? 'text-white' : 'text-slate-500'}`}>{selected?.label || placeholder}</span>
             <span className={`material-symbols-outlined shrink-0 text-[20px] text-slate-500 transition-transform ${open ? 'rotate-180 text-primary' : ''}`}>expand_more</span>
         </button>
-        {open && <div role="listbox" className="absolute left-0 right-0 top-[calc(100%+6px)] z-[100] max-h-64 overflow-y-auto rounded-xl border border-white/10 bg-[#2a2021] p-1.5 shadow-[0_18px_55px_rgba(0,0,0,.55)]">
+        {open && <div role="listbox" className="absolute left-0 right-0 top-[calc(100%+6px)] z-[100] max-h-64 overflow-y-auto rounded-xl border border-[#a3db9a]/30 bg-[#3f7053] p-1.5 shadow-[0_18px_55px_rgba(38,59,46,.55)]">
             {normalized.map((option, index) => {
                 const active = option.value === String(value ?? '');
                 return <button

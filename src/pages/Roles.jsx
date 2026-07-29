@@ -62,15 +62,15 @@ const Roles = () => {
         } finally { setSaving(false); }
     };
 
-    return <div className="h-full overflow-auto bg-[#1b1415] p-5 lg:p-7">
+    return <div className="h-full overflow-auto bg-[#294733] p-5 lg:p-7">
         <header><p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.18em] text-primary"><span className="material-symbols-outlined text-base">admin_panel_settings</span>System security</p><h2 className="mt-1 text-3xl font-black tracking-tight text-white">Roles & Access</h2><p className="mt-1 text-sm text-slate-500">Define exactly which POS modules and actions each position can access.</p></header>
         {message && <div className={`mt-5 rounded-xl border px-4 py-3 text-sm ${message.error ? 'border-red-500/20 bg-red-500/10 text-red-300' : 'border-emerald-500/20 bg-emerald-500/10 text-emerald-300'}`}>{message.text}</div>}
         <div className="mt-6 grid gap-5 xl:grid-cols-[280px_minmax(0,1fr)]">
-            <aside className="h-fit overflow-hidden rounded-2xl border border-white/[.08] bg-[#251d1e]">
+            <aside className="h-fit overflow-hidden rounded-2xl border border-[#a3db9a]/20 bg-[#3f7053]">
                 <div className="border-b border-white/[.07] px-4 py-3"><h3 className="text-sm font-black text-white">Restaurant positions</h3><p className="mt-1 text-[10px] text-slate-500">{roles.length} configured roles</p></div>
                 <div className="p-2">{roles.filter(role => role.name !== 'Customer').map(role => <button key={role.id} onClick={() => chooseRole(role)} className={`mb-1 flex w-full items-center gap-3 rounded-xl p-3 text-left ${selectedId === role.id ? 'bg-primary text-white' : 'text-slate-400 hover:bg-white/[.04] hover:text-white'}`}><span className="material-symbols-outlined grid size-9 place-items-center rounded-xl bg-black/10 text-xl">badge</span><div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{role.label || role.name}</p><p className={`text-[9px] ${selectedId === role.id ? 'text-white/60' : 'text-slate-600'}`}>{(role.Permissions || []).length} permissions</p></div><span className="material-symbols-outlined text-lg opacity-50">chevron_right</span></button>)}</div>
             </aside>
-            {selectedRole && <main className="overflow-hidden rounded-2xl border border-white/[.08] bg-[#251d1e]">
+            {selectedRole && <main className="overflow-hidden rounded-2xl border border-[#a3db9a]/20 bg-[#3f7053]">
                 <div className="flex items-center justify-between border-b border-white/[.07] px-5 py-4"><div><p className="text-[10px] font-bold uppercase tracking-wider text-primary">Access profile</p><h3 className="mt-1 text-xl font-black text-white">{selectedRole.label || selectedRole.name}</h3><p className="mt-1 text-xs text-slate-500">{selectedRole.name === 'Admin' ? 'Admin always retains full system access.' : `${selectedNames.length} permissions selected`}</p></div><button disabled={saving || selectedRole.name === 'Admin'} onClick={save} className="flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-white disabled:opacity-35"><span className={`material-symbols-outlined text-lg ${saving ? 'animate-spin' : ''}`}>{saving ? 'progress_activity' : 'save'}</span>{saving ? 'Saving' : 'Save access'}</button></div>
                 <div className="grid gap-4 p-5 lg:grid-cols-2">{MODULES.map(([module, names]) => {
                     const available = names.filter(name => permissionMap[name]);

@@ -225,7 +225,7 @@ const Tables = () => {
         event.stopPropagation();
         try {
             const url = `${CUSTOMER_WEB_URL}?qr=${encodeURIComponent(table.qrCode)}`;
-            const image = await QRCode.toDataURL(url, { width: 360, margin: 2, color: { dark: '#1d1516', light: '#ffffff' } });
+            const image = await QRCode.toDataURL(url, { width: 360, margin: 2, color: { dark: '#263b2e', light: '#ffffff' } });
             setQrPreview({ table, url, image });
         } catch {
             showToast('Could not generate this table QR code');

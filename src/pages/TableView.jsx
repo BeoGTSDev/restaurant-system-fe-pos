@@ -763,7 +763,7 @@ const TableView = () => {
                                             <div className={`absolute right-2 top-2 z-10 flex size-11 flex-col items-center justify-center rounded-xl border shadow-lg ${
                                                 soldOut
                                                     ? 'border-red-500/30 bg-red-950/90 text-red-400'
-                                                    : 'border-amber-500/30 bg-[#211719]/95 text-amber-300'
+                                                    : 'border-[#dee892]/40 bg-[#3f7053]/95 text-[#dee892]'
                                             }`}>
                                                 <span className="text-xl font-black leading-none tabular-nums">{product.remainingQty}</span>
                                                 <span className="mt-0.5 text-[7px] font-black uppercase">Left</span>
@@ -1112,7 +1112,7 @@ const TableView = () => {
 
             {/* Full-screen payment workspace */}
             {showPayment && (
-                <div className="fixed inset-0 z-[100] flex bg-[#120d0e]">
+                <div className="fixed inset-0 z-[100] flex bg-[#263b2e]">
                     <div className="flex flex-1 flex-col">
                         <div className="flex items-center justify-between border-b border-white/10 px-8 py-5">
                             <div>
@@ -1137,7 +1137,7 @@ const TableView = () => {
                                         </div>
                                     ))}
                                 </div>
-                                <div className="flex-shrink-0 space-y-2 border-t border-white/10 bg-[#181213] px-5 py-4 text-xs">
+                                <div className="flex-shrink-0 space-y-2 border-t border-[#a3db9a]/25 bg-[#31543d] px-5 py-4 text-xs">
                                     <div className="flex justify-between text-slate-400"><span>Item total</span><b className="text-white">{formatCurrency(totalBill)} VND</b></div>
                                     {chargeConfig.foodVatActive && <div className="flex justify-between text-slate-500"><span>Food VAT ({Number(chargeConfig.foodVatRate)}%)</span><span>+{formatCurrency(foodVatIncluded)} VND</span></div>}
                                     {chargeConfig.alcoholVatActive && alcoholGross > 0 && <div className="flex justify-between text-slate-500"><span>Alcohol VAT ({Number(chargeConfig.alcoholVatRate)}%)</span><span>+{formatCurrency(alcoholVatIncluded)} VND</span></div>}
