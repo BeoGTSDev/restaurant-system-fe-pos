@@ -86,7 +86,7 @@ const Inventory = () => {
     if (loading) return <RequirePermission permission="manage_inventory"><div className="grid h-full place-items-center text-slate-400"><div className="flex items-center gap-3"><span className="material-symbols-outlined animate-spin text-primary">progress_activity</span>Loading inventory...</div></div></RequirePermission>;
 
     return <RequirePermission permission="manage_inventory">
-        <div className="h-full overflow-auto bg-[#294733] p-5 lg:p-7">
+        <div className="inventory-page h-full overflow-auto bg-background-light p-5 lg:p-7">
             <header className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.18em] text-primary">
@@ -108,13 +108,13 @@ const Inventory = () => {
                     { label: 'Categories', value: Math.max(categories.length - 1, 0), icon: 'category', color: 'text-blue-300' },
                     { label: 'Stock alerts', value: alerts.length, icon: 'notification_important', color: alerts.length ? 'text-amber-300' : 'text-emerald-300' },
                     { label: 'Recipe links', value: data.ingredients.reduce((sum, item) => sum + (item.productLinks?.length || 0), 0), icon: 'restaurant_menu', color: 'text-primary' }
-                ].map(card => <div key={card.label} className="flex items-center gap-3 rounded-2xl border border-[#a3db9a]/20 bg-[#3f7053] p-4">
+                ].map(card => <div key={card.label} className="flex items-center gap-3 rounded-2xl border border-primary/20 bg-slate-panel p-4">
                     <span className={`material-symbols-outlined grid size-10 place-items-center rounded-xl bg-white/[.05] ${card.color}`}>{card.icon}</span>
                     <div><p className={`text-2xl font-black leading-none ${card.color}`}>{card.value}</p><p className="mt-1 text-xs text-slate-500">{card.label}</p></div>
                 </div>)}
             </section>}
 
-            {!data.ingredients.length ? <div className="mt-6 flex min-h-72 flex-col items-center justify-center rounded-2xl border border-dashed border-[#a3db9a]/40 bg-[#3f7053] px-6 text-center">
+            {!data.ingredients.length ? <div className="mt-6 flex min-h-72 flex-col items-center justify-center rounded-2xl border border-dashed border-primary/40 bg-slate-panel px-6 text-center">
                 <span className="material-symbols-outlined text-6xl text-primary/60">inventory_2</span>
                 <h3 className="mt-4 text-xl font-bold text-white">No ingredients in inventory</h3>
                 <p className="mt-2 max-w-md text-sm text-slate-400">Create raw ingredients and connect them to menu recipes.</p>
@@ -122,7 +122,7 @@ const Inventory = () => {
             </div> : <>
                 <div className="mt-5 grid gap-4 xl:grid-cols-[minmax(0,1fr)_310px]">
                     <main className="min-w-0">
-                        <div className="rounded-2xl border border-[#a3db9a]/20 bg-[#3f7053]">
+                        <div className="rounded-2xl border border-primary/20 bg-slate-panel">
                             <div className="flex flex-wrap items-center gap-3 border-b border-white/[.07] p-3">
                                 <label className="flex h-10 min-w-56 flex-1 items-center gap-2 rounded-xl border border-white/[.08] bg-black/15 px-3">
                                     <span className="material-symbols-outlined text-xl text-slate-500">search</span>
@@ -163,7 +163,7 @@ const Inventory = () => {
                         </div>
                     </main>
 
-                    <aside className="h-fit overflow-hidden rounded-2xl border border-[#a3db9a]/20 bg-[#3f7053] xl:sticky xl:top-0">
+                    <aside className="h-fit overflow-hidden rounded-2xl border border-primary/20 bg-slate-panel xl:sticky xl:top-0">
                         <div className="flex items-start justify-between border-b border-white/[.07] p-4">
                             <div><div className="flex items-center gap-2"><span className={`material-symbols-outlined ${alerts.length ? 'text-amber-400' : 'text-emerald-400'}`}>notification_important</span><h3 className="font-black text-white">Stock alerts</h3></div><p className="mt-1 text-[11px] text-slate-500">Items requiring attention</p></div>
                             <span className={`grid size-7 place-items-center rounded-lg text-xs font-black ${alerts.length ? 'bg-amber-500/10 text-amber-300' : 'bg-emerald-500/10 text-emerald-300'}`}>{alerts.length}</span>
@@ -181,14 +181,14 @@ const Inventory = () => {
                     </aside>
                 </div>
 
-                <section className="mt-5 overflow-hidden rounded-2xl border border-[#a3db9a]/20 bg-[#3f7053]">
+                <section className="mt-5 overflow-hidden rounded-2xl border border-primary/20 bg-slate-panel">
                     <div className="flex items-center justify-between border-b border-white/[.07] px-4 py-3"><div><h3 className="text-sm font-black text-white">Recent stock movements</h3><p className="mt-0.5 text-[10px] text-slate-500">Latest inventory changes and responsible staff</p></div><span className="material-symbols-outlined text-slate-600">history</span></div>
                     {data.movements.length ? <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-xs"><thead className="text-[9px] uppercase tracking-wider text-slate-600"><tr><th className="px-4 py-2">Ingredient</th><th>Operation</th><th>Stock change</th><th>Performed by</th><th className="pr-4">Reason</th></tr></thead><tbody className="divide-y divide-white/[.05]">{data.movements.map(m => <tr key={m.id} className="text-slate-400"><td className="px-4 py-3 font-bold text-white">{m.ingredient?.name}</td><td><span className="rounded-md bg-primary/10 px-2 py-1 text-[9px] font-black uppercase text-primary">{m.type}</span></td><td>{formatQuantity(m.beforeQuantity)} <span className="mx-1 text-slate-700">→</span> <b className="text-slate-200">{formatQuantity(m.afterQuantity)} {m.ingredient?.unit}</b></td><td>{m.performer?.fullName || 'System'}</td><td className="max-w-52 truncate pr-4 text-slate-500">{m.reason || '—'}</td></tr>)}</tbody></table></div> : <p className="p-8 text-center text-sm text-slate-500">No stock movements recorded yet.</p>}
                 </section>
             </>}
 
             {modal && <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4 backdrop-blur-sm" onClick={() => setModal(null)}>
-                <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-[#a3db9a]/30 bg-[#355f48] shadow-2xl" onClick={event => event.stopPropagation()}>
+                <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-primary/30 bg-slate-panel shadow-2xl" onClick={event => event.stopPropagation()}>
                     <div className="flex items-center justify-between border-b border-white/[.07] px-5 py-4"><div><p className="text-[10px] font-bold uppercase tracking-wider text-primary">{modal === 'new' ? 'Inventory setup' : 'Stock operation'}</p><h3 className="mt-1 text-xl font-black text-white">{modal === 'new' ? 'Add ingredient' : modal.name}</h3></div><button onClick={() => setModal(null)} className="material-symbols-outlined grid size-9 place-items-center rounded-xl text-slate-500 hover:bg-white/5 hover:text-white">close</button></div>
                     <div className="p-5">
                         {modal === 'new' ? <div className="grid gap-3 sm:grid-cols-2">
@@ -210,7 +210,6 @@ const Inventory = () => {
                     <div className="flex gap-2 border-t border-white/[.07] px-5 py-4"><button onClick={() => setModal(null)} className="h-11 flex-1 rounded-xl border border-white/10 text-sm font-bold text-slate-300">Cancel</button><button onClick={modal === 'new' ? saveIngredient : saveMovement} className="h-11 flex-1 rounded-xl bg-primary text-sm font-bold text-white">{modal === 'new' ? 'Create ingredient' : 'Save movement'}</button></div>
                 </div>
             </div>}
-            <style>{`.field{height:44px;width:100%;border-radius:12px;border:1px solid rgba(163,219,154,.3);background:rgba(255,255,255,.06);padding:0 12px;color:white;outline:none;font-size:14px}.field:focus{border-color:#a3db9a}.field option{background:#355f48}.field::placeholder{color:#c5d8c3}`}</style>
         </div>
     </RequirePermission>;
 };

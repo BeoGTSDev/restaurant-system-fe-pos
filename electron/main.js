@@ -20,7 +20,8 @@ function createWindow() {
     const win = new BrowserWindow({
         width: 1200,
         height: 800,
-        title: "POS",
+        title: "Maison Lucas POS",
+        icon: path.join(__dirname, '..', 'build', 'icon.png'),
         frame: false,
         autoHideMenuBar: true,
         show: false,

@@ -224,7 +224,7 @@ const Dashboard = () => {
                                     <div
                                         className={`w-full rounded-t-lg transition-all ${
                                             m.active
-                                                ? 'bg-primary shadow-[0_0_15px_rgba(116,47,55,0.3)]'
+                                                ? 'bg-primary shadow-md'
                                                 : 'bg-primary/20 group-hover:bg-primary/40'
                                         }`}
                                         style={{ height: m.height }}

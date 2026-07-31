@@ -46,13 +46,13 @@ const AppSelect = ({
             aria-haspopup="listbox"
             aria-expanded={open}
             onClick={() => setOpen(current => !current)}
-            className={`flex h-full min-h-11 w-full items-center gap-2 rounded-xl border px-3 text-left text-sm outline-none transition ${open ? 'border-primary bg-primary/[.07] shadow-[0_0_0_3px_rgba(116,47,55,.12)]' : 'border-white/[.09] bg-white/[.035] hover:border-white/20 hover:bg-white/[.05]'} disabled:cursor-not-allowed disabled:opacity-40`}
+            className={`flex h-full min-h-11 w-full items-center gap-2 rounded-xl border px-3 text-left text-sm outline-none transition ${open ? 'border-primary bg-primary/[.07] shadow-[0_0_0_3px_color-mix(in_srgb,var(--primary)_16%,transparent)]' : 'border-slate-200 bg-slate-panel hover:border-primary hover:bg-primary/[.04]'} disabled:cursor-not-allowed disabled:opacity-40`}
         >
             <span className="material-symbols-outlined shrink-0 text-[18px] text-slate-500">{icon}</span>
-            <span className={`min-w-0 flex-1 truncate ${selected ? 'text-white' : 'text-slate-500'}`}>{selected?.label || placeholder}</span>
+            <span className={`min-w-0 flex-1 truncate ${selected ? 'text-slate-200' : 'text-slate-500'}`}>{selected?.label || placeholder}</span>
             <span className={`material-symbols-outlined shrink-0 text-[20px] text-slate-500 transition-transform ${open ? 'rotate-180 text-primary' : ''}`}>expand_more</span>
         </button>
-        {open && <div role="listbox" className="absolute left-0 right-0 top-[calc(100%+6px)] z-[100] max-h-64 overflow-y-auto rounded-xl border border-[#a3db9a]/30 bg-[#3f7053] p-1.5 shadow-[0_18px_55px_rgba(38,59,46,.55)]">
+        {open && <div role="listbox" className="absolute left-0 right-0 top-[calc(100%+6px)] z-[100] max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-slate-panel p-1.5 shadow-xl">
             {normalized.map((option, index) => {
                 const active = option.value === String(value ?? '');
                 return <button
@@ -62,7 +62,7 @@ const AppSelect = ({
                     disabled={option.disabled}
                     key={`${option.value}-${index}`}
                     onClick={() => choose(option)}
-                    className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition ${active ? 'bg-primary text-white' : 'text-slate-300 hover:bg-white/[.06] hover:text-white'} disabled:opacity-35`}
+                    className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition ${active ? 'bg-primary/10 text-primary' : 'text-slate-300 hover:bg-primary/[.06] hover:text-primary'} disabled:opacity-35`}
                 >
                     <span className="min-w-0 flex-1 truncate">{option.label}</span>
                     {active && <span className="material-symbols-outlined text-[18px]">check</span>}

@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ThemeContext } from './theme-context';
 
-const STORAGE_KEY = 'restaurant-ui-theme';
+const STORAGE_KEY = 'restaurant-pos-theme';
 const validThemes = ['system', 'light', 'dark'];
 
 const resolveTheme = (theme) => theme === 'system'
@@ -28,12 +28,19 @@ export function ThemeProvider({ children }) {
     return () => media.removeEventListener('change', apply);
   }, [theme]);
 
-  const setTheme = (nextTheme) => {
+  const setTheme = useCallback((nextTheme) => {
     if (!validThemes.includes(nextTheme)) return;
     localStorage.setItem(STORAGE_KEY, nextTheme);
     setThemeState(nextTheme);
-  };
+  }, []);
 
-  const value = useMemo(() => ({ theme, resolvedTheme, setTheme }), [theme, resolvedTheme]);
+  const toggleTheme = useCallback(
+    () => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark'),
+    [resolvedTheme, setTheme]
+  );
+  const value = useMemo(
+    () => ({ theme, resolvedTheme, setTheme, toggleTheme }),
+    [theme, resolvedTheme, setTheme, toggleTheme]
+  );
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

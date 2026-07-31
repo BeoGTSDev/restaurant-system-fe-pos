@@ -277,7 +277,7 @@ const Products = () => {
     }
 
     return (
-        <div className="flex-1 flex flex-col h-full overflow-hidden">
+        <div className="menu-management-page flex-1 flex flex-col h-full overflow-hidden">
             {/* ── Top Bar ── */}
             <header className="h-20 flex items-center justify-between px-8 border-b border-primary/10 flex-shrink-0">
                 <h1 className="text-2xl font-bold text-charcoal">Menu Management</h1>

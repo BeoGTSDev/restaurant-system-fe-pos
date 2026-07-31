@@ -152,12 +152,13 @@ const Login = () => {
     );
 
     return (
-        <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[radial-gradient(circle_at_top,_rgba(222,232,146,0.32),_transparent_30%),linear-gradient(135deg,_#518763_0%,_#3f7053_48%,_#263b2e_100%)] px-4 py-8">
-            <div className="pointer-events-none absolute inset-0 opacity-40" style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
+        <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background-light px-4 py-8">
+            <div className="pointer-events-none absolute -left-24 -top-24 size-80 rounded-full bg-primary/10 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-32 -right-24 size-96 rounded-full bg-blue-300/20 blur-3xl" />
 
-            <div className="relative z-10 w-full max-w-md rounded-[28px] border border-[#a3db9a]/40 bg-[#31543d]/95 px-6 py-8 shadow-[0_30px_90px_rgba(38,59,46,0.45)] backdrop-blur-xl sm:px-8">
+            <div className="relative z-10 w-full max-w-md rounded-[24px] border border-slate-200 bg-slate-panel px-6 py-8 shadow-xl sm:px-8">
                 <div className="mb-7 text-center">
-                    <h1 className="text-3xl font-black tracking-tight text-white">Maison Lucas POS</h1>
+                    <h1 className="text-3xl font-black tracking-tight text-slate-200">Maison Lucas POS</h1>
                     <p className="mt-2 text-sm uppercase tracking-[0.28em] text-slate-400">Elegant service starts here</p>
                 </div>
 
@@ -184,7 +185,7 @@ const Login = () => {
                     <button
                         type="submit"
                         disabled={loading}
-                        className="flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-primary to-[#6ca77d] text-base font-black uppercase tracking-[0.18em] text-white shadow-[0_12px_30px_rgba(49,84,61,0.35)] transition-all hover:from-[#3f7053] hover:to-[#518763] disabled:cursor-not-allowed disabled:opacity-60"
+                        className="flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary text-base font-black uppercase tracking-[0.18em] text-white shadow-sm transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         {loading && <span className="size-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />}
                         {loading ? 'Signing In' : 'Sign In'}

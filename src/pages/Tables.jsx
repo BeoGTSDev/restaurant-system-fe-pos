@@ -9,11 +9,11 @@ const CUSTOMER_WEB_URL = (import.meta.env.VITE_CUSTOMER_WEB_URL || 'http://local
 /* ── Status config ── */
 const statusConfig = {
     Ready: { color: 'emerald', label: 'Available', bgHeader: 'bg-emerald-500/10', borderCircle: 'border-emerald-500/30', badgeBg: 'bg-emerald-500', subtitle: 'Ready for guests' },
-    Escort: { color: 'blue', label: 'Escort', bgHeader: 'bg-blue-500/10', borderCircle: 'border-blue-500/30', badgeBg: 'bg-blue-500', subtitle: 'Guest arriving' },
+    Escort: { color: 'primary', label: 'Escort', bgHeader: 'bg-primary/10', borderCircle: 'border-primary/30', badgeBg: 'bg-primary', subtitle: 'Guest arriving' },
     Order: { color: 'primary', label: 'Occupied', bgHeader: 'bg-primary/10', borderCircle: 'border-primary/30', badgeBg: 'bg-primary', subtitle: 'Order in progress' },
     OrderCheck: { color: 'amber', label: 'Order Check', bgHeader: 'bg-amber-500/10', borderCircle: 'border-amber-500/30', badgeBg: 'bg-amber-500', subtitle: 'Checking order' },
-    BillCheck: { color: 'purple', label: 'Bill Check', bgHeader: 'bg-purple-500/10', borderCircle: 'border-purple-500/30', badgeBg: 'bg-purple-500', subtitle: 'Awaiting payment' },
-    CustomerPaid: { color: 'teal', label: 'Paid', bgHeader: 'bg-teal-500/10', borderCircle: 'border-teal-500/30', badgeBg: 'bg-teal-500', subtitle: 'Needs cleaning' },
+    BillCheck: { color: 'amber', label: 'Bill Check', bgHeader: 'bg-amber-500/10', borderCircle: 'border-amber-500/30', badgeBg: 'bg-amber-500', subtitle: 'Awaiting payment' },
+    CustomerPaid: { color: 'emerald', label: 'Paid', bgHeader: 'bg-emerald-500/10', borderCircle: 'border-emerald-500/30', badgeBg: 'bg-emerald-500', subtitle: 'Needs cleaning' },
 };
 
 const defaultStatus = { color: 'slate', label: 'Unknown', bgHeader: 'bg-slate-500/10', borderCircle: 'border-slate-500/30', badgeBg: 'bg-slate-500', subtitle: '' };
@@ -345,7 +345,7 @@ const Tables = () => {
                                     onPointerCancel={cancelTableLongPress}
                                     onContextMenu={(event) => event.preventDefault()}
                                     onClick={() => handleTableClick(table, isLoading)}
-                                    className={`relative bg-primary/5 border border-primary/10 rounded-xl overflow-hidden hover:border-primary/30 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/10 transition-all flex flex-col h-[168px] cursor-pointer ${isLoading ? 'pointer-events-none opacity-60' : ''}`}
+                                    className={`relative bg-primary/5 border border-primary/10 rounded-xl overflow-hidden hover:border-primary/30 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/10 transition-all flex flex-col min-h-[176px] cursor-pointer ${isLoading ? 'pointer-events-none opacity-60' : ''}`}
                                 >
                                     {/* Top status bar with label */}
                                     <div className={`${cfg.badgeBg} relative flex-shrink-0 h-7 px-2.5 flex items-center justify-center`}>
@@ -373,12 +373,12 @@ const Tables = () => {
 
                                         {/* Row 2: Info strip (occupied only) */}
                                         {isOccupied && (
-                                            <div className="grid grid-cols-3 gap-1 bg-white/[0.03] rounded-lg px-2 py-1.5 mb-2 text-[10px]">
-                                                <span className="inline-flex items-center gap-1 text-slate-300">
+                                            <div className="grid min-h-9 grid-cols-3 items-center gap-1 rounded-lg bg-white/[0.03] px-2 py-1.5 mb-2 text-[9px] leading-tight">
+                                                <span className="inline-flex min-w-0 items-center gap-1 overflow-hidden text-slate-300">
                                                     <span className="material-symbols-outlined text-xs text-slate-500">groups</span>
                                                     {table.guestCount || '—'}
                                                 </span>
-                                                <span className="inline-flex items-center gap-1 text-slate-300 justify-center">
+                                                <span className="inline-flex min-w-0 items-center justify-center gap-1 whitespace-normal break-words text-center text-slate-300">
                                                     {natLabel[table.nationality] || '—'}
                                                 </span>
                                                 <span className="inline-flex items-center justify-end">
@@ -459,9 +459,9 @@ const Tables = () => {
             {/* Open Table Modal */}
             {showOpenTable && (
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setShowOpenTable(false)}>
-                    <div className="bg-background-dark border border-primary/20 rounded-xl p-6 w-[480px] max-w-[90vw] max-h-[90vh] overflow-y-auto hide-scrollbar" onClick={e => e.stopPropagation()}>
+                    <div className="open-table-modal bg-background-dark border border-primary/20 rounded-xl p-6 w-[480px] max-w-[90vw] max-h-[90vh] overflow-y-auto hide-scrollbar" onClick={e => e.stopPropagation()}>
                         {/* Header */}
-                        <div className="flex items-center gap-3 mb-5">
+                        <div className="open-table-modal__header flex items-center gap-3 mb-5">
                             <div className="size-10 rounded-full bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
                                 <span className="material-symbols-outlined text-emerald-500">person_add</span>
                             </div>
@@ -472,7 +472,7 @@ const Tables = () => {
                         </div>
 
                         {/* Guest Count */}
-                        <div className="mb-5">
+                        <div className="open-table-modal__section mb-5">
                             <label className="text-xs font-bold text-slate-400 uppercase block mb-2 flex items-center gap-1.5">
                                 <span className="material-symbols-outlined text-sm">groups</span>
                                 Number of Guests <span className="text-red-400">*</span>
@@ -514,7 +514,7 @@ const Tables = () => {
                         </div>
 
                         {/* Nationality */}
-                        <div className="mb-5">
+                        <div className="open-table-modal__section mb-5">
                             <label className="text-xs font-bold text-slate-400 uppercase block mb-2 flex items-center gap-1.5">
                                 <span className="material-symbols-outlined text-sm">public</span>
                                 Nationality
@@ -539,7 +539,7 @@ const Tables = () => {
                         </div>
 
                         {/* Special Note */}
-                        <div className="mb-6">
+                        <div className="open-table-modal__section mb-6">
                             <label className="text-xs font-bold text-slate-400 uppercase block mb-2 flex items-center gap-1.5">
                                 <span className="material-symbols-outlined text-sm">edit_note</span>
                                 Special Note
@@ -559,14 +559,14 @@ const Tables = () => {
                                         <span className={`material-symbols-outlined text-base ${
                                             specialNote === s.value ? noteColorMap[s.color].icon : ''
                                         }`}>{s.icon}</span>
-                                        {s.label}
+                                        <span className="w-full min-w-0 whitespace-normal text-center text-[10px] leading-tight">{s.label}</span>
                                     </button>
                                 ))}
                             </div>
                         </div>
 
                         {/* Buttons */}
-                        <div className="flex gap-3">
+                        <div className="open-table-modal__actions flex gap-3">
                             <button
                                 type="button"
                                 onClick={() => setShowOpenTable(false)}

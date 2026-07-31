@@ -135,7 +135,7 @@ const Shift = () => {
         } finally { setBusy(false); }
     };
 
-    return <div className="h-full overflow-y-auto p-6 lg:p-8">
+    return <div className="shift-deployment-page h-full overflow-y-auto p-6 lg:p-8">
         <div className="flex items-end justify-between"><div><p className="text-xs font-bold uppercase tracking-[.2em] text-primary">Daily staffing plan</p><h2 className="mt-2 text-3xl font-bold text-white">Shift Deployment</h2><p className="mt-2 text-sm text-slate-400">Open the required areas, prepare every position, then assign the full shift once.</p></div><span className="rounded-xl border border-white/10 bg-slate-panel px-4 py-2 text-xs text-slate-400">{roster.businessDay?.businessDate || 'No open business day'}</span></div>
         {message && <div className={`mt-5 rounded-xl border p-3 text-sm ${message.error ? 'border-red-500/30 bg-red-500/10 text-red-300' : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'}`}>{message.text}</div>}
 

@@ -104,10 +104,12 @@ const Settings = () => {
     }
 
     return (
-        <div className="h-full overflow-auto p-6 lg:p-8 max-w-6xl mx-auto">
-            <p className="text-primary text-xs font-bold tracking-[0.2em] uppercase">Maison Lucas</p>
-            <h2 className="text-3xl font-bold text-white mt-2">Business Day & Cash</h2>
-            <p className="text-slate-400 text-sm mt-2">Manage drawer movements and close the current operating day.</p>
+        <div className="cash-day-page h-full overflow-auto p-6 lg:p-8 max-w-6xl mx-auto">
+            <header className="cash-day-header">
+                <p className="text-xs font-bold tracking-[0.2em] uppercase">Maison Lucas</p>
+                <h2 className="mt-2 text-3xl font-bold">Business Day & Cash</h2>
+                <p className="mt-2 text-sm">Manage drawer movements and close the current operating day.</p>
+            </header>
 
             {message && <div className={`mt-5 rounded-xl border px-4 py-3 text-sm ${message.error ? 'border-red-500/30 bg-red-500/10 text-red-300' : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'}`}>{message.text}</div>}
 
@@ -123,7 +125,7 @@ const Settings = () => {
 
             <div className="mt-6 grid lg:grid-cols-[1fr_360px] gap-6">
                 <div className="space-y-6">
-                <section className="rounded-2xl border border-white/10 bg-slate-panel overflow-hidden">
+                <section className="cash-movement-panel rounded-2xl border border-white/10 bg-slate-panel overflow-hidden">
                     <div className="px-5 py-4 border-b border-white/10"><h3 className="font-bold text-white">Cash In / Out</h3><p className="text-xs text-slate-500 mt-1">Every drawer adjustment requires a reason.</p></div>
                     <div className="p-5">
                         <div className="grid grid-cols-2 gap-3">
@@ -139,7 +141,7 @@ const Settings = () => {
                         {(summary?.movements || []).length === 0 ? <p className="p-5 text-sm text-slate-500">No cash movements today.</p> : summary.movements.map(item => <div key={item.id} className="px-5 py-3 border-b border-white/5 flex items-center gap-4"><span className={`material-symbols-outlined ${item.type === 'in' ? 'text-emerald-400' : 'text-red-400'}`}>{item.type === 'in' ? 'south_west' : 'north_east'}</span><div className="flex-1"><p className="text-sm text-white">{item.reason}</p><p className="text-[10px] text-slate-500">{new Date(item.createdAt).toLocaleString()}</p></div><b className={item.type === 'in' ? 'text-emerald-400' : 'text-red-400'}>{item.type === 'in' ? '+' : '-'}{money(item.amount)}</b></div>)}
                     </div>
                 </section>
-                <section className="rounded-2xl border border-white/10 bg-slate-panel p-5">
+                <section className="bill-configuration-panel rounded-2xl border border-white/10 bg-slate-panel p-5">
                     <div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-primary">Bill configuration</p><h3 className="mt-1 text-lg font-black text-white">VAT & Service Charge</h3><p className="mt-1 text-xs text-slate-500">Applies only to bills paid during this open business day.</p></div>
                     <div className="mt-5 grid gap-3 md:grid-cols-3">
                         <ChargeCard title="Food VAT" active={charges.foodVatActive} onToggle={() => setCharges({...charges,foodVatActive:!charges.foodVatActive})} rate={charges.foodVatRate} onRate={foodVatRate => setCharges({...charges,foodVatRate})} />
@@ -150,7 +152,7 @@ const Settings = () => {
                 </section>
                 </div>
 
-                <aside className="rounded-2xl border border-red-500/20 bg-red-500/[0.06] p-5 h-fit">
+                <aside className="close-day-panel rounded-2xl border border-red-500/20 bg-red-500/[0.06] p-5 h-fit">
                     <span className="material-symbols-outlined text-red-400 text-3xl">lock_clock</span>
                     <h3 className="font-bold text-white text-lg mt-4">Close Business Day</h3>
                     <p className="text-xs leading-relaxed text-slate-400 mt-2">Close all orders and staff shifts, then count actual drawer cash. The system records any shortage or surplus.</p>
@@ -176,7 +178,7 @@ const Settings = () => {
     );
 };
 
-const ChargeCard = ({ title, active, onToggle, rate, onRate, name, onName }) => <div className={`rounded-xl border p-4 ${active ? 'border-emerald-500/30 bg-emerald-500/[.06]' : 'border-white/[.08] bg-black/10'}`}>
+const ChargeCard = ({ title, active, onToggle, rate, onRate, name, onName }) => <div className={`charge-card rounded-xl border p-4 ${active ? 'is-active border-emerald-500/30 bg-emerald-500/[.06]' : 'border-white/[.08] bg-black/10'}`}>
     <div className="flex items-center justify-between"><b className="text-sm text-white">{title}</b><button type="button" onClick={onToggle} className={`relative h-6 w-11 rounded-full ${active ? 'bg-emerald-500' : 'bg-slate-700'}`}><span className={`absolute top-1 size-4 rounded-full bg-white transition-all ${active ? 'left-6' : 'left-1'}`} /></button></div>
     <label className="mt-4 block text-[10px] font-bold uppercase text-slate-500">Percentage<input disabled={!active} type="number" min="0" max="30" step=".5" value={rate} onChange={event => onRate(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-white/10 bg-background-dark px-3 text-white disabled:opacity-35" /></label>
     {onName && <label className="mt-3 block text-[10px] font-bold uppercase text-slate-500">Charge name<input disabled={!active} value={name} onChange={event => onName(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-white/10 bg-background-dark px-3 text-white disabled:opacity-35" /></label>}

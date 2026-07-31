@@ -80,11 +80,11 @@ const MainLayout = () => {
     };
 
     return (
-        <div className="h-screen flex overflow-hidden">
+        <div className="h-screen flex overflow-hidden bg-background-light">
             {/* Sidebar */}
-            <aside className="w-64 bg-charcoal border-r border-primary/20 flex flex-col flex-shrink-0 h-screen overflow-y-auto">
+            <aside className="w-64 bg-charcoal border-r border-slate-200 flex flex-col flex-shrink-0 h-screen overflow-y-auto">
                 <div className="p-6 flex items-center gap-3">
-                    <div className="bg-primary rounded-lg p-2 flex items-center justify-center">
+                    <div className="bg-primary rounded-xl p-2 flex items-center justify-center shadow-sm">
                         <span className="material-symbols-outlined text-white">restaurant</span>
                     </div>
                     <div>
@@ -106,10 +106,10 @@ const MainLayout = () => {
                             <div
                                 key={item.key}
                                 onClick={() => navigate(item.key)}
-                                className={`flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer transition-colors ${
+                                className={`relative flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-colors ${
                                     isActive
-                                        ? 'bg-primary text-white'
-                                        : 'text-slate-400 hover:bg-primary/10 hover:text-white'
+                                        ? 'bg-primary/10 text-primary'
+                                        : 'text-slate-400 hover:bg-primary/5 hover:text-primary'
                                 }`}
                             >
                                 <span className="material-symbols-outlined">{item.icon}</span>
@@ -123,16 +123,16 @@ const MainLayout = () => {
                 <div className="p-4 mt-auto">
                     {hasAdminReturnSession && <button onClick={returnToAdmin} className="mb-2 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs font-black text-amber-300"><span className="material-symbols-outlined text-base">admin_panel_settings</span>Return to Admin</button>}
                     <div className="mb-2 flex justify-end"><ThemeSwitcher /></div>
-                    <div className="flex items-center gap-3 bg-slate-panel rounded-xl px-3 py-2.5 border border-primary/20">
+                    <div className="flex items-center gap-3 bg-slate-panel rounded-xl px-3 py-2.5 border border-slate-200">
                         <div
                             onClick={() => navigate('/profile')}
                             className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer hover:opacity-80 transition-opacity"
                         >
-                            <div className="size-8 rounded-full bg-primary/30 flex items-center justify-center flex-shrink-0">
-                                <span className="material-symbols-outlined text-white text-base">person</span>
+                            <div className="size-8 rounded-full bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
+                                <span className="material-symbols-outlined text-base">person</span>
                             </div>
                             <div className="min-w-0">
-                                <p className="text-sm font-bold text-white leading-none truncate">
+                                <p className="text-sm font-bold text-slate-200 leading-none truncate">
                                     {user.fullName || 'User'}
                                 </p>
                                 <p className="text-[10px] text-slate-400 mt-0.5 capitalize">
@@ -142,7 +142,7 @@ const MainLayout = () => {
                         </div>
                         <button
                             onClick={handleLogout}
-                            className="size-8 flex items-center justify-center text-slate-400 hover:text-white hover:bg-primary/30 rounded-lg transition-colors cursor-pointer flex-shrink-0"
+                            className="size-8 flex items-center justify-center text-slate-400 hover:text-primary hover:bg-primary/10 rounded-lg transition-colors cursor-pointer flex-shrink-0"
                             title="Sign Out"
                         >
                             <span className="material-symbols-outlined text-lg">logout</span>

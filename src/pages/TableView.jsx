@@ -8,6 +8,7 @@ import productApi from '../api/productApi';
 import usePermissions from '../hooks/usePermissions';
 import { sortMenuByAvailability } from '../utils/menuAvailability';
 import AppSelect from '../components/AppSelect';
+import StatusBadge from '../components/StatusBadge';
 
 /* ── Helpers ── */
 const formatCurrency = (n) => Number(n || 0).toLocaleString('vi-VN');
@@ -15,18 +16,6 @@ const formatTime = (iso) => {
     if (!iso) return '';
     const d = new Date(iso);
     return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-};
-
-const itemStatusConfig = {
-    Pending:   { bg: 'bg-slate-500/15', text: 'text-slate-400', label: 'Pending' },
-    Fired:     { bg: 'bg-orange-500/15', text: 'text-orange-400', label: 'Fired' },
-    Cooking:   { bg: 'bg-amber-500/15', text: 'text-amber-400', label: 'Cooking' },
-    Ready:     { bg: 'bg-emerald-500/15', text: 'text-emerald-400', label: 'Ready' },
-    Pickup:    { bg: 'bg-cyan-500/15', text: 'text-cyan-400', label: 'Pickup' },
-    Served:    { bg: 'bg-blue-500/15', text: 'text-blue-400', label: 'Served' },
-    Cancelled: { bg: 'bg-red-500/15', text: 'text-red-400', label: 'Cancelled' },
-    Remake:    { bg: 'bg-purple-500/15', text: 'text-purple-400', label: 'Remake' },
-    Fail:      { bg: 'bg-red-500/15', text: 'text-red-400', label: 'Fail' },
 };
 
 const statusLabel = {
@@ -39,21 +28,21 @@ const statusLabel = {
 };
 
 const statusDot = {
-    Ready: 'bg-emerald-500',
-    Escort: 'bg-blue-500',
+    Ready: 'bg-slate-500',
+    Escort: 'bg-primary',
     Order: 'bg-primary',
     OrderCheck: 'bg-amber-500',
-    BillCheck: 'bg-purple-500',
-    CustomerPaid: 'bg-teal-500',
+    BillCheck: 'bg-amber-500',
+    CustomerPaid: 'bg-emerald-500',
 };
 
 const statusText = {
-    Ready: 'text-emerald-400',
-    Escort: 'text-blue-400',
+    Ready: 'text-slate-400',
+    Escort: 'text-primary',
     Order: 'text-primary',
     OrderCheck: 'text-amber-400',
-    BillCheck: 'text-purple-400',
-    CustomerPaid: 'text-teal-400',
+    BillCheck: 'text-amber-400',
+    CustomerPaid: 'text-emerald-400',
 };
 const specialRequestStyle = {
     VIP: 'border-amber-500/35 bg-amber-500/15 text-amber-300',
@@ -681,11 +670,11 @@ const TableView = () => {
     const canPay = allOrderItems.length > 0 && canCashout;
 
     return (
-        <div className="flex h-full overflow-hidden">
+        <div className="pos-order-workspace flex h-full overflow-hidden">
             {/* ═══════════════ LEFT — MENU (6/10) ═══════════════ */}
-            <div className="w-[60%] flex flex-col border-r border-primary/10 h-full">
+            <div className="pos-menu-workspace w-[60%] flex flex-col border-r border-primary/10 h-full">
                 {/* Menu Header */}
-                <div className="px-6 py-3 border-b border-primary/10 flex items-center justify-between flex-shrink-0">
+                <div className="pos-menu-header px-6 py-3 border-b border-primary/10 flex items-center justify-between flex-shrink-0">
                     <div className="flex items-center gap-3">
                         <button
                             onClick={() => navigate('/tables')}
@@ -719,7 +708,7 @@ const TableView = () => {
                 </div>
 
                 {/* Category Tabs */}
-                <div className="px-6 py-2.5 flex flex-wrap gap-2 flex-shrink-0 border-b border-primary/5">
+                <div className="pos-category-strip px-6 py-2.5 flex flex-wrap gap-2 flex-shrink-0 border-b border-primary/5">
                     <button
                         onClick={() => setActiveCategory('all')}
                         className={`px-4 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
@@ -755,7 +744,7 @@ const TableView = () => {
                                         key={product.id}
                                         onClick={() => canOrder ? addToCart(product) : showToast('Permission denied', 'error')}
                                         disabled={!canOrder || soldOut}
-                                        className={`group relative min-h-24 border rounded-xl overflow-hidden text-left transition-all cursor-pointer ${tone.card} ${
+                                        className={`pos-product-card group relative min-h-24 border rounded-xl overflow-hidden text-left transition-all cursor-pointer ${tone.card} ${
                                             canOrder && !soldOut ? 'hover:shadow-md active:scale-[0.98]' : 'opacity-50 cursor-not-allowed'
                                         }`}
                                     >
@@ -763,7 +752,7 @@ const TableView = () => {
                                             <div className={`absolute right-2 top-2 z-10 flex size-11 flex-col items-center justify-center rounded-xl border shadow-lg ${
                                                 soldOut
                                                     ? 'border-red-500/30 bg-red-950/90 text-red-400'
-                                                    : 'border-[#dee892]/40 bg-[#3f7053]/95 text-[#dee892]'
+                                                    : 'border-primary/30 bg-slate-panel/95 text-primary'
                                             }`}>
                                                 <span className="text-xl font-black leading-none tabular-nums">{product.remainingQty}</span>
                                                 <span className="mt-0.5 text-[7px] font-black uppercase">Left</span>
@@ -896,44 +885,44 @@ const TableView = () => {
             </div>
 
             {/* ═══════════════ RIGHT — ORDER DETAIL (4/10) ═══════════════ */}
-            <div className="w-[40%] flex flex-col h-full bg-charcoal">
+            <div className="pos-order-detail w-[40%] flex flex-col h-full bg-charcoal">
                 {/* Table Info Header */}
-                <div className="px-4 py-3 border-b border-primary/10 flex-shrink-0 flex flex-wrap items-center gap-2">
+                <div className="pos-order-detail-header table-info-bar px-4 py-3 border-b border-primary/10 flex-shrink-0">
                     <button
                         onClick={() => setShowTableSwitcher(true)}
-                        className="h-9 px-3 rounded-lg border border-primary/25 bg-primary/10 text-sm font-black hover:bg-primary/20 hover:border-primary/50 transition-colors cursor-pointer flex-shrink-0"
+                        className="table-info-chip table-info-chip--table border border-primary/25 bg-primary/10 hover:bg-primary/20 hover:border-primary/50 transition-colors cursor-pointer"
                     >
                         {table.name}
                     </button>
-                    <span className="h-9 px-2.5 rounded-lg bg-primary/5 border border-primary/10 text-slate-400 text-[10px] font-bold tracking-wide flex items-center gap-1 flex-shrink-0">
+                    <span className="table-info-chip border border-primary/10 bg-primary/5 text-slate-400">
                         <span className="material-symbols-outlined text-xs">location_on</span>
-                        {table.zone?.name || 'No Zone'}
+                        <span>{table.zone?.name || 'No Zone'}</span>
                     </span>
-                    <span className={`h-9 px-2.5 rounded-lg border text-[10px] font-bold uppercase tracking-wide flex items-center gap-1 flex-shrink-0 ${statusText[table.status] || 'text-slate-400'} bg-primary/5 border-primary/10`}>
+                    <span className={`table-info-chip table-info-chip--status border uppercase ${statusText[table.status] || 'text-slate-400'} bg-primary/5 border-primary/10`}>
                         <span className={`size-1.5 rounded-full ${statusDot[table.status] || 'bg-slate-500'}`} />
                         {statusLabel[table.status] || table.status}
                     </span>
                     <button
                         onClick={() => { if (canManageTables) { setNewGuestCount(table.guestCount || null); setShowGuestEdit(true); } else showToast('Permission denied', 'error'); }}
-                        className={`h-9 px-2.5 rounded-lg border text-[10px] font-bold flex items-center gap-1 flex-shrink-0 ${canManageTables ? 'bg-primary/5 border-primary/15 hover:border-primary/40 hover:bg-primary/10 cursor-pointer text-slate-300' : 'bg-primary/10 border-primary/8 text-slate-600 cursor-not-allowed'}`}
+                        className={`table-info-chip table-info-chip--guests border ${canManageTables ? 'bg-primary/5 border-primary/15 hover:border-primary/40 hover:bg-primary/10 cursor-pointer text-slate-300' : 'bg-primary/10 border-primary/8 text-slate-600 cursor-not-allowed'}`}
                     >
                         <span className="material-symbols-outlined text-xs">groups</span>
                         {table.guestCount || '—'}
                     </button>
                     <button
                         onClick={() => { if (canManageTables) { setNewNationality(table.nationality || null); setShowNationalityEdit(true); } else showToast('Permission denied', 'error'); }}
-                        className={`h-9 px-2.5 rounded-lg border text-[10px] font-bold tracking-wide flex items-center gap-1 flex-shrink-0 ${table.nationality ? 'bg-sky-500/10 border-sky-500/20 text-sky-400' : 'bg-primary/5 border-primary/10 text-slate-500'}`}
+                        className={`table-info-chip border ${table.nationality ? 'bg-sky-500/10 border-sky-500/20 text-sky-400' : 'bg-primary/5 border-primary/10 text-slate-500'}`}
                     >
                         <span className="material-symbols-outlined text-xs">flag</span>
                         {natFull[table.nationality] || table.nationality || 'No Show'}{table.guestLanguage ? ` · ${String(table.guestLanguage).toUpperCase()}` : ''}
                     </button>
                     <button
                         onClick={() => { if (canManageTables) { setNewNote(table.specialNote || 'NONE'); setShowNoteEdit(true); } else showToast('Permission denied', 'error'); }}
-                        className={`h-9 max-w-32 rounded-lg border px-2.5 text-[10px] font-bold flex items-center gap-1 ${specialRequestStyle[table.specialNote] || 'border-primary/10 bg-primary/5 text-slate-500'}`}
+                        className={`table-info-chip table-info-chip--special border ${specialRequestStyle[table.specialNote] || 'border-primary/10 bg-primary/5 text-slate-500'}`}
                         title={table.specialNote || 'No special request'}
                     >
                         <span className="material-symbols-outlined text-sm">{specialRequestIcon[table.specialNote] || 'sticky_note_2'}</span>
-                        <span className="truncate">{table.specialNote || 'No special request'}</span>
+                        <span>{table.specialNote || 'No special request'}</span>
                     </button>
                 </div>
 
@@ -985,7 +974,6 @@ const TableView = () => {
                             </div>
                             <div className="space-y-3 px-6">
                             {allOrderItems.map((item, idx) => {
-                                const sCfg = itemStatusConfig[item.status] || itemStatusConfig.Pending;
                                 return (
                                     <button
                                         type="button"
@@ -1007,9 +995,7 @@ const TableView = () => {
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center gap-2">
                                                     <h5 className="text-sm font-bold truncate">{item.product?.name || `Item #${item.id}`}</h5>
-                                                    <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${sCfg.bg} ${sCfg.text}`}>
-                                                        {sCfg.label}
-                                                    </span>
+                                                    <StatusBadge status={item.status} />
                                                 </div>
                                                 {item.note && (
                                                     <div className="mt-1.5 inline-flex h-6 max-w-full items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/15 px-2 text-[9px] font-bold text-amber-300">
@@ -1029,18 +1015,18 @@ const TableView = () => {
                             </div>
                         </div>
                     ) : (
-                        <div className="flex-1 flex flex-col items-center justify-center h-full text-slate-500 gap-3 py-16">
-                            <span className="material-symbols-outlined text-5xl">receipt_long</span>
-                            <p className="text-sm">No orders yet</p>
+                        <div className="pos-order-empty flex-1 flex flex-col items-center justify-center h-full text-slate-500 gap-3 py-16">
+                            <span className="pos-order-empty__icon material-symbols-outlined text-5xl">receipt_long</span>
+                            <p className="text-sm font-bold">No orders yet</p>
                             <p className="text-xs text-slate-600">Pick items from the menu to start</p>
                         </div>
                     )}
                 </div>
 
                 {/* Bottom Action Buttons */}
-                <div className="border-t border-primary/10 px-6 py-4 flex-shrink-0 space-y-3">
+                <div className="pos-order-footer border-t border-primary/10 px-6 py-4 flex-shrink-0 space-y-3">
                     {/* Summary */}
-                    <div className="flex items-center justify-between">
+                    <div className="pos-order-total flex items-center justify-between">
                         <span className="text-xs text-slate-500 uppercase font-bold">Grand Total</span>
                         <span className="text-lg font-black text-primary">{formatCurrency(totalBill)} VND</span>
                     </div>
@@ -1112,7 +1098,7 @@ const TableView = () => {
 
             {/* Full-screen payment workspace */}
             {showPayment && (
-                <div className="fixed inset-0 z-[100] flex bg-[#263b2e]">
+                <div className="fixed inset-0 z-[100] flex bg-charcoal">
                     <div className="flex flex-1 flex-col">
                         <div className="flex items-center justify-between border-b border-white/10 px-8 py-5">
                             <div>
@@ -1137,7 +1123,7 @@ const TableView = () => {
                                         </div>
                                     ))}
                                 </div>
-                                <div className="flex-shrink-0 space-y-2 border-t border-[#a3db9a]/25 bg-[#31543d] px-5 py-4 text-xs">
+                                <div className="flex-shrink-0 space-y-2 border-t border-primary/25 bg-background-dark px-5 py-4 text-xs">
                                     <div className="flex justify-between text-slate-400"><span>Item total</span><b className="text-white">{formatCurrency(totalBill)} VND</b></div>
                                     {chargeConfig.foodVatActive && <div className="flex justify-between text-slate-500"><span>Food VAT ({Number(chargeConfig.foodVatRate)}%)</span><span>+{formatCurrency(foodVatIncluded)} VND</span></div>}
                                     {chargeConfig.alcoholVatActive && alcoholGross > 0 && <div className="flex justify-between text-slate-500"><span>Alcohol VAT ({Number(chargeConfig.alcoholVatRate)}%)</span><span>+{formatCurrency(alcoholVatIncluded)} VND</span></div>}

@@ -211,7 +211,7 @@ const Staff = () => {
         });
     };
 
-    return <div className="h-full overflow-auto bg-[#294733] p-5 lg:p-7">
+    return <div className="staff-management-page h-full overflow-auto bg-background-light p-5 lg:p-7">
         <header className="flex flex-wrap items-center justify-between gap-4">
             <div><p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.18em] text-primary"><span className="material-symbols-outlined text-base">groups</span>Team administration</p><h2 className="mt-1 text-3xl font-black tracking-tight text-white">Staff Management</h2><p className="mt-1 text-sm text-slate-500">Staff are grouped by role. Right-click a person to edit or delete.</p></div>
             <button onClick={openCreate} className="flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-white shadow-lg shadow-primary/10 hover:brightness-110"><span className="material-symbols-outlined text-xl">person_add</span>Add staff</button>
@@ -226,7 +226,7 @@ const Staff = () => {
                 ['Active', users.filter(user => user.isActive).length, 'check_circle', 'text-emerald-400'],
                 ['Inactive', users.filter(user => !user.isActive).length, 'pause_circle', 'text-slate-400'],
                 ['Roles staffed', groupedUsers.length, 'work', 'text-primary']
-            ].map(([label, value, icon, color]) => <div key={label} className="flex items-center gap-3 rounded-2xl border border-[#a3db9a]/20 bg-[#3f7053] p-4"><span className={`material-symbols-outlined grid size-10 place-items-center rounded-xl bg-white/[.08] ${color}`}>{icon}</span><div><p className={`text-2xl font-black leading-none ${color}`}>{value}</p><p className="mt-1 text-xs text-[#e0eed5]">{label}</p></div></div>)}
+            ].map(([label, value, icon, color]) => <div key={label} className="flex items-center gap-3 rounded-2xl border border-primary/20 bg-slate-panel p-4"><span className={`material-symbols-outlined grid size-10 place-items-center rounded-xl bg-white/[.08] ${color}`}>{icon}</span><div><p className={`text-2xl font-black leading-none ${color}`}>{value}</p><p className="mt-1 text-xs text-slate-400">{label}</p></div></div>)}
         </section>
 
         {loading ? <div className="grid min-h-64 place-items-center text-slate-500"><span className="material-symbols-outlined animate-spin text-3xl">progress_activity</span></div>
@@ -240,7 +240,7 @@ const Staff = () => {
         {showForm && <StaffForm form={form} roles={roles} editingId={editingId} saving={saving} error={error} onChange={handleChange} onSubmit={handleSave} onClose={() => { setShowForm(false); setError(''); }} />}
         {fullRole && <FullRoleModal group={fullRole} onClose={() => setFullRole(null)} onToggle={handleToggleActive} onContextMenu={showContextMenu} togglingId={togglingId} />}
 
-        {contextMenu && <div onClick={event => event.stopPropagation()} className="fixed z-[80] w-44 overflow-hidden rounded-xl border border-[#a3db9a]/30 bg-[#3f7053] p-1.5 shadow-2xl" style={{ left: contextMenu.x, top: contextMenu.y }}>
+        {contextMenu && <div onClick={event => event.stopPropagation()} className="fixed z-[80] w-44 overflow-hidden rounded-xl border border-primary/30 bg-slate-panel p-1.5 shadow-2xl" style={{ left: contextMenu.x, top: contextMenu.y }}>
             <p className="truncate border-b border-white/[.06] px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">{contextMenu.user.fullName}</p>
             <button onClick={() => handleEdit(contextMenu.user)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-200 hover:bg-white/[.06]"><span className="material-symbols-outlined text-lg">edit</span>Edit staff</button>
             {isAdmin && contextMenu.user.role?.name !== 'Admin' && <button onClick={() => loginAs(contextMenu.user)} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-emerald-300 hover:bg-emerald-500/10"><span className="material-symbols-outlined text-lg">login</span>Login to this account</button>}
@@ -249,7 +249,7 @@ const Staff = () => {
     </div>;
 };
 
-const RoleGroup = ({ group, members, page, totalPages, onPage, onViewFull, onToggle, onContextMenu, togglingId }) => <section className="overflow-hidden rounded-2xl border border-[#a3db9a]/20 bg-[#3f7053]">
+const RoleGroup = ({ group, members, page, totalPages, onPage, onViewFull, onToggle, onContextMenu, togglingId }) => <section className="overflow-hidden rounded-2xl border border-primary/20 bg-slate-panel">
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[.07] px-4 py-3">
         <div className="flex items-center gap-3"><span className="material-symbols-outlined grid size-9 place-items-center rounded-xl bg-primary/10 text-xl text-primary">supervisor_account</span><div><h3 className="text-sm font-black text-white">{group.role.label || group.role.name}</h3><p className="text-[10px] text-slate-500">{group.members.length} staff member{group.members.length === 1 ? '' : 's'}</p></div></div>
         <div className="flex items-center gap-2">
@@ -273,7 +273,7 @@ const StaffRow = ({ user, onToggle, onContextMenu, toggling }) => {
 };
 
 const StaffForm = ({ form, roles, editingId, saving, error, onChange, onSubmit, onClose }) => <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4 backdrop-blur-sm" onClick={onClose}>
-    <div className="relative w-full max-w-xl overflow-visible rounded-2xl border border-[#a3db9a]/30 bg-[#355f48] shadow-2xl" onClick={event => event.stopPropagation()}>
+    <div className="relative w-full max-w-xl overflow-visible rounded-2xl border border-primary/30 bg-slate-panel shadow-2xl" onClick={event => event.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-white/[.07] px-5 py-4"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-primary">Staff account</p><h3 className="mt-1 text-xl font-black text-white">{editingId ? 'Edit staff' : 'Add new staff'}</h3></div><button onClick={onClose} className="material-symbols-outlined grid size-9 place-items-center rounded-xl text-slate-500 hover:bg-white/5 hover:text-white">close</button></div>
         <form onSubmit={onSubmit}>
             <div className="grid gap-4 p-5 sm:grid-cols-2">
@@ -286,13 +286,12 @@ const StaffForm = ({ form, roles, editingId, saving, error, onChange, onSubmit, 
             </div>
             <div className="flex gap-2 border-t border-white/[.07] px-5 py-4"><button type="button" onClick={onClose} className="h-11 flex-1 rounded-xl border border-white/10 text-sm font-bold text-slate-300">Cancel</button><button disabled={saving} className="h-11 flex-1 rounded-xl bg-primary text-sm font-bold text-white disabled:opacity-50">{saving ? 'Saving...' : editingId ? 'Save changes' : 'Create staff'}</button></div>
         </form>
-        <style>{`.staff-field{height:44px;width:100%;border-radius:12px;border:1px solid rgba(163,219,154,.3);background:rgba(255,255,255,.06);padding-left:12px;padding-right:12px;color:white;outline:none;font-size:14px}.staff-field:focus{border-color:#a3db9a;box-shadow:0 0 0 3px rgba(163,219,154,.14)}.staff-field option{background:#355f48}.staff-field::placeholder{color:#c5d8c3}`}</style>
     </div>
 </div>;
 
 const Field = ({ label, hint, className = '', children }) => <label className={className}><span className="mb-1.5 flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-slate-500"><span>{label}</span>{hint && <span className="normal-case tracking-normal text-slate-600">{hint}</span>}</span>{children}</label>;
 
-const FullRoleModal = ({ group, onClose, onToggle, onContextMenu, togglingId }) => <div className="fixed inset-0 z-40 grid place-items-center bg-black/75 p-4 backdrop-blur-sm" onClick={onClose}><div className="flex max-h-[82vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#a3db9a]/30 bg-[#355f48]" onClick={event => event.stopPropagation()}><div className="flex items-center justify-between border-b border-white/[.07] px-5 py-4"><div><p className="text-[10px] font-bold uppercase tracking-wider text-primary">Full staff list</p><h3 className="mt-1 text-xl font-black text-white">{group.role.label || group.role.name} <span className="text-sm text-[#e0eed5]">({group.members.length})</span></h3></div><button onClick={onClose} className="material-symbols-outlined grid size-9 place-items-center rounded-xl text-[#e0eed5] hover:bg-white/5">close</button></div><div className="hidden grid-cols-[minmax(180px,1.1fr)_minmax(190px,1fr)_105px_minmax(145px,.8fr)_70px] gap-4 border-b border-white/[.05] px-4 py-2 text-[9px] font-bold uppercase tracking-wider text-[#a3db9a] md:grid"><span>Name</span><span>Email</span><span>Staff code</span><span>Current shift</span><span className="text-center">Active</span></div><div className="divide-y divide-white/[.05] overflow-y-auto">{group.members.map(user => <StaffRow key={user.id} user={user} onToggle={onToggle} onContextMenu={onContextMenu} toggling={togglingId === user.id} />)}</div></div></div>;
+const FullRoleModal = ({ group, onClose, onToggle, onContextMenu, togglingId }) => <div className="fixed inset-0 z-40 grid place-items-center bg-black/75 p-4 backdrop-blur-sm" onClick={onClose}><div className="flex max-h-[82vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-primary/30 bg-slate-panel" onClick={event => event.stopPropagation()}><div className="flex items-center justify-between border-b border-white/[.07] px-5 py-4"><div><p className="text-[10px] font-bold uppercase tracking-wider text-primary">Full staff list</p><h3 className="mt-1 text-xl font-black text-white">{group.role.label || group.role.name} <span className="text-sm text-slate-400">({group.members.length})</span></h3></div><button onClick={onClose} className="material-symbols-outlined grid size-9 place-items-center rounded-xl text-slate-400 hover:bg-white/5">close</button></div><div className="hidden grid-cols-[minmax(180px,1.1fr)_minmax(190px,1fr)_105px_minmax(145px,.8fr)_70px] gap-4 border-b border-white/[.05] px-4 py-2 text-[9px] font-bold uppercase tracking-wider text-primary md:grid"><span>Name</span><span>Email</span><span>Staff code</span><span>Current shift</span><span className="text-center">Active</span></div><div className="divide-y divide-white/[.05] overflow-y-auto">{group.members.map(user => <StaffRow key={user.id} user={user} onToggle={onToggle} onContextMenu={onContextMenu} toggling={togglingId === user.id} />)}</div></div></div>;
 
 export default function StaffPage() {
     return <RequirePermission permission="manage_users"><Staff /></RequirePermission>;
