@@ -12,7 +12,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "dist:win": "npm run build && electron-builder --win nsis",
+    "dist:win": "npm run build && node scripts/build-windows.js",
     "dist:portable": "npm run build && electron-builder --win portable"
   },
   "build": {
