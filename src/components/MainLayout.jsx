@@ -122,12 +122,14 @@ const MainLayout = () => {
 
                 {/* User Profile */}
                 <div className="p-4 mt-auto">
-                    <div className={`mb-2 flex items-center justify-between rounded-xl border px-3 py-2 text-[11px] font-bold ${syncStatus.online ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300' : 'border-amber-500/30 bg-amber-500/10 text-amber-300'}`}>
-                        <span className="flex items-center gap-2"><span className="material-symbols-outlined text-base">{syncStatus.online ? 'cloud_done' : 'cloud_off'}</span>{syncStatus.online ? 'Cloud connected' : 'Offline cash mode'}</span>
-                        {syncStatus.queued > 0 && <span>{syncStatus.queued} queued</span>}
+                    <div className="mb-2 flex items-stretch gap-2">
+                        <div className={`flex min-w-0 flex-1 items-center justify-between rounded-xl border px-3 py-2 text-[11px] font-bold ${syncStatus.online ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300' : 'border-amber-500/30 bg-amber-500/10 text-amber-300'}`}>
+                            <span className="flex min-w-0 items-center gap-2 whitespace-nowrap"><span className="material-symbols-outlined text-base">{syncStatus.online ? 'cloud_done' : 'cloud_off'}</span>{syncStatus.online ? 'Cloud connected' : 'Offline cash mode'}</span>
+                            {syncStatus.queued > 0 && <span className="ml-2 whitespace-nowrap">{syncStatus.queued} queued</span>}
+                        </div>
+                        <ThemeSwitcher />
                     </div>
                     {hasAdminReturnSession && <button onClick={returnToAdmin} className="mb-2 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs font-black text-amber-300"><span className="material-symbols-outlined text-base">admin_panel_settings</span>Return to Admin</button>}
-                    <div className="mb-2 flex justify-end"><ThemeSwitcher /></div>
                     <div className="flex items-center gap-3 bg-slate-panel rounded-xl px-3 py-2.5 border border-slate-200">
                         <div
                             onClick={() => navigate('/profile')}

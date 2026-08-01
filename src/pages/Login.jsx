@@ -93,7 +93,7 @@ const Login = () => {
             const isStaff = selectedRole === 'staff';
             const payload = isStaff
                 ? { staffCode: values.staffCode.trim(), pin: values.pin }
-                : { email: values.email.trim(), password: values.password };
+                : { email: values.email.trim().toLowerCase(), password: values.password };
             const res = await axiosClient.post(isStaff ? '/auth/staff-login' : '/auth/login', payload);
 
             sessionStorage.setItem('token', res.token);
