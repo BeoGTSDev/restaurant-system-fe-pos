@@ -1,74 +1,10 @@
 import axios from 'axios';
+import { replayOfflineQueue } from './offlineSync';
+import { applyOptimisticMutation } from './offlineMutations';
+import { getOfflineMutationDecision } from './offlinePolicy';
 
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api').trim().replace(/\/$/, '');
 const offline = () => window.electronAPI?.offline;
-const mutationAllowList = [
-    /^\/tables\/\d+\/(open|clean|transfer)$/,
-    /^\/orders\/create$/,
-    /^\/orders\/table\/\d+\/pay$/,
-    /^\/orders\/table\/\d+\/bill-adjustments$/,
-    /^\/orders\/items\/\d+\/(status|cancel)$/,
-    /^\/orders\/\d+\/transfer-items$/,
-    /^\/system\/business-day\/cash-movements$/,
-];
-
-const updateCachedEnvelope = async (key, updater) => {
-    const cached = await offline()?.getCache?.(key);
-    if (!cached?.data) return;
-    const next = structuredClone(cached.data);
-    updater(next);
-    await offline().setCache(key, next);
-};
-
-const applyOptimisticMutation = async (method, url, data) => {
-    const tableMatch = url.match(/^\/tables\/(\d+)\/(open|clean)$/);
-    if (tableMatch) {
-        const tableId = Number(tableMatch[1]);
-        await updateCachedEnvelope('GET:/tables', envelope => {
-            const table = envelope.data?.find?.(item => item.id === tableId);
-            if (!table) return;
-            if (tableMatch[2] === 'open') Object.assign(table, data, { status: 'Escort', openTime: new Date().toISOString() });
-            else Object.assign(table, { status: 'Ready', guestCount: 0, nationality: null, specialNote: null, openTime: null });
-        });
-    }
-
-    if (url === '/orders/create') {
-        const localId = -Date.now();
-        const productCache = await offline().getCache('GET:/products');
-        const products = productCache?.data?.data || [];
-        const items = (data.items || []).map((item, index) => {
-            const product = products.find(candidate => candidate.id === item.productId) || {};
-            return {
-                id: localId - index - 1,
-                productId: item.productId,
-                quantity: item.quantity,
-                note: item.note || null,
-                price: Number(product.price || 0),
-                status: 'Pending',
-                product,
-            };
-        });
-        await updateCachedEnvelope('GET:/orders', envelope => {
-            if (!Array.isArray(envelope.data)) envelope.data = [];
-            envelope.data.push({ id: localId, tableId: data.tableId, status: 'Pending', items, totalPrice: items.reduce((sum, item) => sum + item.price * item.quantity, 0), createdAt: new Date().toISOString(), offline: true });
-        });
-        return { orderId: localId };
-    }
-
-    const payMatch = url.match(/^\/orders\/table\/(\d+)\/pay$/);
-    if (payMatch) {
-        const tableId = Number(payMatch[1]);
-        await updateCachedEnvelope('GET:/orders', envelope => {
-            if (Array.isArray(envelope.data)) envelope.data = envelope.data.filter(order => order.tableId !== tableId);
-        });
-        await updateCachedEnvelope('GET:/tables', envelope => {
-            const table = envelope.data?.find?.(item => item.id === tableId);
-            if (table) table.status = 'CustomerPaid';
-        });
-    }
-    return null;
-};
-
 const axiosClient = axios.create({
     baseURL: apiBaseUrl,
     headers: { 'Content-Type': 'application/json' },
@@ -97,25 +33,7 @@ const flushSyncQueue = async () => {
     const activeToken = sessionStorage.getItem('token');
     const token = activeToken?.startsWith('offline:') ? sessionStorage.getItem('offline-sync-token') : activeToken;
     if (!token) return publishSyncState(true);
-    const queue = await offline().listQueue();
-    for (const item of queue) {
-        try {
-            const response = await fetch(`${apiBaseUrl}${item.url}`, {
-                method: item.method,
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}`,
-                    'Idempotency-Key': item.idempotencyKey,
-                },
-                body: ['GET', 'HEAD'].includes(item.method) ? undefined : JSON.stringify(item.data),
-            });
-            if (!response.ok) throw new Error((await response.json().catch(() => null))?.message || `HTTP ${response.status}`);
-            await offline().completeQueueItem(item.id);
-        } catch (error) {
-            await offline().failQueueItem(item.id, error instanceof Error ? error.message : 'Sync failed');
-            break;
-        }
-    }
+    await replayOfflineQueue({ store: offline(), token, apiBaseUrl });
     await publishSyncState(true);
 };
 
@@ -173,9 +91,16 @@ axiosClient.interceptors.response.use(
                 }
             }
 
-            if (mutationAllowList.some(pattern => pattern.test(url))) {
-                const data = parseBody(config.data);
-                const optimisticResult = await applyOptimisticMutation(method, url, data || {});
+            const data = parseBody(config.data) || {};
+            const decision = getOfflineMutationDecision(method, url, data);
+            if (decision.reason) {
+                const offlineTenderError = new Error(decision.reason);
+                offlineTenderError.code = decision.code;
+                offlineTenderError.offline = true;
+                return Promise.reject(offlineTenderError);
+            }
+            if (decision.allowed) {
+                const optimisticResult = await applyOptimisticMutation(offline(), method, url, data);
                 const queued = await offline().enqueue({ method, url, data: parseBody(config.data) });
                 await publishSyncState(false);
                 return { success: true, offline: true, queued: true, ...(optimisticResult || {}), data: { offline: true, queued: true, operationId: queued.id } };

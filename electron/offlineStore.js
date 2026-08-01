@@ -73,6 +73,7 @@ class OfflineStore {
     }
 
     saveAccount(loginKey, secret, response) {
+        const normalizedLoginKey = String(loginKey || '').trim().toLowerCase();
         const salt = crypto.randomBytes(16).toString('hex');
         const hash = crypto.scryptSync(String(secret), salt, 64).toString('hex');
         const storedResponse = { ...response };
@@ -83,12 +84,13 @@ class OfflineStore {
         this.database.prepare(`INSERT INTO offline_accounts(login_key,secret_hash,secret_salt,response_payload,updated_at)
             VALUES(?,?,?,?,?) ON CONFLICT(login_key) DO UPDATE SET secret_hash=excluded.secret_hash,
             secret_salt=excluded.secret_salt,response_payload=excluded.response_payload,updated_at=excluded.updated_at`)
-            .run(String(loginKey).toLowerCase(), hash, salt, JSON.stringify(storedResponse), new Date().toISOString());
+            .run(normalizedLoginKey, hash, salt, JSON.stringify(storedResponse), new Date().toISOString());
         return true;
     }
 
     authenticateOffline(loginKey, secret) {
-        const row = this.database.prepare('SELECT * FROM offline_accounts WHERE login_key=?').get(String(loginKey).toLowerCase());
+        const normalizedLoginKey = String(loginKey || '').trim().toLowerCase();
+        const row = this.database.prepare('SELECT * FROM offline_accounts WHERE login_key=?').get(normalizedLoginKey);
         if (!row) return null;
         const actual = crypto.scryptSync(String(secret), row.secret_salt, 64);
         const expected = Buffer.from(row.secret_hash, 'hex');
@@ -99,9 +101,13 @@ class OfflineStore {
         return {
             ...response,
             cloudSyncToken,
-            token: `offline:${String(loginKey).toLowerCase()}`,
+            token: `offline:${normalizedLoginKey}`,
             offline: true,
         };
+    }
+
+    close() {
+        this.database.close();
     }
 }
 

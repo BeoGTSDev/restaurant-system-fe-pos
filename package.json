@@ -11,6 +11,7 @@
     "dev:electron": "wait-on tcp:5173 && cross-env NODE_ENV=development electron .",
     "build": "vite build",
     "lint": "eslint .",
+    "test": "node tests/offlineStore.test.js && node tests/offlineSync.test.mjs && node tests/offlineTenderPolicy.test.mjs",
     "preview": "vite preview",
     "dist:win": "npm run build && node scripts/build-windows.js",
     "dist:portable": "npm run build && electron-builder --win portable"
