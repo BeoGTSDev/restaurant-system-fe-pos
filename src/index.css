@@ -43,7 +43,7 @@ input,
 select,
 textarea { font: inherit; }
 
-/* One UI type family. Material Symbols remains the only icon font. */
+/* Shared visual system for the POS experience. Material Symbols remains the only icon font. */
 body, button, input, select, textarea, h1, h2, h3, h4, h5, h6, p, span, label, table {
   font-family: "Work Sans", Arial, sans-serif;
 }
@@ -65,7 +65,7 @@ main {
   color: var(--text-primary);
 }
 
-/* Semantic bridge for legacy Tailwind utilities. Text and surfaces always
+/* Compatibility layer for older Tailwind utilities. Text and surfaces always
    resolve through the active theme, including content outside <main>. */
 .text-charcoal,
 .text-white,
