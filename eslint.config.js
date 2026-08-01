@@ -27,7 +27,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['electron/**/*.js'],
+    files: ['electron/**/*.js', 'scripts/**/*.js'],
     languageOptions: {
       globals: globals.node,
       sourceType: 'commonjs',

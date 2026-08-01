@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import CashCounter from '../components/CashCounter';
 import systemApi from '../api/systemApi';
 import usePermissions from '../hooks/usePermissions';
+import { APP_ICON_URL } from '../config/assets.js';
 
 const OpenBusinessDay = ({ calendarDate, onOpened }) => {
     const [counting, setCounting] = useState(false);
@@ -32,7 +33,7 @@ const OpenBusinessDay = ({ calendarDate, onOpened }) => {
     return (
         <div className="min-h-screen bg-background-dark text-white flex flex-col">
             <header className="px-8 py-6 flex justify-between items-center border-b border-white/10">
-                <div className="flex items-center gap-3"><img src="/app-icon.png" alt="Maison Lucas POS" className="size-12 rounded-xl object-cover ring-1 ring-white/15" /><div><h1 className="text-2xl font-black">Maison Lucas</h1><p className="text-xs text-slate-500 mt-1">Point of Sale</p></div></div>
+                <div className="flex items-center gap-3"><img src={APP_ICON_URL} alt="Maison Lucas POS" className="size-12 rounded-xl object-cover ring-1 ring-white/15" /><div><h1 className="text-2xl font-black">Maison Lucas</h1><p className="text-xs text-slate-500 mt-1">Point of Sale</p></div></div>
                 <button onClick={() => { localStorage.clear(); sessionStorage.clear(); window.location.hash = '#/login'; }} className="text-sm text-slate-400 hover:text-white flex items-center gap-2"><span className="material-symbols-outlined">logout</span>Log out</button>
             </header>
             <div className="flex-1 grid place-items-center p-6">

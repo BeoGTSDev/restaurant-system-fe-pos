@@ -4,6 +4,7 @@ import usePermissions from '../hooks/usePermissions';
 import { useEffect } from 'react';
 import ThemeSwitcher from '../theme/ThemeSwitcher.jsx';
 import useSyncStatus from '../hooks/useSyncStatus.js';
+import { APP_ICON_URL } from '../config/assets.js';
 
 const navItems = [
     { key: '/', icon: 'dashboard', label: 'Dashboard', perms: [] },
@@ -86,7 +87,7 @@ const MainLayout = () => {
             {/* Sidebar */}
             <aside className="w-64 bg-charcoal border-r border-slate-200 flex flex-col flex-shrink-0 h-screen overflow-y-auto">
                 <div className="p-6 flex items-center gap-3">
-                    <img src="/app-icon.png" alt="Maison Lucas POS" className="size-11 rounded-xl object-cover shadow-md ring-1 ring-white/15" />
+                    <img src={APP_ICON_URL} alt="Maison Lucas POS" className="size-11 rounded-xl object-cover shadow-md ring-1 ring-white/15" />
                     <div>
                         <h1 className="text-white text-lg font-bold leading-none">Maison Lucas</h1>
                         <p className="text-slate-400 text-xs mt-1">POS Management</p>
