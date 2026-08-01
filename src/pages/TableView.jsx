@@ -9,6 +9,7 @@ import usePermissions from '../hooks/usePermissions';
 import { sortMenuByAvailability } from '../utils/menuAvailability';
 import AppSelect from '../components/AppSelect';
 import StatusBadge from '../components/StatusBadge';
+import useSyncStatus from '../hooks/useSyncStatus';
 
 /* ── Helpers ── */
 const formatCurrency = (n) => Number(n || 0).toLocaleString('vi-VN');
@@ -55,6 +56,7 @@ const specialRequestIcon = { VIP: 'star', BIRTHDAY: 'cake', ANNIVERSARY: 'favori
 const TableView = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const syncStatus = useSyncStatus();
 
     /* ── State ── */
     const [table, setTable] = useState(null);
@@ -107,6 +109,14 @@ const TableView = () => {
             return {};
         }
     });
+
+    useEffect(() => {
+        if (!syncStatus.online && paymentMethod !== 'Cash') {
+            setPaymentMethod('Cash');
+            setPaymentVerified(false);
+            setTransferPayment(null);
+        }
+    }, [syncStatus.online, paymentMethod]);
 
     // Popups
     const location = useLocation();
@@ -420,6 +430,10 @@ const TableView = () => {
     };
 
     const handlePay = async () => {
+        if (!syncStatus.online && paymentMethod !== 'Cash') {
+            setPaymentError('Only cash payment is available while POS is offline.');
+            return false;
+        }
         if (paymentMethod === 'Bank Transfer') {
             showToast('Bank transfers are completed automatically after verification.', 'error');
             return false;
@@ -1169,21 +1183,25 @@ const TableView = () => {
                                             </div>
                                             <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Payment method</p>
                                             <div className="mt-2 grid grid-cols-2 gap-2">
-                                                {['Cash', 'Card', 'Bank Transfer', 'Other'].map(method => (
+                                                {['Cash', 'Card', 'Bank Transfer', 'Other'].map(method => {
+                                                    const disabledOffline = !syncStatus.online && method !== 'Cash';
+                                                    return (
                                                     <button
                                                         key={method}
+                                                        disabled={disabledOffline}
                                                         onClick={() => {
                                                             setPaymentMethod(method);
                                                             setPaymentVerified(false);
                                                             setTransferError('');
                                                             if (method !== 'Bank Transfer') setTransferPayment(null);
                                                         }}
-                                                        className={`h-11 rounded-xl border text-xs font-bold cursor-pointer ${paymentMethod === method ? 'border-emerald-500 bg-emerald-500/15 text-emerald-400' : 'border-white/10 bg-white/5 text-slate-400'}`}
+                                                        className={`h-11 rounded-xl border text-xs font-bold cursor-pointer disabled:cursor-not-allowed disabled:opacity-30 ${paymentMethod === method ? 'border-emerald-500 bg-emerald-500/15 text-emerald-400' : 'border-white/10 bg-white/5 text-slate-400'}`}
                                                     >
                                                         {method}
                                                     </button>
-                                                ))}
+                                                );})}
                                             </div>
+                                            {!syncStatus.online && <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-300">Offline mode: cash payments only. The transaction will sync automatically when the connection returns.</div>}
                                         </div>
 
                                         {paymentMethod === 'Cash' ? (

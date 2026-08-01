@@ -1,16 +1,18 @@
-const { app, BrowserWindow, Menu, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const OfflineStore = require('./offlineStore');
 const isDev = process.env.NODE_ENV === 'development';
 
 // Ensure Electron uses a project-local userData folder to avoid OS cache permission issues during dev
-const userDataPath = path.join(__dirname, '..', '..', '.electron-user-data');
-try {
-    if (!fs.existsSync(userDataPath)) fs.mkdirSync(userDataPath, { recursive: true });
-    app.setPath('userData', userDataPath);
-} catch (e) {
-    // non-fatal; log to console if available
-    console.warn('Failed to set custom userData path for Electron:', e?.message || e);
+if (isDev) {
+    const userDataPath = path.join(__dirname, '..', '..', '.electron-user-data');
+    try {
+        if (!fs.existsSync(userDataPath)) fs.mkdirSync(userDataPath, { recursive: true });
+        app.setPath('userData', userDataPath);
+    } catch (e) {
+        console.warn('Failed to set development userData path:', e?.message || e);
+    }
 }
 
 
@@ -87,7 +89,24 @@ if (isDev) {
 }
 };
 
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+    const offlineStore = new OfflineStore(app.getPath('userData'), {
+        encrypt: value => safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(value).toString('base64') : null,
+        decrypt: value => {
+            try { return safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(Buffer.from(value, 'base64')) : null; }
+            catch { return null; }
+        },
+    });
+    ipcMain.handle('offline:cache-get', (_event, key) => offlineStore.getCache(key));
+    ipcMain.handle('offline:cache-set', (_event, key, data) => offlineStore.setCache(key, data));
+    ipcMain.handle('offline:queue-add', (_event, request) => offlineStore.enqueue(request));
+    ipcMain.handle('offline:queue-list', () => offlineStore.listQueue());
+    ipcMain.handle('offline:queue-complete', (_event, id) => offlineStore.completeQueueItem(id));
+    ipcMain.handle('offline:queue-fail', (_event, id, message) => offlineStore.failQueueItem(id, message));
+    ipcMain.handle('offline:account-save', (_event, loginKey, secret, response) => offlineStore.saveAccount(loginKey, secret, response));
+    ipcMain.handle('offline:account-login', (_event, loginKey, secret) => offlineStore.authenticateOffline(loginKey, secret));
+    createWindow();
+});
 
 app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit();

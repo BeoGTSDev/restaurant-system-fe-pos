@@ -96,6 +96,7 @@ const Login = () => {
             const res = await axiosClient.post(isStaff ? '/auth/staff-login' : '/auth/login', payload);
 
             sessionStorage.setItem('token', res.token);
+            if (res.cloudSyncToken) sessionStorage.setItem('offline-sync-token', res.cloudSyncToken);
             localStorage.setItem('user', JSON.stringify(res.user));
             localStorage.setItem('permissions', JSON.stringify(res.user.permissions || []));
             navigate('/');
@@ -158,6 +159,7 @@ const Login = () => {
 
             <div className="relative z-10 w-full max-w-md rounded-[24px] border border-slate-200 bg-slate-panel px-6 py-8 shadow-xl sm:px-8">
                 <div className="mb-7 text-center">
+                    <img src="/app-icon.png" alt="Maison Lucas POS" className="mx-auto mb-5 size-28 rounded-3xl object-cover shadow-xl ring-1 ring-white/15" />
                     <h1 className="text-3xl font-black tracking-tight text-slate-200">Maison Lucas POS</h1>
                     <p className="mt-2 text-sm uppercase tracking-[0.28em] text-slate-400">Elegant service starts here</p>
                 </div>

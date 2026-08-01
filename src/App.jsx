@@ -25,6 +25,7 @@ const ProtectedRoute = ({ children }) => {
     if (!token) {
         return <Navigate to="/login" replace />;
     }
+    if (token.startsWith('offline:')) return children;
     try {
       const payload = JSON.parse(atob(token.split('.')[1]));
       if (!payload.exp) throw new Error('Token has no expiration');
@@ -91,7 +92,7 @@ const BusinessDayGate = () => {
 
     return <div className="min-h-screen bg-background-dark text-white">
       <header className="flex items-center justify-between border-b border-white/10 px-8 py-6">
-        <div><h1 className="text-2xl font-black">Maison Lucas</h1><p className="mt-1 text-xs text-slate-500">Point of Sale</p></div>
+        <div className="flex items-center gap-3"><img src="/app-icon.png" alt="Maison Lucas POS" className="size-12 rounded-xl object-cover ring-1 ring-white/15" /><div><h1 className="text-2xl font-black">Maison Lucas</h1><p className="mt-1 text-xs text-slate-500">Point of Sale</p></div></div>
         <button onClick={() => { localStorage.clear(); sessionStorage.clear(); window.location.hash = '#/login'; }} className="flex items-center gap-2 text-sm text-slate-400 hover:text-white"><span className="material-symbols-outlined">logout</span>Log out</button>
       </header>
       <main className="grid min-h-[calc(100vh-89px)] place-items-center p-6">
