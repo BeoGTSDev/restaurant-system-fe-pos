@@ -1,7 +1,7 @@
 {
   "name": "pos-desktop",
   "private": true,
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Maison Lucas restaurant point-of-sale desktop application",
   "author": "Maison Lucas",
   "main": "electron/main.js",
