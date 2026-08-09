@@ -1,7 +1,10 @@
+// Electron code for trusted desktop work outside the browser page.
+// Safe bridge: React calls window.electronAPI, then IPC sends the request to main.js.
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electronAPI', {
 	onRequestExitConfirm: (callback) => {
+		// Desktop step: handles the handler action in the trusted Electron process and returns the result through IPC.
 		const handler = () => callback();
 		ipcRenderer.on('app:request-exit-confirm', handler);
 		return () => ipcRenderer.removeListener('app:request-exit-confirm', handler);

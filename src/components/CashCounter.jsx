@@ -1,8 +1,11 @@
+// Shared UI component used by several pages.
 import React, { useMemo, useState } from 'react';
 
 const DENOMINATIONS = [500000, 200000, 100000, 50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100];
+// UI helper: runs the money step and gives the result or state back to the component.
 const money = (value) => Number(value || 0).toLocaleString('vi-VN');
 
+// UI helper: runs the cash counter step and gives the result or state back to the component.
 const CashCounter = ({ title, description, confirmLabel, busy, onCancel, onConfirm }) => {
     const [counts, setCounts] = useState({});
     const total = useMemo(
@@ -10,6 +13,7 @@ const CashCounter = ({ title, description, confirmLabel, busy, onCancel, onConfi
         [counts]
     );
 
+    // UI helper: changes and saves update and gives the result or state back to the component.
     const update = (denomination, value) => {
         const count = Math.max(0, Math.floor(Number(value) || 0));
         setCounts(current => ({ ...current, [denomination]: count }));

@@ -1,3 +1,5 @@
+// POS page: shows TableView data and sends user actions through API helpers.
+// Main service screen: menu/order input goes to backend APIs; backend decides stock and totals.
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import axiosClient from '../api/axiosClient';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
@@ -12,7 +14,9 @@ import StatusBadge from '../components/StatusBadge';
 import useSyncStatus from '../hooks/useSyncStatus';
 
 /* ── Helpers ── */
+// This screen step handles format currency, uses current page data, and updates the UI or backend result.
 const formatCurrency = (n) => Number(n || 0).toLocaleString('vi-VN');
+// This screen step handles format time, uses current page data, and updates the UI or backend result.
 const formatTime = (iso) => {
     if (!iso) return '';
     const d = new Date(iso);
@@ -53,6 +57,7 @@ const specialRequestStyle = {
 };
 const specialRequestIcon = { VIP: 'star', BIRTHDAY: 'cake', ANNIVERSARY: 'favorite', BUSINESS: 'work' };
 
+// This screen step handles table view, uses current page data, and updates the UI or backend result.
 const TableView = () => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -166,6 +171,7 @@ const TableView = () => {
 
     // Toast
     const [toast, setToast] = useState(null);
+    // This screen step handles show toast, uses current page data, and updates the UI or backend result.
     const showToast = (message, type = 'error') => {
         setToast({ message, type });
         setTimeout(() => setToast(null), 3500);
@@ -240,6 +246,7 @@ const TableView = () => {
     useEffect(() => {
         if (!transferPayment?.reference || !transferPayment?.clientToken || transferPayment.status !== 'Pending') return undefined;
         let active = true;
+        // This screen step handles check status, uses current page data, and updates the UI or backend result.
         const checkStatus = async () => {
             try {
                 const response = await orderApi.getTransferStatus(
@@ -301,6 +308,7 @@ const TableView = () => {
         return matchCat && matchSearch && visibleOnMenu;
     }));
 
+    // This screen step handles get product tone, uses current page data, and updates the UI or backend result.
     const getProductTone = (product) => {
         const category = (product.category?.name || '').toLowerCase();
         if (category.includes('pizza')) return { card: 'border-red-500/25 bg-red-500/[0.07] hover:border-red-400/60', badge: 'bg-red-500/15 text-red-300' };
@@ -315,6 +323,7 @@ const TableView = () => {
     };
 
     /* ── Cart actions ── */
+    // This screen step handles add to cart, uses current page data, and updates the UI or backend result.
     const addToCart = (product) => {
         if (product.status !== 'In Stock' || product.remainingQty === 0) {
             showToast(`${product.name} is sold out today`, 'error');
@@ -344,6 +353,7 @@ const TableView = () => {
         });
     };
 
+    // This screen step handles update cart qty, uses current page data, and updates the UI or backend result.
     const updateCartQty = (productId, delta) => {
         setCart(prev => prev.map(c => {
             if (c.productId !== productId) return c;
@@ -356,6 +366,7 @@ const TableView = () => {
         }));
     };
 
+    // This screen step handles remove from cart, uses current page data, and updates the UI or backend result.
     const removeFromCart = (productId) => {
         setCart(prev => prev.filter(c => c.productId !== productId));
     };
@@ -376,12 +387,14 @@ const TableView = () => {
         return noteTemplates.default;
     }))];
 
+    // This screen step handles open item note, uses current page data, and updates the UI or backend result.
     const openItemNote = (item) => {
         const ids = selectedCartIds.includes(item.productId) ? selectedCartIds : [item.productId];
         setNoteProductIds(ids);
         setCustomItemNote(ids.length === 1 ? item.note || '' : '');
     };
 
+    // This screen step handles save item note, uses current page data, and updates the UI or backend result.
     const saveItemNote = (note) => {
         const normalizedNote = note.trim();
         setCart(prev => prev.map(item => (
@@ -392,6 +405,7 @@ const TableView = () => {
         setCustomItemNote('');
     };
 
+    // This screen step handles toggle note template, uses current page data, and updates the UI or backend result.
     const toggleNoteTemplate = (note) => {
         const notes = customItemNote.split(',').map(value => value.trim()).filter(Boolean);
         setCustomItemNote(notes.includes(note) ? notes.filter(value => value !== note).join(', ') : [...notes, note].join(', '));
@@ -400,6 +414,7 @@ const TableView = () => {
     const cartTotal = cart.reduce((s, c) => s + c.price * c.quantity, 0);
 
     /* ── Actions ── */
+    // This screen step handles handle send order, uses current page data, and updates the UI or backend result.
     const handleSendOrder = async () => {
         if (cart.length === 0) return;
         if (table?.status === 'BillCheck' || paymentLocked) {
@@ -429,6 +444,7 @@ const TableView = () => {
         } finally { setActionLoading(false); }
     };
 
+    // This screen step handles handle pay, uses current page data, and updates the UI or backend result.
     const handlePay = async () => {
         if (!syncStatus.online && paymentMethod !== 'Cash') {
             setPaymentError('Only cash payment is available while POS is offline.');
@@ -468,6 +484,7 @@ const TableView = () => {
         } finally { setActionLoading(false); }
     };
 
+    // This screen step handles open payment workspace, uses current page data, and updates the UI or backend result.
     const openPaymentWorkspace = () => {
         setPaymentLocked(table.status === 'BillCheck');
         if (table.status !== 'BillCheck') {
@@ -483,6 +500,7 @@ const TableView = () => {
         setShowPayment(true);
     };
 
+    // This screen step handles create counter transfer, uses current page data, and updates the UI or backend result.
     const createCounterTransfer = async () => {
         setActionLoading(true);
         setTransferError('');
@@ -496,6 +514,7 @@ const TableView = () => {
         }
     };
 
+    // This screen step handles apply voucher, uses current page data, and updates the UI or backend result.
     const applyVoucher = async () => {
         if (!voucherCode.trim()) {
             setAppliedVoucher(null);
@@ -514,6 +533,7 @@ const TableView = () => {
         } finally { setActionLoading(false); }
     };
 
+    // This screen step handles lock bill for payment, uses current page data, and updates the UI or backend result.
     const lockBillForPayment = async () => {
         if (cart.length > 0) {
             showToast('Send or remove pending cart items before Bill Check', 'error');
@@ -537,6 +557,7 @@ const TableView = () => {
         }
     };
 
+    // This screen step handles handle cash key, uses current page data, and updates the UI or backend result.
     const handleCashKey = (key) => {
         if (key === 'clear') {
             setCashReceived('');
@@ -549,6 +570,7 @@ const TableView = () => {
         setCashReceived(value => `${value}${key}`.replace(/^0+(?=\d)/, '').slice(0, 12));
     };
 
+    // This screen step handles confirm cash amount, uses current page data, and updates the UI or backend result.
     const confirmCashAmount = () => {
         const received = Number(cashReceived || 0);
         setPaymentError('');
@@ -561,6 +583,7 @@ const TableView = () => {
 
     const selectedOrderItem = allOrderItems.find(item => item.id === selectedOrderItemId);
 
+    // This screen step handles add selected order item to cart, uses current page data, and updates the UI or backend result.
     const addSelectedOrderItemToCart = () => {
         if (table?.status === 'BillCheck' || paymentLocked) return;
         if (!selectedOrderItem?.product) return;
@@ -568,6 +591,7 @@ const TableView = () => {
         showToast('Added 1 item to cart for confirmation', 'success');
     };
 
+    // This screen step handles remove selected extra from cart, uses current page data, and updates the UI or backend result.
     const removeSelectedExtraFromCart = () => {
         if (table?.status === 'BillCheck' || paymentLocked) return;
         if (!selectedOrderItem?.productId) return;
@@ -580,6 +604,7 @@ const TableView = () => {
         else updateCartQty(extraItem.productId, -1);
     };
 
+    // This screen step handles cancel selected order item, uses current page data, and updates the UI or backend result.
     const cancelSelectedOrderItem = () => {
         if (table?.status === 'BillCheck' || paymentLocked) return;
         if (!selectedOrderItem) return;
@@ -588,6 +613,7 @@ const TableView = () => {
         setShowCancelApproval(true);
     };
 
+    // This screen step handles begin item hold, uses current page data, and updates the UI or backend result.
     const beginItemHold = (item) => {
         clearTimeout(holdTimer.current);
         holdTimer.current = setTimeout(() => {
@@ -597,7 +623,9 @@ const TableView = () => {
             setSelectedOrderItemIds(current => Array.from(new Set([...current, item.id])));
         }, 1000);
     };
+    // This screen step handles end item hold, uses current page data, and updates the UI or backend result.
     const endItemHold = () => clearTimeout(holdTimer.current);
+    // This screen step handles select order item, uses current page data, and updates the UI or backend result.
     const selectOrderItem = item => {
         if (suppressNextItemClick.current) {
             suppressNextItemClick.current = false;
@@ -611,6 +639,7 @@ const TableView = () => {
             setSelectedOrderItemIds(current => current.includes(item.id) ? [] : [item.id]);
         }
     };
+    // This screen step handles confirm item transfer, uses current page data, and updates the UI or backend result.
     const confirmItemTransfer = async () => {
         const picked = allOrderItems.filter(item => selectedOrderItemIds.includes(item.id));
         const orderIds = [...new Set(picked.map(item => item.orderId))];
@@ -623,6 +652,7 @@ const TableView = () => {
         } catch (err) { showToast(err.response?.data?.message || 'Item transfer failed', 'error'); }
         finally { setActionLoading(false); }
     };
+    // This screen step handles verify supervisor code, uses current page data, and updates the UI or backend result.
     const verifySupervisorCode = async () => {
         setActionLoading(true);
         try {
@@ -632,6 +662,7 @@ const TableView = () => {
         } catch (err) { showToast(err.response?.data?.message || 'Supervisor code was not accepted', 'error'); }
         finally { setActionLoading(false); }
     };
+    // This screen step handles confirm cancellation, uses current page data, and updates the UI or backend result.
     const confirmCancellation = async () => {
         setActionLoading(true);
         try {
@@ -642,6 +673,7 @@ const TableView = () => {
         finally { setActionLoading(false); }
     };
 
+    // This screen step handles save table allergies, uses current page data, and updates the UI or backend result.
     const saveTableAllergies = async () => {
         const allergyNote = selectedAllergies.length ? `ALLERGY: ${selectedAllergies.join(', ')}` : '';
         try {

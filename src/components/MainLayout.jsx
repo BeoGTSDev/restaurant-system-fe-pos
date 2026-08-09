@@ -1,3 +1,4 @@
+// Shared UI component used by several pages.
 import React from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import usePermissions from '../hooks/usePermissions';
@@ -21,6 +22,7 @@ const navItems = [
     { key: '/roles', icon: 'admin_panel_settings', label: 'Roles & Access', perms: ['manage_roles'] },
 ];
 
+// UI helper: runs the main layout step and gives the result or state back to the component.
 const MainLayout = () => {
     const navigate = useNavigate();
     const location = useLocation();
@@ -56,12 +58,14 @@ const MainLayout = () => {
         }
     }, []);
 
+    // UI helper: handles the handle logout action and gives the result or state back to the component.
     const handleLogout = () => {
         localStorage.clear();
         sessionStorage.clear();
         navigate('/login');
     };
 
+    // UI helper: runs the return to admin step and gives the result or state back to the component.
     const returnToAdmin = () => {
         try {
             const original = JSON.parse(sessionStorage.getItem('admin-original-session') || '{}');
@@ -75,6 +79,7 @@ const MainLayout = () => {
         } catch { handleLogout(); }
     };
 
+    // UI helper: loads get greeting data and gives the result or state back to the component.
     const getGreeting = () => {
         const hour = new Date().getHours();
         if (hour < 12) return 'Good morning';

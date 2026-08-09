@@ -1,3 +1,4 @@
+// POS page: shows Shift data and sends user actions through API helpers.
 import React, { useEffect, useMemo, useState } from 'react';
 import axiosClient from '../api/axiosClient';
 import staffApi from '../api/staffApi';
@@ -10,6 +11,7 @@ const receptionPositions = ['Cashier', 'Receptionist'];
 const floorPositions = ['Area Manager', 'Floor Staff'];
 const emptyEditor = { staffId: '', position: '', notes: '' };
 
+// This screen step handles shift, uses current page data, and updates the UI or backend result.
 const Shift = () => {
     const [activePeriod, setActivePeriod] = useState('Morning');
     const [roster, setRoster] = useState({ assignments: [], areas: [], zones: [], businessDay: null });
@@ -29,6 +31,7 @@ const Shift = () => {
         ...roster.zones.map(zone => ({ id: `zone-${zone.id}`, zoneId: zone.id, name: zone.name, permanent: false }))
     ], [roster.zones]);
 
+    // This screen step handles load, uses current page data, and updates the UI or backend result.
     const load = async () => {
         try {
             const [rosterResponse, staffResponse] = await Promise.all([
@@ -56,7 +59,9 @@ const Shift = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     useEffect(() => { load(); }, [activePeriod]);
 
+    // This screen step handles is open, uses current page data, and updates the UI or backend result.
     const isOpen = area => area.permanent || areaStates[area.zoneId] !== false;
+    // This screen step handles area members, uses current page data, and updates the UI or backend result.
     const areaMembers = name => draft.filter(item => item.area === name).sort((a, b) => {
         if (a.position === 'Area Manager') return -1;
         if (b.position === 'Area Manager') return 1;
@@ -64,12 +69,15 @@ const Shift = () => {
     });
     const availableStaff = staff.filter(person => !draft.some(item => item.staffId === String(person.id)));
     const currentPositions = selectedArea === 'Reception' ? receptionPositions : floorPositions;
+    // This screen step handles staff name, uses current page data, and updates the UI or backend result.
     const staffName = id => staff.find(person => String(person.id) === String(id))?.fullName || `Staff #${id}`;
 
+    // This screen step handles choose area, uses current page data, and updates the UI or backend result.
     const chooseArea = area => {
         setSelectedArea(area.name);
         setEditor({ ...emptyEditor, position: area.name === 'Reception' ? 'Receptionist' : 'Floor Staff' });
     };
+    // This screen step handles toggle area, uses current page data, and updates the UI or backend result.
     const toggleArea = area => {
         if (area.permanent) return;
         const nextOpen = !isOpen(area);
@@ -78,6 +86,7 @@ const Shift = () => {
         if (selectedArea === area.name && !nextOpen) chooseArea(areas[0]);
         setDirty(true);
     };
+    // This screen step handles add person, uses current page data, and updates the UI or backend result.
     const addPerson = () => {
         if (!editor.staffId) return setMessage({ error: true, text: 'Select a staff member.' });
         if (!editor.position) return setMessage({ error: true, text: 'Select a position.' });
@@ -93,14 +102,17 @@ const Shift = () => {
         setDirty(true);
         setMessage(null);
     };
+    // This screen step handles remove person, uses current page data, and updates the UI or backend result.
     const removePerson = localId => {
         setDraft(current => current.filter(item => item.localId !== localId));
         setDirty(true);
     };
+    // This screen step handles open move, uses current page data, and updates the UI or backend result.
     const openMove = item => {
         setMoveItem(item);
         setMoveForm({ destination: item.area, position: item.position, swapWithId: '' });
     };
+    // This screen step handles apply move, uses current page data, and updates the UI or backend result.
     const applyMove = () => {
         if (!moveItem || !moveForm.destination) return;
         const destinationPositions = moveForm.destination === 'Reception' ? receptionPositions : floorPositions;
@@ -116,6 +128,7 @@ const Shift = () => {
         setMoveItem(null);
         setDirty(true);
     };
+    // This screen step handles assign roster, uses current page data, and updates the UI or backend result.
     const assignRoster = async () => {
         const openFloorAreas = areas.filter(area => !area.permanent && isOpen(area));
         const missingManager = openFloorAreas.find(area => !draft.some(item => item.area === area.name && item.position === 'Area Manager'));
@@ -188,6 +201,7 @@ export default function ShiftPage() {
     return hasPermission('manage_shifts') ? <RequirePermission permission="manage_shifts"><Shift /></RequirePermission> : <PublishedDeployment />;
 }
 
+// This screen step handles published deployment, uses current page data, and updates the UI or backend result.
 const PublishedDeployment = () => {
     const [data, setData] = useState({ assignments: [], businessDay: null });
     const [period, setPeriod] = useState('Morning');

@@ -1,3 +1,4 @@
+// Shared UI component used by several pages.
 import React, { useEffect, useRef, useState } from 'react';
 
 const AppSelect = ({
@@ -18,9 +19,11 @@ const AppSelect = ({
     const selected = normalized.find(option => option.value === String(value ?? ''));
 
     useEffect(() => {
+        // UI helper: removes, closes, or resets close and gives the result or state back to the component.
         const close = event => {
             if (!rootRef.current?.contains(event.target)) setOpen(false);
         };
+        // UI helper: removes, closes, or resets close on escape and gives the result or state back to the component.
         const closeOnEscape = event => {
             if (event.key === 'Escape') setOpen(false);
         };
@@ -32,6 +35,7 @@ const AppSelect = ({
         };
     }, []);
 
+    // UI helper: runs the choose step and gives the result or state back to the component.
     const choose = option => {
         if (option.disabled) return;
         onChange?.(option.value);

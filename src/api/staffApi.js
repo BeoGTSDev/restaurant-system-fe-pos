@@ -1,3 +1,4 @@
+// API helper: sends staffApi requests to the backend and returns data to a page.
 import axiosClient from './axiosClient';
 
 const staffApi = {

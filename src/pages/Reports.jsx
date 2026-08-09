@@ -1,12 +1,18 @@
+// POS page: shows Reports data and sends user actions through API helpers.
 import React, { useEffect, useState } from 'react';
 import dashboardApi from '../api/dashboardApi';
 import RequirePermission from '../components/RequirePermission';
 
+// This screen step handles money, uses current page data, and updates the UI or backend result.
 const money = value => Number(value || 0).toLocaleString('vi-VN');
+// This screen step handles th, uses current page data, and updates the UI or backend result.
 const TH = ({ children }) => <th className="p-4">{children}</th>;
+// This screen step handles row, uses current page data, and updates the UI or backend result.
 const Row = ({ children }) => <tr className="border-t border-white/5 text-slate-300">{children}</tr>;
+// This screen step handles cell, uses current page data, and updates the UI or backend result.
 const Cell = ({ children, className = '' }) => <td className={`p-4 ${className}`}>{children}</td>;
 
+// This screen step handles reports, uses current page data, and updates the UI or backend result.
 const Reports = () => {
     const [report, setReport] = useState(null);
     const [tab, setTab] = useState('shifts');

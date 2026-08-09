@@ -1,10 +1,13 @@
+// POS page: shows Settings data and sends user actions through API helpers.
 import React, { useEffect, useState } from 'react';
 import RequirePermission from '../components/RequirePermission';
 import CashCounter from '../components/CashCounter';
 import systemApi from '../api/systemApi';
 
+// This screen step handles money, uses current page data, and updates the UI or backend result.
 const money = value => Number(value || 0).toLocaleString('vi-VN');
 
+// This screen step handles settings, uses current page data, and updates the UI or backend result.
 const Settings = () => {
     const [day, setDay] = useState(null);
     const [summary, setSummary] = useState(null);
@@ -17,6 +20,7 @@ const Settings = () => {
     const [message, setMessage] = useState(null);
     const [charges, setCharges] = useState({ foodVatActive: false, foodVatRate: 8, alcoholVatActive: false, alcoholVatRate: 10, serviceChargeActive: false, serviceChargeRate: 0, serviceChargeName: 'Holiday service charge' });
 
+    // This screen step handles load, uses current page data, and updates the UI or backend result.
     const load = async () => {
         try {
             const response = await systemApi.getBusinessDay();
@@ -28,6 +32,7 @@ const Settings = () => {
         }
     };
 
+    // This screen step handles save charges, uses current page data, and updates the UI or backend result.
     const saveCharges = async () => {
         setBusy(true);
         try {
@@ -40,6 +45,7 @@ const Settings = () => {
     };
     useEffect(() => { load(); }, []);
 
+    // This screen step handles save movement, uses current page data, and updates the UI or backend result.
     const saveMovement = async () => {
         if (!Number(amount) || !reason.trim()) {
             setMessage({ error: true, text: 'Enter both an amount and a reason.' });
@@ -59,6 +65,7 @@ const Settings = () => {
         }
     };
 
+    // This screen step handles close day, uses current page data, and updates the UI or backend result.
     const closeDay = async ({ total, denominations }) => {
         setBusy(true);
         try {
@@ -74,6 +81,7 @@ const Settings = () => {
         }
     };
 
+    // This screen step handles reset test environment, uses current page data, and updates the UI or backend result.
     const resetTestEnvironment = async () => {
         const confirmed = window.confirm(
             'Reset the POS test environment?\n\n' +
@@ -178,6 +186,7 @@ const Settings = () => {
     );
 };
 
+// This screen step handles charge card, uses current page data, and updates the UI or backend result.
 const ChargeCard = ({ title, active, onToggle, rate, onRate, name, onName }) => <div className={`charge-card rounded-xl border p-4 ${active ? 'is-active border-emerald-500/30 bg-emerald-500/[.06]' : 'border-white/[.08] bg-black/10'}`}>
     <div className="flex items-center justify-between"><b className="text-sm text-white">{title}</b><button type="button" onClick={onToggle} className={`relative h-6 w-11 rounded-full ${active ? 'bg-emerald-500' : 'bg-slate-700'}`}><span className={`absolute top-1 size-4 rounded-full bg-white transition-all ${active ? 'left-6' : 'left-1'}`} /></button></div>
     <label className="mt-4 block text-[10px] font-bold uppercase text-slate-500">Percentage<input disabled={!active} type="number" min="0" max="30" step=".5" value={rate} onChange={event => onRate(event.target.value)} className="mt-2 h-10 w-full rounded-lg border border-white/10 bg-background-dark px-3 text-white disabled:opacity-35" /></label>

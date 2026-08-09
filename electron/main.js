@@ -1,3 +1,5 @@
+// Electron code for trusted desktop work outside the browser page.
+// Trusted desktop process: create the window and handle OS, secure storage, and local data work.
 const { app, BrowserWindow, Menu, ipcMain, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -16,6 +18,7 @@ if (isDev) {
 }
 
 
+// Desktop step: creates or starts create window in the trusted Electron process and returns the result through IPC.
 function createWindow() {
     let exitPromptOpen = false;
 
@@ -62,12 +65,14 @@ function createWindow() {
         if (!allowed) event.preventDefault();
     });
 
+    // Desktop step: handles the handle confirm exit action in the trusted Electron process and returns the result through IPC.
     const handleConfirmExit = (evt) => {
         if (evt.sender === win.webContents) {
             app.quit();
         }
     };
 
+    // Desktop step: handles the handle cancel exit action in the trusted Electron process and returns the result through IPC.
     const handleCancelExit = (evt) => {
         if (evt.sender === win.webContents) {
             exitPromptOpen = false;

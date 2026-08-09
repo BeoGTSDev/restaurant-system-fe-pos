@@ -1,3 +1,5 @@
+// POS page: shows Login data and sends user actions through API helpers.
+// Send login data to the backend; save returned token, user, and permissions for later pages.
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axiosClient from '../api/axiosClient';
@@ -10,6 +12,7 @@ const initialValues = {
     pin: '',
 };
 
+// This screen step handles login, uses current page data, and updates the UI or backend result.
 const Login = () => {
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
@@ -26,6 +29,7 @@ const Login = () => {
             localStorage.removeItem('sessionMessage');
         }
 
+        // This screen step handles handler, uses current page data, and updates the UI or backend result.
         const handler = (event) => {
             const active = document.activeElement;
             const isInputFocused = active && (
@@ -57,6 +61,7 @@ const Login = () => {
         },
     }), []);
 
+    // This screen step handles handle change, uses current page data, and updates the UI or backend result.
     const handleChange = (event) => {
         const { name, value } = event.target;
         const nextValue = name === 'pin' ? value.replace(/\D/g, '').slice(0, 4) : value;
@@ -65,6 +70,7 @@ const Login = () => {
         setNotice(null);
     };
 
+    // This screen step handles validate, uses current page data, and updates the UI or backend result.
     const validate = () => {
         const nextErrors = {};
 
@@ -82,6 +88,7 @@ const Login = () => {
         return Object.keys(nextErrors).length === 0;
     };
 
+    // This screen step handles handle submit, uses current page data, and updates the UI or backend result.
     const handleSubmit = async (event) => {
         event.preventDefault();
         if (!validate()) return;
@@ -112,12 +119,14 @@ const Login = () => {
         }
     };
 
+    // This screen step handles field class name, uses current page data, and updates the UI or backend result.
     const fieldClassName = (field) => `w-full h-12 rounded-2xl border bg-black/20 pl-11 pr-4 text-sm text-white outline-none transition-colors placeholder:text-slate-500 focus:ring-2 ${
         errors[field]
             ? 'border-red-400/70 focus:border-red-400 focus:ring-red-400/15'
             : 'border-white/10 hover:border-white/20 focus:border-primary focus:ring-primary/20'
     }`;
 
+    // This screen step handles render field, uses current page data, and updates the UI or backend result.
     const renderField = ({ name, label, type = 'text', placeholder, icon, inputMode, maxLength }) => (
         <label className="block">
             <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{label}</span>

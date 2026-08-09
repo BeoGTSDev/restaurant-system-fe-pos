@@ -1,3 +1,4 @@
+// Shared UI component used by several pages.
 import React from 'react';
 
 const statusMeta = {

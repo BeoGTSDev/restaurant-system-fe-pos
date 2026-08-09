@@ -1,3 +1,4 @@
+// Source file: provides build-windows code used by this application.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');

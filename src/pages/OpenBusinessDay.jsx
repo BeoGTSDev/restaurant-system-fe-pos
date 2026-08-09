@@ -1,9 +1,11 @@
+// POS page: shows OpenBusinessDay data and sends user actions through API helpers.
 import React, { useState } from 'react';
 import CashCounter from '../components/CashCounter';
 import systemApi from '../api/systemApi';
 import usePermissions from '../hooks/usePermissions';
 import { APP_ICON_URL } from '../config/assets.js';
 
+// This screen step handles open business day, uses current page data, and updates the UI or backend result.
 const OpenBusinessDay = ({ calendarDate, onOpened }) => {
     const [counting, setCounting] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -13,6 +15,7 @@ const OpenBusinessDay = ({ calendarDate, onOpened }) => {
     const canOpen = hasPermission('manage_shifts') || String(user.role || '').toLowerCase().includes('admin');
     const date = calendarDate || new Date().toISOString().slice(0, 10);
 
+    // This screen step handles open, uses current page data, and updates the UI or backend result.
     const open = async ({ total, denominations }) => {
         setBusy(true);
         setError('');

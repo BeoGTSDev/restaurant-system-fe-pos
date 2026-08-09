@@ -1,3 +1,4 @@
+// POS page: shows Dashboard data and sends user actions through API helpers.
 import React, { useState, useEffect } from 'react';
 import dashboardApi from '../api/dashboardApi';
 
@@ -37,6 +38,7 @@ const tableStateStyles = {
 const donutColors = ['text-primary', 'text-amber-500', 'text-emerald-500', 'text-blue-500', 'text-purple-500'];
 const legendColors = ['bg-primary', 'bg-amber-500', 'bg-emerald-500', 'bg-blue-500', 'bg-purple-500'];
 
+// Screen action: turns input values into format currency. It reads page state, may call the backend, and updates the UI state.
 const formatCurrency = (num) => {
     if (num == null) return '0';
     return Number(num).toLocaleString('vi-VN');
@@ -44,6 +46,7 @@ const formatCurrency = (num) => {
 
 /* ────────────────────────────────────────────────────── */
 
+// Screen action: runs the dashboard step. It reads page state, may call the backend, and updates the UI state.
 const Dashboard = () => {
     const [loading, setLoading] = useState(true);
     const [dailyRevenue, setDailyRevenue] = useState({ totalRevenue: 0, totalOrders: 0 });
@@ -55,6 +58,7 @@ const Dashboard = () => {
     const [staffOnShift, setStaffOnShift] = useState(0);
 
     useEffect(() => {
+        // Screen action: loads fetch all data. It reads page state, may call the backend, and updates the UI state.
         const fetchAll = async () => {
             try {
                 const [dailyRes, monthlyRes, bestRes, tablesRes, ordersRes] = await Promise.all([
@@ -141,6 +145,7 @@ const Dashboard = () => {
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const currentMonth = new Date().getMonth() + 1;
 
+    // Screen action: runs the revenue chart data step. It reads page state, may call the backend, and updates the UI state.
     const revenueChartData = (() => {
         const maxRev = Math.max(...monthlyRevenue.map(m => m.totalRevenue), 1);
         return monthlyRevenue

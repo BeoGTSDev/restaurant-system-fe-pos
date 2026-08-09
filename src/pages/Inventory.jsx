@@ -1,3 +1,4 @@
+// POS page: shows Inventory data and sends user actions through API helpers.
 import React, { useEffect, useMemo, useState } from 'react';
 import axiosClient from '../api/axiosClient';
 import RequirePermission from '../components/RequirePermission';
@@ -15,9 +16,12 @@ const CATEGORY_ICONS = {
     Other: 'inventory_2'
 };
 
+// Screen action: runs the number step. It reads page state, may call the backend, and updates the UI state.
 const number = value => Number(value || 0);
+// Screen action: turns input values into format quantity. It reads page state, may call the backend, and updates the UI state.
 const formatQuantity = value => Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
 
+// Screen action: runs the inventory step. It reads page state, may call the backend, and updates the UI state.
 const Inventory = () => {
     const [data, setData] = useState({ ingredients: [], movements: [] });
     const [modal, setModal] = useState(null);
@@ -27,6 +31,7 @@ const Inventory = () => {
     const [selectedCategory, setSelectedCategory] = useState('All');
     const [search, setSearch] = useState('');
 
+    // Screen action: loads load data. It reads page state, may call the backend, and updates the UI state.
     const load = () => axiosClient.get('/inventory', { params: { refresh: Date.now() } })
         .then(response => setData({
             ingredients: response?.ingredients || response?.data?.ingredients || [],
@@ -50,16 +55,19 @@ const Inventory = () => {
         });
     }, [data.ingredients, selectedCategory, search]);
 
+    // Screen action: creates or starts open new ingredient. It reads page state, may call the backend, and updates the UI state.
     const openNewIngredient = () => {
         setError('');
         setModal('new');
         setForm({ unit: 'kg', quantity: 0, reorderLevel: 0, category: 'Produce' });
     };
+    // Screen action: creates or starts open movement. It reads page state, may call the backend, and updates the UI state.
     const openMovement = (ingredient, reason = '') => {
         setError('');
         setModal(ingredient);
         setForm({ type: 'in', quantity: '', reason });
     };
+    // Screen action: changes and saves save ingredient. It reads page state, may call the backend, and updates the UI state.
     const saveIngredient = async () => {
         setError('');
         try {
@@ -71,6 +79,7 @@ const Inventory = () => {
             setError(e.response?.data?.message || 'Unable to create ingredient.');
         }
     };
+    // Screen action: changes and saves save movement. It reads page state, may call the backend, and updates the UI state.
     const saveMovement = async () => {
         setError('');
         try {
@@ -214,6 +223,7 @@ const Inventory = () => {
     </RequirePermission>;
 };
 
+// Screen action: runs the field label step. It reads page state, may call the backend, and updates the UI state.
 const FieldLabel = ({ text }) => <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-slate-500">{text}</span>;
 
 export default Inventory;

@@ -1,3 +1,4 @@
+// Test file: checks offlineTenderPolicy.test behavior and protects it from later changes.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';

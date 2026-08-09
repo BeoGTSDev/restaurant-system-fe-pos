@@ -1,3 +1,4 @@
+// React hook that shares state or behavior with components.
 import { useCallback } from 'react';
 
 export function getStoredPermissions() {

@@ -1,3 +1,4 @@
+// Source file: provides ThemeProvider code used by this application.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ThemeContext } from './theme-context';
 

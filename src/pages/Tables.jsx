@@ -1,3 +1,5 @@
+// POS page: shows Tables data and sends user actions through API helpers.
+// Read zones/tables, open or clean them, then move an open table to the service screen.
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import tableApi from '../api/tableApi';
@@ -22,6 +24,7 @@ const noteIcon = { VIP: 'star', BIRTHDAY: 'cake', ANNIVERSARY: 'favorite', BUSIN
 const noteColor = { VIP: 'text-amber-400', BIRTHDAY: 'text-pink-400', ANNIVERSARY: 'text-red-400', BUSINESS: 'text-blue-400' };
 const natLabel = { VN: 'VN', US: 'EN', JP: 'JP', KR: 'KR', CN: 'CN', FR: 'FR', TH: 'TH', RU: 'RU', OTHER: 'Other', Vietnamese: 'VN', American: 'EN', Japanese: 'JP', Korean: 'KR', Chinese: 'CN' };
 
+// This screen step handles elapsed, uses current page data, and updates the UI or backend result.
 const elapsed = (iso) => {
     if (!iso) return '';
     const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
@@ -32,6 +35,7 @@ const elapsed = (iso) => {
     return m ? `${h}h${m}m` : `${h}h`;
 };
 
+// This screen step handles tables, uses current page data, and updates the UI or backend result.
 const Tables = () => {
     const navigate = useNavigate();
     const { hasPermission } = usePermissions();
@@ -67,6 +71,7 @@ const Tables = () => {
 
     // Toast notification
     const [toast, setToast] = useState(null);
+    // This screen step handles show toast, uses current page data, and updates the UI or backend result.
     const showToast = (message, type = 'error') => {
         setToast({ message, type });
         setTimeout(() => setToast(null), 3500);
@@ -140,6 +145,7 @@ const Tables = () => {
     ];
 
     // Actions
+    // This screen step handles prompt open table, uses current page data, and updates the UI or backend result.
     const promptOpenTable = (id, name) => {
         setOpenTableId(id);
         setOpenTableName(name);
@@ -149,6 +155,7 @@ const Tables = () => {
         setShowOpenTable(true);
     };
 
+    // This screen step handles start table long press, uses current page data, and updates the UI or backend result.
     const startTableLongPress = (table) => {
         if (table.status !== 'Ready') return;
         longPressTriggeredRef.current = false;
@@ -159,11 +166,13 @@ const Tables = () => {
         }, 1000);
     };
 
+    // This screen step handles cancel table long press, uses current page data, and updates the UI or backend result.
     const cancelTableLongPress = () => {
         window.clearTimeout(longPressTimerRef.current);
         longPressTimerRef.current = null;
     };
 
+    // This screen step handles handle table click, uses current page data, and updates the UI or backend result.
     const handleTableClick = (table, isLoading) => {
         cancelTableLongPress();
         if (longPressTriggeredRef.current) {
@@ -195,6 +204,7 @@ const Tables = () => {
         navigate(`/tables/${table.id}`);
     };
 
+    // This screen step handles handle open table confirm, uses current page data, and updates the UI or backend result.
     const handleOpenTableConfirm = async () => {
         if (!guestCount) return;
         setShowOpenTable(false);
@@ -211,6 +221,7 @@ const Tables = () => {
         } finally { setActionLoading(null); }
     };
 
+    // This screen step handles handle clean table, uses current page data, and updates the UI or backend result.
     const handleCleanTable = async (id) => {
         setActionLoading(id);
         try {
@@ -221,6 +232,7 @@ const Tables = () => {
         } finally { setActionLoading(null); }
     };
 
+    // This screen step handles show table qr, uses current page data, and updates the UI or backend result.
     const showTableQr = async (event, table) => {
         event.stopPropagation();
         try {
@@ -232,6 +244,7 @@ const Tables = () => {
         }
     };
 
+    // This screen step handles handle add table, uses current page data, and updates the UI or backend result.
     const handleAddTable = async (e) => {
         e.preventDefault();
         if (!newTableName.trim()) return;
@@ -247,6 +260,7 @@ const Tables = () => {
         }
     };
 
+    // This screen step handles handle add zone, uses current page data, and updates the UI or backend result.
     const handleAddZone = async (e) => {
         e.preventDefault();
         if (!newZoneName.trim()) return;
@@ -335,6 +349,7 @@ const Tables = () => {
                             const cfg = statusConfig[table.status] || defaultStatus;
                             const isLoading = actionLoading === table.id;
                             const isOccupied = table.status !== 'Ready';
+                            // This screen step handles total bill, uses current page data, and updates the UI or backend result.
                             const totalBill = (table.orders || []).reduce((s, o) => s + (o.totalPrice || 0), 0);
                             return (
                                 <div

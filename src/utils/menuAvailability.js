@@ -1,3 +1,4 @@
+// Reusable helper code used by startup or business files.
 export const availabilityRank = product => {
   if (product?.status === 'Disabled') return 3;
   if (product?.status === 'Out of Stock' || Number(product?.remainingQty) === 0) return 2;

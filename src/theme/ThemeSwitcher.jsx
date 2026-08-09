@@ -1,3 +1,4 @@
+// Source file: provides ThemeSwitcher code used by this application.
 import React, { useEffect, useRef, useState } from 'react';
 import { useTheme } from './useTheme';
 

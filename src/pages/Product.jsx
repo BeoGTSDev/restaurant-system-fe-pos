@@ -1,3 +1,4 @@
+// POS page: shows Product data and sends user actions through API helpers.
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import productApi from '../api/productApi';
 import categoryApi from '../api/categoryApi';
@@ -14,6 +15,7 @@ const defaultSt = { bg: 'bg-slate-500/15', text: 'text-slate-400', label: 'Unkno
 const legacyAvailabilityModalEnabled = false;
 
 /* ────────────────────────────────────────── */
+// This screen step handles products, uses current page data, and updates the UI or backend result.
 const Products = () => {
     const { hasPermission } = usePermissions();
     const canManageProducts = hasPermission('manage_products');
@@ -28,6 +30,7 @@ const Products = () => {
 
     // Toast
     const [toast, setToast] = useState(null);
+    // This screen step handles show toast, uses current page data, and updates the UI or backend result.
     const showToast = (message, type = 'success') => {
         setToast({ message, type });
         setTimeout(() => setToast(null), 3500);
@@ -58,6 +61,7 @@ const Products = () => {
     const [soldOutStatus, setSoldOutStatus] = useState('Out of Stock');
     const [remainingQty, setRemainingQty] = useState('');
 
+    // This screen step handles handle keypad, uses current page data, and updates the UI or backend result.
     const handleKeypad = (key) => {
         if (key === 'C') { setRemainingQty(''); return; }
         if (key === 'backspace') { setRemainingQty(q => q.slice(0, -1)); return; }
@@ -85,6 +89,7 @@ const Products = () => {
     useEffect(() => {
         if (!isCategoryDropdownOpen) return;
 
+        // This screen step handles handle outside click, uses current page data, and updates the UI or backend result.
         const handleOutsideClick = (event) => {
             if (categoryDropdownRef.current && !categoryDropdownRef.current.contains(event.target)) {
                 setIsCategoryDropdownOpen(false);
@@ -115,6 +120,7 @@ const Products = () => {
     ));
 
     /* ── Handlers ── */
+    // This screen step handles open add item, uses current page data, and updates the UI or backend result.
     const openAddItem = () => {
         setEditingProduct(null);
         setItemForm({ name: '', internalName: '', displayName: '', description: '', price: '', categoryId: categories[0]?.id || '', status: 'In Stock' });
@@ -124,6 +130,7 @@ const Products = () => {
         setShowAddItem(true);
     };
 
+    // This screen step handles open edit item, uses current page data, and updates the UI or backend result.
     const openEditItem = (product) => {
         setEditingProduct(product);
         setItemForm({
@@ -141,6 +148,7 @@ const Products = () => {
         setShowAddItem(true);
     };
 
+    // This screen step handles handle save item, uses current page data, and updates the UI or backend result.
     const handleSaveItem = async () => {
         if (!itemForm.name.trim() || !itemForm.price || !itemForm.categoryId) {
             showToast('Please fill in name, price & category', 'error');
@@ -174,6 +182,7 @@ const Products = () => {
         }
     };
 
+    // This screen step handles handle delete product, uses current page data, and updates the UI or backend result.
     const handleDeleteProduct = (product) => {
         setConfirmDialog({
             title: 'Delete Product',
@@ -191,6 +200,7 @@ const Products = () => {
         });
     };
 
+    // This screen step handles handle save category, uses current page data, and updates the UI or backend result.
     const handleSaveCategory = async () => {
         if (!catForm.name.trim()) {
             showToast('Category name is required', 'error');
@@ -211,6 +221,7 @@ const Products = () => {
     };
 
     /* ── Sold Out panel ── */
+    // This screen step handles open sold out, uses current page data, and updates the UI or backend result.
     const openSoldOut = (product) => {
         if (!canSetAvailability) return;
         setSoldOutProduct(product);
@@ -219,6 +230,7 @@ const Products = () => {
         setShowSoldOut(true);
     };
 
+    // This screen step handles handle confirm sold out, uses current page data, and updates the UI or backend result.
     const handleConfirmSoldOut = async () => {
         if (!soldOutProduct) return;
         setActionLoading(true);
@@ -238,6 +250,7 @@ const Products = () => {
         }
     };
 
+    // This screen step handles handle set status, uses current page data, and updates the UI or backend result.
     // eslint-disable-next-line no-unused-vars
     const handleSetStatus = async (status) => {
         if (!soldOutProduct) return;

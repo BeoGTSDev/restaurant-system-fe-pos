@@ -1,3 +1,4 @@
+// Source file: provides useTheme code used by this application.
 import { useContext } from 'react';
 import { ThemeContext } from './theme-context';
 

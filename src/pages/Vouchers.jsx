@@ -1,16 +1,20 @@
+// POS page: shows Vouchers data and sends user actions through API helpers.
 import React, { useEffect, useMemo, useState } from 'react';
 import axiosClient from '../api/axiosClient';
 import RequirePermission from '../components/RequirePermission';
 
 export default function VouchersPage() { return <RequirePermission permission="manage_vouchers"><Vouchers /></RequirePermission>; }
+// This screen step handles vouchers, uses current page data, and updates the UI or backend result.
 const Vouchers = () => {
   const [items, setItems] = useState([]);
   const [filter, setFilter] = useState('all');
   const [selected, setSelected] = useState(null);
   const [message, setMessage] = useState('');
+  // This screen step handles load, uses current page data, and updates the UI or backend result.
   const load = () => axiosClient.get('/vouchers').then(response => setItems(response.data || []));
   useEffect(() => { load(); }, []);
   const visible = useMemo(() => items.filter(item => filter === 'all' || (filter === 'used' ? item.usedCount > 0 : filter === 'available' ? item.isActive && item.usedCount < item.usageLimit : !item.isActive)), [items, filter]);
+  // This screen step handles toggle, uses current page data, and updates the UI or backend result.
   const toggle = async item => {
     try { await axiosClient.patch(`/vouchers/${item.id}`, { isActive: !item.isActive }); await load(); setMessage(`${item.code} ${item.isActive ? 'deactivated' : 'activated'}.`); } catch (error) { setMessage(error.response?.data?.message || 'Could not update voucher.'); }
   };

@@ -1,3 +1,5 @@
+// Source file: provides App code used by this application.
+// Main POS flow: check login -> check business day -> show layout -> show selected page.
 import React, { useEffect, useState } from 'react';
 import { HashRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './pages/Login';
@@ -21,6 +23,7 @@ import systemApi from './api/systemApi';
 import { APP_ICON_URL } from './config/assets.js';
 
 
+// Function: runs the protected route step and returns its result to the caller.
 const ProtectedRoute = ({ children }) => {
     const token = sessionStorage.getItem('token');
     if (!token) {
@@ -40,6 +43,7 @@ const ProtectedRoute = ({ children }) => {
     return children;
 };
 
+// Function: runs the business day gate step and returns its result to the caller.
 const BusinessDayGate = () => {
   const [loadingDay, setLoadingDay] = useState(true);
   const [businessDay, setBusinessDay] = useState(null);
@@ -72,6 +76,7 @@ const BusinessDayGate = () => {
     const previousDate = new Date(`${String(businessDay.businessDate).slice(0, 10)}T00:00:00`).toLocaleDateString('en-GB');
     const today = new Date(`${String(calendarDate).slice(0, 10)}T00:00:00`).toLocaleDateString('en-GB');
 
+    // Function: runs the recover step and returns its result to the caller.
     const recover = async () => {
       const confirmed = window.confirm(
         `Close the unfinished test day ${previousDate}?\n\n`
@@ -125,6 +130,7 @@ const BusinessDayGate = () => {
 };
 
 
+// Function: runs the app step and returns its result to the caller.
 function App() {
   const [showExitConfirm, setShowExitConfirm] = useState(false);
 
@@ -140,11 +146,13 @@ function App() {
     };
   }, []);
 
+  // Function: removes, closes, or resets cancel exit and returns its result to the caller.
   const cancelExit = () => {
     setShowExitConfirm(false);
     window.electronAPI?.cancelExit?.();
   };
 
+  // Function: runs the confirm exit step and returns its result to the caller.
   const confirmExit = () => {
     window.electronAPI?.confirmExit?.();
   };

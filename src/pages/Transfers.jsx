@@ -1,3 +1,4 @@
+// POS page: shows Transfers data and sends user actions through API helpers.
 import React, { useCallback, useEffect, useState } from 'react';
 import axiosClient from '../api/axiosClient';
 import RequirePermission from '../components/RequirePermission';
@@ -7,6 +8,7 @@ const tabs = [
     { key: 'item', label: 'Item Transfers', icon: 'restaurant_menu' },
     { key: 'staff', label: 'Staff Responsibility', icon: 'badge' }
 ];
+// This screen step handles transfers, uses current page data, and updates the UI or backend result.
 const Transfers = () => {
     const [active, setActive] = useState('table');
     const [records, setRecords] = useState([]);

@@ -1,20 +1,25 @@
+// API helper: sends axiosClient requests to the backend and returns data to a page.
+// All POS HTTP calls pass here. Add the token, call the backend, or use safe offline work.
 import axios from 'axios';
 import { replayOfflineQueue } from './offlineSync';
 import { applyOptimisticMutation } from './offlineMutations';
 import { getOfflineMutationDecision } from './offlinePolicy';
 
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api').trim().replace(/\/$/, '');
+// API step: runs the offline step, then returns backend data to the calling page.
 const offline = () => window.electronAPI?.offline;
 const axiosClient = axios.create({
     baseURL: apiBaseUrl,
     headers: { 'Content-Type': 'application/json' },
 });
 
+// API step: turns input values into parse body, then returns backend data to the calling page.
 const parseBody = (value) => {
     if (value == null || typeof value !== 'string') return value;
     try { return JSON.parse(value); } catch { return value; }
 };
 
+// API step: runs the cache key step, then returns backend data to the calling page.
 const cacheKey = (config) => {
     const params = new URLSearchParams();
     Object.entries(config.params || {}).sort(([a], [b]) => a.localeCompare(b)).forEach(([key, value]) => {
@@ -23,11 +28,13 @@ const cacheKey = (config) => {
     return `${String(config.method || 'get').toUpperCase()}:${config.url}${params.size ? `?${params}` : ''}`;
 };
 
+// API step: runs the publish sync state step, then returns backend data to the calling page.
 const publishSyncState = async (online = navigator.onLine) => {
     const queued = await offline()?.listQueue?.() || [];
     window.dispatchEvent(new CustomEvent('pos:sync-status', { detail: { online, queued: queued.length } }));
 };
 
+// API step: runs the flush sync queue step, then returns backend data to the calling page.
 const flushSyncQueue = async () => {
     if (!navigator.onLine || !offline()) return publishSyncState(false);
     const activeToken = sessionStorage.getItem('token');

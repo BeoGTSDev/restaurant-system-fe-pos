@@ -1,11 +1,15 @@
+// POS page: shows Receipts data and sends user actions through API helpers.
 import React, { useState } from 'react';
 import axiosClient from '../api/axiosClient';
 import RequirePermission from '../components/RequirePermission';
 import AppSelect from '../components/AppSelect';
 
+// This screen step handles money, uses current page data, and updates the UI or backend result.
 const money = value => Number(value || 0).toLocaleString('vi-VN');
+// This screen step handles iso date, uses current page data, and updates the UI or backend result.
 const isoDate = date => date.toISOString().slice(0, 10);
 
+// This screen step handles receipts, uses current page data, and updates the UI or backend result.
 const Receipts = () => {
     const today = isoDate(new Date());
     const [filters, setFilters] = useState({ startDate: today, endDate: today, paymentMethod: '', receiptNumber: '' });
@@ -15,6 +19,7 @@ const Receipts = () => {
     const [searched, setSearched] = useState(false);
     const [error, setError] = useState('');
 
+    // This screen step handles search, uses current page data, and updates the UI or backend result.
     const search = async () => {
         setLoading(true);
         setError('');
@@ -27,6 +32,7 @@ const Receipts = () => {
         } finally { setLoading(false); }
     };
 
+    // This screen step handles open receipt, uses current page data, and updates the UI or backend result.
     const openReceipt = async receipt => {
         setError('');
         try {
@@ -71,9 +77,12 @@ const Receipts = () => {
     </div>;
 };
 
+// This screen step handles label, uses current page data, and updates the UI or backend result.
 const Label = ({ text }) => <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-slate-500">{text}</span>;
+// This screen step handles date field, uses current page data, and updates the UI or backend result.
 const DateField = ({ label, value, max, onChange }) => <label><Label text={label} /><input type="date" value={value} max={max} onChange={event => onChange(event.target.value)} className="h-11 w-full rounded-xl border border-white/[.09] bg-white/[.035] px-3 text-sm text-white outline-none [color-scheme:dark] focus:border-primary" /></label>;
 
+// This screen step handles receipt detail, uses current page data, and updates the UI or backend result.
 const ReceiptDetail = ({ receipt, onClose }) => <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4 backdrop-blur-sm" onClick={onClose}><div className="flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-primary/30 bg-slate-panel" onClick={event => event.stopPropagation()}>
     <div className="flex items-center justify-between border-b border-white/[.07] px-5 py-4"><div><p className="text-[10px] font-bold uppercase tracking-wider text-primary">Receipt detail</p><h3 className="mt-1 text-xl font-black text-white">{receipt.receiptNumber}</h3></div><button onClick={onClose} className="material-symbols-outlined grid size-9 place-items-center rounded-xl text-slate-500 hover:bg-white/5">close</button></div>
     <div className="overflow-y-auto p-5">
@@ -83,6 +92,7 @@ const ReceiptDetail = ({ receipt, onClose }) => <div className="fixed inset-0 z-
         <div className="mt-5 space-y-2 text-sm"><TotalRow label="Item total" value={receipt.subtotal} />{receipt.voucherCode && <TotalRow label={`Voucher ${receipt.voucherCode}`} value={-(Number(receipt.discountAmount) - Number(receipt.billDiscountAmount || 0))} accent />}{Number(receipt.billDiscountAmount) > 0 && <TotalRow label={`${receipt.billDiscountReason} · ${receipt.billDiscountPercent}%`} value={-Number(receipt.billDiscountAmount)} accent />}{Number(receipt.foodVatAmount) > 0 && <TotalRow label="Food VAT" value={receipt.foodVatAmount} />}{Number(receipt.alcoholVatAmount) > 0 && <TotalRow label="Alcohol VAT" value={receipt.alcoholVatAmount} />}{Number(receipt.serviceChargeAmount) > 0 && <TotalRow label={receipt.serviceChargeName || 'Service charge'} value={receipt.serviceChargeAmount} />}<div className="flex items-center justify-between border-t border-white/10 pt-3 text-lg font-black text-white"><span>Total paid</span><span>{money(receipt.totalAmount)} ₫</span></div></div>
     </div>
 </div></div>;
+// This screen step handles info, uses current page data, and updates the UI or backend result.
 const Info = ({ label, value }) => <div><p className="text-[9px] font-bold uppercase text-slate-600">{label}</p><p className="mt-1 font-bold text-slate-300">{value}</p></div>;
 const TotalRow = ({ label, value, accent }) => <div className={`flex justify-between ${accent ? 'text-emerald-400' : 'text-slate-400'}`}><span>{label}</span><b>{value < 0 ? '-' : ''}{money(Math.abs(value))} ₫</b></div>;
 

@@ -1,3 +1,4 @@
+// API helper: sends offlinePolicy requests to the backend and returns data to a page.
 const mutationAllowList = [
     /^\/tables\/\d+\/(open|clean|transfer)$/,
     /^\/orders\/create$/,
@@ -30,4 +31,3 @@ export function getOfflineMutationDecision(method, url, data = {}) {
 
     return { allowed: ['POST', 'PUT', 'PATCH', 'DELETE'].includes(normalizedMethod), reason: null };
 }
-

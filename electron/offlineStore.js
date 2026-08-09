@@ -1,3 +1,5 @@
+// Electron code for trusted desktop work outside the browser page.
+// Store cached API data and queued writes in local SQLite while the cloud server is offline.
 const path = require('path');
 const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');

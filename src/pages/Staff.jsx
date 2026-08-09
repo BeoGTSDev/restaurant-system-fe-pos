@@ -1,3 +1,4 @@
+// POS page: shows Staff data and sends user actions through API helpers.
 import React, { useEffect, useMemo, useState } from 'react';
 import staffApi from '../api/staffApi';
 import roleApi from '../api/roleApi';
@@ -7,6 +8,7 @@ import AppSelect from '../components/AppSelect';
 const PAGE_SIZE = 5;
 const emptyForm = { fullName: '', email: '', staffCode: '', pin: '', roleId: '' };
 
+// This screen step handles email from name, uses current page data, and updates the UI or backend result.
 const emailFromName = name => {
     const slug = String(name || '')
         .normalize('NFD')
@@ -17,8 +19,10 @@ const emailFromName = name => {
     return slug ? `${slug}@rms.com` : '';
 };
 
+// This screen step handles role name, uses current page data, and updates the UI or backend result.
 const roleName = user => user.role?.label || user.role?.name || 'Not assigned';
 
+// This screen step handles staff, uses current page data, and updates the UI or backend result.
 const Staff = () => {
     const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
     const isAdmin = String(currentUser.role || '').toLowerCase() === 'admin';
@@ -37,6 +41,7 @@ const Staff = () => {
     const [contextMenu, setContextMenu] = useState(null);
     const [togglingId, setTogglingId] = useState(null);
 
+    // This screen step handles fetch users, uses current page data, and updates the UI or backend result.
     const fetchUsers = async () => {
         setLoading(true);
         try {
@@ -52,6 +57,7 @@ const Staff = () => {
 
     useEffect(() => { fetchUsers(); }, []);
     useEffect(() => {
+        // This screen step handles close menu, uses current page data, and updates the UI or backend result.
         const closeMenu = () => setContextMenu(null);
         window.addEventListener('click', closeMenu);
         window.addEventListener('scroll', closeMenu, true);
@@ -61,6 +67,7 @@ const Staff = () => {
         };
     }, []);
 
+    // This screen step handles login as, uses current page data, and updates the UI or backend result.
     const loginAs = async user => {
         if (!isAdmin || user.role?.name === 'Admin') return;
         try {
@@ -92,6 +99,7 @@ const Staff = () => {
         return groups;
     }, [roles, users]);
 
+    // This screen step handles open create, uses current page data, and updates the UI or backend result.
     const openCreate = async () => {
         setError('');
         setNotice('');
@@ -107,6 +115,7 @@ const Staff = () => {
         }
     };
 
+    // This screen step handles handle change, uses current page data, and updates the UI or backend result.
     const handleChange = event => {
         const { name, value } = event.target;
         if (name === 'fullName') {
@@ -118,6 +127,7 @@ const Staff = () => {
         setForm(current => ({ ...current, [name]: normalized }));
     };
 
+    // This screen step handles handle save, uses current page data, and updates the UI or backend result.
     const handleSave = async event => {
         event.preventDefault();
         setError('');
@@ -153,6 +163,7 @@ const Staff = () => {
         }
     };
 
+    // This screen step handles handle edit, uses current page data, and updates the UI or backend result.
     const handleEdit = user => {
         setContextMenu(null);
         setError('');
@@ -168,6 +179,7 @@ const Staff = () => {
         setShowForm(true);
     };
 
+    // This screen step handles handle toggle active, uses current page data, and updates the UI or backend result.
     const handleToggleActive = async user => {
         if (togglingId) return;
         setTogglingId(user.id);
@@ -187,6 +199,7 @@ const Staff = () => {
         }
     };
 
+    // This screen step handles handle delete, uses current page data, and updates the UI or backend result.
     const handleDelete = async user => {
         setContextMenu(null);
         if (!window.confirm(`Delete ${user.fullName}?\n\nThis action cannot be undone.`)) return;
@@ -200,6 +213,7 @@ const Staff = () => {
         }
     };
 
+    // This screen step handles show context menu, uses current page data, and updates the UI or backend result.
     const showContextMenu = (event, user) => {
         event.preventDefault();
         const width = 180;
@@ -249,6 +263,7 @@ const Staff = () => {
     </div>;
 };
 
+// This screen step handles role group, uses current page data, and updates the UI or backend result.
 const RoleGroup = ({ group, members, page, totalPages, onPage, onViewFull, onToggle, onContextMenu, togglingId }) => <section className="overflow-hidden rounded-2xl border border-primary/20 bg-slate-panel">
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[.07] px-4 py-3">
         <div className="flex items-center gap-3"><span className="material-symbols-outlined grid size-9 place-items-center rounded-xl bg-primary/10 text-xl text-primary">supervisor_account</span><div><h3 className="text-sm font-black text-white">{group.role.label || group.role.name}</h3><p className="text-[10px] text-slate-500">{group.members.length} staff member{group.members.length === 1 ? '' : 's'}</p></div></div>
@@ -260,6 +275,7 @@ const RoleGroup = ({ group, members, page, totalPages, onPage, onViewFull, onTog
     <div className="divide-y divide-white/[.05]">{members.map(user => <StaffRow key={user.id} user={user} onToggle={onToggle} onContextMenu={onContextMenu} toggling={togglingId === user.id} />)}</div>
 </section>;
 
+// This screen step handles staff row, uses current page data, and updates the UI or backend result.
 const StaffRow = ({ user, onToggle, onContextMenu, toggling }) => {
     const shift = user.shifts?.[0];
     const initials = String(user.fullName || '?').split(/\s+/).slice(-2).map(part => part[0]).join('').toUpperCase();
@@ -272,6 +288,7 @@ const StaffRow = ({ user, onToggle, onContextMenu, toggling }) => {
     </div>;
 };
 
+// This screen step handles staff form, uses current page data, and updates the UI or backend result.
 const StaffForm = ({ form, roles, editingId, saving, error, onChange, onSubmit, onClose }) => <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4 backdrop-blur-sm" onClick={onClose}>
     <div className="relative w-full max-w-xl overflow-visible rounded-2xl border border-primary/30 bg-slate-panel shadow-2xl" onClick={event => event.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-white/[.07] px-5 py-4"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-primary">Staff account</p><h3 className="mt-1 text-xl font-black text-white">{editingId ? 'Edit staff' : 'Add new staff'}</h3></div><button onClick={onClose} className="material-symbols-outlined grid size-9 place-items-center rounded-xl text-slate-500 hover:bg-white/5 hover:text-white">close</button></div>
@@ -289,8 +306,10 @@ const StaffForm = ({ form, roles, editingId, saving, error, onChange, onSubmit, 
     </div>
 </div>;
 
+// This screen step handles field, uses current page data, and updates the UI or backend result.
 const Field = ({ label, hint, className = '', children }) => <label className={className}><span className="mb-1.5 flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-slate-500"><span>{label}</span>{hint && <span className="normal-case tracking-normal text-slate-600">{hint}</span>}</span>{children}</label>;
 
+// This screen step handles full role modal, uses current page data, and updates the UI or backend result.
 const FullRoleModal = ({ group, onClose, onToggle, onContextMenu, togglingId }) => <div className="fixed inset-0 z-40 grid place-items-center bg-black/75 p-4 backdrop-blur-sm" onClick={onClose}><div className="flex max-h-[82vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-primary/30 bg-slate-panel" onClick={event => event.stopPropagation()}><div className="flex items-center justify-between border-b border-white/[.07] px-5 py-4"><div><p className="text-[10px] font-bold uppercase tracking-wider text-primary">Full staff list</p><h3 className="mt-1 text-xl font-black text-white">{group.role.label || group.role.name} <span className="text-sm text-slate-400">({group.members.length})</span></h3></div><button onClick={onClose} className="material-symbols-outlined grid size-9 place-items-center rounded-xl text-slate-400 hover:bg-white/5">close</button></div><div className="hidden grid-cols-[minmax(180px,1.1fr)_minmax(190px,1fr)_105px_minmax(145px,.8fr)_70px] gap-4 border-b border-white/[.05] px-4 py-2 text-[9px] font-bold uppercase tracking-wider text-primary md:grid"><span>Name</span><span>Email</span><span>Staff code</span><span>Current shift</span><span className="text-center">Active</span></div><div className="divide-y divide-white/[.05] overflow-y-auto">{group.members.map(user => <StaffRow key={user.id} user={user} onToggle={onToggle} onContextMenu={onContextMenu} toggling={togglingId === user.id} />)}</div></div></div>;
 
 export default function StaffPage() {

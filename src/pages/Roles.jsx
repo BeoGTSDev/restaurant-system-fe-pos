@@ -1,3 +1,4 @@
+// POS page: shows Roles data and sends user actions through API helpers.
 import React, { useEffect, useMemo, useState } from 'react';
 import roleApi from '../api/roleApi';
 import RequirePermission from '../components/RequirePermission';
@@ -15,6 +16,7 @@ const MODULES = [
     ['System Access', ['manage_roles']]
 ];
 
+// This screen step handles roles, uses current page data, and updates the UI or backend result.
 const Roles = () => {
     const [roles, setRoles] = useState([]);
     const [permissions, setPermissions] = useState([]);
@@ -23,6 +25,7 @@ const Roles = () => {
     const [saving, setSaving] = useState(false);
     const [message, setMessage] = useState(null);
 
+    // This screen step handles load, uses current page data, and updates the UI or backend result.
     const load = async () => {
         try {
             const [roleResponse, permissionResponse] = await Promise.all([roleApi.getAll(), roleApi.getPermissions()]);
@@ -41,15 +44,18 @@ const Roles = () => {
     const selectedRole = roles.find(role => role.id === selectedId);
     const permissionMap = useMemo(() => Object.fromEntries(permissions.map(item => [item.name, item])), [permissions]);
 
+    // This screen step handles choose role, uses current page data, and updates the UI or backend result.
     const chooseRole = role => {
         setSelectedId(role.id);
         setSelectedNames((role.Permissions || []).map(item => item.name));
         setMessage(null);
     };
+    // This screen step handles toggle, uses current page data, and updates the UI or backend result.
     const toggle = name => {
         if (selectedRole?.name === 'Admin') return;
         setSelectedNames(current => current.includes(name) ? current.filter(item => item !== name) : [...current, name]);
     };
+    // This screen step handles save, uses current page data, and updates the UI or backend result.
     const save = async () => {
         setSaving(true);
         setMessage(null);

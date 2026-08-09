@@ -1,3 +1,4 @@
+// POS page: shows Profile data and sends user actions through API helpers.
 import React, { useEffect, useState } from 'react';
 import axiosClient from '../api/axiosClient';
 
@@ -7,6 +8,7 @@ export default function Profile() {
   const [message, setMessage] = useState(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => { axiosClient.get('/users/me').then(response => setUser(response.data)); }, []);
+  // This screen step handles change pin, uses current page data, and updates the UI or backend result.
   const changePin = async () => {
     if (!/^\d{4}$/.test(form.currentPin) || !/^\d{4}$/.test(form.newPin) || form.newPin !== form.confirmPin) return setMessage({ error: true, text: 'Enter the current PIN and matching new 4-digit PIN.' });
     setBusy(true);

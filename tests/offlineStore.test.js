@@ -1,3 +1,4 @@
+// Test file: checks offlineStore.test behavior and protects it from later changes.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
