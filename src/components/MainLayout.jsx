@@ -90,8 +90,8 @@ const MainLayout = () => {
     return (
         <div className="h-screen flex overflow-hidden bg-background-light">
             {/* Sidebar */}
-            <aside className="w-64 bg-charcoal border-r border-slate-200 flex flex-col flex-shrink-0 h-screen overflow-y-auto">
-                <div className="p-6 flex items-center gap-3">
+            <aside className="pos-sidebar w-64 bg-charcoal border-r border-slate-200 flex flex-col flex-shrink-0 h-screen overflow-hidden">
+                <div className="pos-sidebar-brand p-6 flex items-center gap-3">
                     <img src={APP_ICON_URL} alt="Maison Lucas POS" className="size-11 rounded-xl object-cover shadow-md ring-1 ring-white/15" />
                     <div>
                         <h1 className="text-white text-lg font-bold leading-none">Maison Lucas</h1>
@@ -99,7 +99,7 @@ const MainLayout = () => {
                     </div>
                 </div>
 
-                <nav className="flex-1 px-4 space-y-2 mt-4">
+                <nav className="pos-sidebar-nav min-h-0 flex-1 px-4 space-y-2 mt-4 overflow-y-auto">
                     {navItems.map((item) => {
                         // If item has perms defined, ensure user has at least one.
                         // If user is admin or permissions are empty but user role is admin, allow showing items.
@@ -112,7 +112,7 @@ const MainLayout = () => {
                             <div
                                 key={item.key}
                                 onClick={() => navigate(item.key)}
-                                className={`relative flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-colors ${
+                                className={`pos-sidebar-link relative flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-colors ${
                                     isActive
                                         ? 'bg-primary/10 text-primary'
                                         : 'text-slate-400 hover:bg-primary/5 hover:text-primary'
@@ -126,7 +126,7 @@ const MainLayout = () => {
                 </nav>
 
                 {/* User Profile */}
-                <div className="p-4 mt-auto">
+                <div className="pos-sidebar-footer p-4 mt-auto flex-shrink-0">
                     <div className="mb-2 flex items-stretch gap-2">
                         <div className={`flex min-w-0 flex-1 items-center justify-between rounded-xl border px-3 py-2 text-[11px] font-bold ${syncStatus.online ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300' : 'border-amber-500/30 bg-amber-500/10 text-amber-300'}`}>
                             <span className="flex min-w-0 items-center gap-2 whitespace-nowrap"><span className="material-symbols-outlined text-base">{syncStatus.online ? 'cloud_done' : 'cloud_off'}</span>{syncStatus.online ? 'Cloud connected' : 'Offline cash mode'}</span>

@@ -754,7 +754,7 @@ const TableView = () => {
                 </div>
 
                 {/* Category Tabs */}
-                <div className="pos-category-strip px-6 py-2.5 flex flex-wrap gap-2 flex-shrink-0 border-b border-primary/5">
+                <div className="pos-category-strip px-6 py-2.5 flex flex-nowrap gap-2 flex-shrink-0 overflow-x-auto hide-scrollbar border-b border-primary/5">
                     <button
                         onClick={() => setActiveCategory('all')}
                         className={`px-4 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${

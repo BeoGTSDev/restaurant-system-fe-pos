@@ -431,26 +431,26 @@ const Products = () => {
                         </section>
                     )}
                 </div>
-                <aside className="min-h-0 overflow-y-auto rounded-2xl border border-primary/15 bg-slate-panel hide-scrollbar">
-                    <div className="border-b border-white/10 px-4 py-3">
+                <aside className="availability-panel min-h-0 overflow-hidden rounded-2xl border border-primary/15 bg-slate-panel">
+                    <div className="availability-panel-header border-b border-white/10 px-4 py-3">
                         <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">Daily availability</p>
                         <h2 className="mt-1 truncate text-base font-bold text-charcoal">{soldOutProduct ? soldOutProduct.name : 'Select a menu item'}</h2>
                     </div>
                     {!canSetAvailability ? (
                         <div className="flex min-h-52 flex-col items-center justify-center px-8 text-center text-slate-500"><span className="material-symbols-outlined text-5xl">visibility</span><p className="mt-3 text-sm font-semibold text-slate-300">Menu is read only</p><p className="mt-1 text-xs">A Leader or a role with Set menu availability can change daily stock.</p></div>
                     ) : showSoldOut && soldOutProduct ? (
-                        <div className="space-y-3 p-4">
-                            <div className="grid grid-cols-1 gap-2">
+                        <div className="availability-controls space-y-3 p-4">
+                            <div className="availability-statuses grid grid-cols-1 gap-2">
                                 <button type="button" onClick={() => setSoldOutStatus('In Stock')} className={`flex h-10 items-center gap-2 rounded-lg border px-3 cursor-pointer ${soldOutStatus === 'In Stock' ? 'border-emerald-500 bg-emerald-500/15 text-emerald-400' : 'border-white/10 text-slate-400'}`}><span className="material-symbols-outlined text-base leading-none">check_circle</span><span className="text-[10px] font-black uppercase">Available</span></button>
                                 <button type="button" onClick={() => { setSoldOutStatus('Out of Stock'); setRemainingQty('0'); }} className={`flex h-10 items-center gap-2 rounded-lg border px-3 cursor-pointer ${soldOutStatus === 'Out of Stock' ? 'border-red-500 bg-red-500/15 text-red-400' : 'border-white/10 text-slate-400'}`}><span className="material-symbols-outlined text-base leading-none">event_busy</span><span className="text-[10px] font-black uppercase">Sold out today</span></button>
                                 <button type="button" onClick={() => { setSoldOutStatus('Disabled'); setRemainingQty(''); }} className={`flex h-10 items-center gap-2 rounded-lg border px-3 cursor-pointer ${soldOutStatus === 'Disabled' ? 'border-slate-400 bg-slate-500/15 text-slate-300' : 'border-white/10 text-slate-400'}`}><span className="material-symbols-outlined text-base leading-none">block</span><span className="text-[10px] font-black uppercase">Sold out everyday</span></button>
                             </div>
-                            <div className="rounded-lg border border-white/10 bg-background-dark/70 p-3 text-center">
+                            <div className="availability-remaining rounded-lg border border-white/10 bg-background-dark/70 p-3 text-center">
                                 <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Remaining today</p>
                                 <p className="mt-1 text-3xl font-black tabular-nums text-white">{remainingQty || '—'}</p>
                                 <p className="text-[10px] text-slate-500">{remainingQty === '' ? 'Unlimited' : 'units'}</p>
                             </div>
-                            <div className="grid grid-cols-3 gap-2">
+                            <div className="availability-keypad grid grid-cols-3 gap-2">
                                 {['1','2','3','4','5','6','7','8','9'].map(key => <button key={key} type="button" onClick={() => { setSoldOutStatus('In Stock'); handleKeypad(key); }} className="h-10 rounded-lg border border-white/10 bg-white/[0.04] text-base font-bold text-white hover:border-primary/50 cursor-pointer">{key}</button>)}
                                 <button type="button" onClick={() => setRemainingQty('')} className="h-10 rounded-lg border border-red-500/20 bg-red-500/10 text-sm font-black text-red-400 cursor-pointer">C</button>
                                 <button type="button" onClick={() => { setSoldOutStatus('In Stock'); handleKeypad('0'); }} className="h-10 rounded-lg border border-white/10 bg-white/[0.04] text-base font-bold text-white cursor-pointer">0</button>

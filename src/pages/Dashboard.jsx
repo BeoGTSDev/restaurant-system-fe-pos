@@ -147,19 +147,25 @@ const Dashboard = () => {
 
     // Screen action: runs the revenue chart data step. It reads page state, may call the backend, and updates the UI state.
     const revenueChartData = (() => {
-        const maxRev = Math.max(...monthlyRevenue.map(m => m.totalRevenue), 1);
-        return monthlyRevenue
+        const normalized = monthlyRevenue.map(m => ({
+            ...m,
+            month: Number(m.month),
+            totalRevenue: Number(m.totalRevenue) || 0,
+        }));
+        const maxRev = Math.max(...normalized.map(m => m.totalRevenue), 1);
+        return normalized
+            .slice()
             .sort((a, b) => a.month - b.month)
             .slice(-7)
             .map(m => ({
                 month: monthNames[m.month - 1],
-                height: `${Math.max((m.totalRevenue / maxRev) * 100, 5)}%`,
+                height: `${Math.max((m.totalRevenue / maxRev) * 100, m.totalRevenue > 0 ? 8 : 0)}%`,
                 active: m.month === currentMonth,
                 revenue: m.totalRevenue,
             }));
     })();
 
-    const totalMonthlyRevenue = monthlyRevenue.reduce((s, m) => s + m.totalRevenue, 0);
+    const totalMonthlyRevenue = monthlyRevenue.reduce((sum, month) => sum + (Number(month.totalRevenue) || 0), 0);
 
     // Best sellers donut data
     const totalSellerQty = bestSellers.reduce((s, b) => s + (b.totalQuantitySold || 0), 0);
@@ -220,17 +226,18 @@ const Dashboard = () => {
                         </div>
                     </div>
                     {revenueChartData.length > 0 ? (
-                        <div className="h-[240px] flex items-end justify-between gap-4 px-2">
+                        <div className="h-[240px] flex items-stretch justify-between gap-4 px-2 pt-7 border-b border-primary/10">
                             {revenueChartData.map((m) => (
-                                <div key={m.month} className="flex-1 flex flex-col items-center gap-2 group relative">
-                                    <div className="absolute -top-8 bg-charcoal border border-primary/20 text-xs font-bold px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                                <div key={m.month} className="h-full min-w-0 flex-1 flex flex-col items-center justify-end gap-2 group relative">
+                                    <div className="absolute top-0 z-10 bg-charcoal border border-primary/20 text-xs font-bold px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
                                         {formatCurrency(m.revenue)} VND
                                     </div>
                                     <div
-                                        className={`w-full rounded-t-lg transition-all ${
+                                        title={`${m.month}: ${formatCurrency(m.revenue)} VND`}
+                                        className={`w-full max-w-24 min-h-0 rounded-t-lg transition-all ${
                                             m.active
                                                 ? 'bg-primary shadow-md'
-                                                : 'bg-primary/20 group-hover:bg-primary/40'
+                                                : 'bg-blue-400/55 group-hover:bg-primary/70'
                                         }`}
                                         style={{ height: m.height }}
                                     />

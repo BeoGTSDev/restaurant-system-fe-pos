@@ -11,6 +11,10 @@ const offline = () => window.electronAPI?.offline;
 const axiosClient = axios.create({
     baseURL: apiBaseUrl,
     headers: { 'Content-Type': 'application/json' },
+    // Do not leave the POS waiting for the operating-system network timeout.
+    // If a network adapter looks connected but Railway is unreachable, fall
+    // back to the local SQLite cache after this short bounded attempt.
+    timeout: 4000,
 });
 
 // API step: turns input values into parse body, then returns backend data to the calling page.
@@ -55,6 +59,16 @@ axiosClient.interceptors.request.use(async (config) => {
     const activeToken = sessionStorage.getItem('token');
     const token = activeToken?.startsWith('offline:') ? sessionStorage.getItem('offline-sync-token') : activeToken;
     if (token) config.headers.Authorization = `Bearer ${token}`;
+
+    // navigator.onLine changes immediately when Wi-Fi/Ethernet is disabled.
+    // Rejecting here deliberately sends the request to the existing offline
+    // response handler, which serves GET cache or queues an allowed mutation.
+    if (!navigator.onLine && offline()) {
+        const error = new Error('POS is offline; using the local data store.');
+        error.code = 'ERR_POS_OFFLINE';
+        error.config = config;
+        return Promise.reject(error);
+    }
     return config;
 });
 

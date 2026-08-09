@@ -303,6 +303,7 @@ main article.bg-slate-panel:focus-visible {
   align-items: stretch;
   gap: 8px;
 }
+.pos-order-detail { container-type: inline-size; container-name: order-detail; }
 .table-info-chip {
   min-width: 0;
   min-height: 40px;
@@ -326,9 +327,94 @@ main article.bg-slate-panel:focus-visible {
 .table-info-chip--guests { min-width: 54px; }
 .table-info-chip--special { min-width: 118px; }
 
+/* The order panel is only 40% of the workspace. Respond to that actual panel
+   width instead of the full monitor width so labels never split by letter. */
+@container order-detail (max-width: 720px) {
+  .table-info-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .table-info-chip,
+  .table-info-chip--table,
+  .table-info-chip--status,
+  .table-info-chip--guests,
+  .table-info-chip--special {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    overflow-wrap: normal;
+    text-overflow: ellipsis;
+  }
+}
+
 @media (max-width: 1360px) {
   .table-info-bar { grid-template-columns: auto 1fr auto auto; }
   .table-info-chip--special { grid-column: span 2; }
+}
+
+/* Compact vertical navigation for laptops and scaled Windows displays. */
+@media (max-height: 900px) {
+  .pos-sidebar-brand { padding: 14px 18px; }
+  .pos-sidebar-brand img { width: 36px; height: 36px; }
+  .pos-sidebar-nav { margin-top: 4px; padding-inline: 12px; }
+  .pos-sidebar-nav > :not([hidden]) ~ :not([hidden]) { margin-top: 3px; }
+  .pos-sidebar-link { min-height: 39px; padding: 7px 12px; }
+  .pos-sidebar-link .material-symbols-outlined { font-size: 20px; }
+  .pos-sidebar-footer { padding: 8px 12px 10px; }
+  .pos-sidebar-footer > div:first-child { margin-bottom: 5px; }
+  .pos-sidebar-footer .theme-switcher__button { width: 38px; height: 38px; }
+}
+
+@media (max-height: 760px) {
+  .pos-sidebar-brand p { display: none; }
+  .pos-sidebar-brand { padding-block: 10px; }
+  .pos-sidebar-link { min-height: 34px; padding-block: 5px; }
+  .pos-sidebar-footer { padding-top: 5px; }
+}
+
+/* Keep menu controls and product cards compact and even on smaller POS screens. */
+.pos-category-strip > button { flex: 0 0 auto; }
+.pos-product-card h4 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+@media (max-width: 1450px) {
+  .pos-sidebar { width: 216px; }
+  .pos-menu-workspace { width: 56%; }
+  .pos-order-detail { width: 44%; }
+}
+
+/* Daily availability remains fully operable without scrolling. */
+.availability-panel{display:flex;flex-direction:column}
+.availability-panel-header{flex:0 0 auto}
+.availability-controls{
+  min-height:0;
+  flex:1 1 auto;
+  display:grid;
+  grid-template-rows:auto minmax(78px,.75fr) minmax(170px,1.35fr) 40px;
+  gap:10px;
+  overflow:hidden;
+}
+.availability-controls.space-y-3 > :not([hidden]) ~ :not([hidden]){margin-top:0}
+.availability-statuses{align-content:start}
+.availability-remaining{display:flex;min-height:0;flex-direction:column;align-items:center;justify-content:center}
+.availability-keypad{min-height:0;grid-template-rows:repeat(4,minmax(30px,1fr))}
+.availability-keypad button{height:100%;min-height:0}
+.availability-controls > button:last-child{align-self:end}
+
+@media (max-height:900px){
+  .availability-panel-header{padding-block:9px}
+  .availability-controls{
+    grid-template-rows:auto minmax(62px,.65fr) minmax(132px,1.2fr) 36px;
+    gap:7px;
+    padding:10px 12px;
+  }
+  .availability-statuses{gap:6px}
+  .availability-statuses button{height:34px}
+  .availability-remaining{padding:7px}
+  .availability-remaining p:nth-child(2){font-size:22px;line-height:1.1}
+  .availability-keypad{gap:6px}
+  .availability-controls > button:last-child{height:36px}
 }
 
 .pos-order-empty {
