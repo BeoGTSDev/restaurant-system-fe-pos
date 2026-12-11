@@ -9,7 +9,8 @@ const orderApi = {
     payBill: (tableId, data) => axiosClient.put(`/orders/table/${tableId}/pay`, data),
     createCounterTransfer: (tableId) => axiosClient.post('/payments/sepay/pos/create', { tableId }),
     getTransferStatus: (reference, token) => axiosClient.get(`/payments/sepay/${reference}/status`, {
-        params: { token },
+        headers: { 'x-payment-token': token },
+        skipOfflineCache: true,
     }),
     updateItemStatus: (itemId, data) => axiosClient.put(`/orders/items/${itemId}/status`, data),
     cancelItem: (itemId, data) => axiosClient.post(`/orders/items/${itemId}/cancel`, data),

@@ -1,7 +1,7 @@
 // Test file: checks offlineSync.test behavior and protects it from later changes.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { replayOfflineQueue } from '../src/api/offlineSync.js';
+import { replayOfflineQueue } from '../src/services/offline/offlineSync.js';
 
 test('reconnect replays an offline order once and the same key cannot duplicate it', async () => {
     const queue = [{ id: 'local-1', method: 'POST', url: '/orders/create', data: { tableId: 3, items: [{ productId: 8, quantity: 1 }] }, idempotencyKey: 'order-key-1' }];

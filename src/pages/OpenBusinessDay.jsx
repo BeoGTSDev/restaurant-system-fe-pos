@@ -46,9 +46,9 @@ const OpenBusinessDay = ({ calendarDate, onOpened }) => {
                     <h2 className="text-5xl font-black mt-3">Start a new business day</h2>
                     <p className="text-slate-400 mt-4">Orders, payments and cash operations remain locked until opening cash is counted.</p>
                     <div className="mt-8 rounded-2xl border border-white/10 bg-slate-panel p-6 grid sm:grid-cols-3 gap-5 text-left">
-                        <div><p className="text-[10px] uppercase tracking-wider text-slate-500">Business date</p><p className="font-bold mt-2">{new Date(`${date}T00:00:00`).toLocaleDateString('en-GB')}</p></div>
-                        <div><p className="text-[10px] uppercase tracking-wider text-slate-500">Operator</p><p className="font-bold mt-2">{user.fullName || user.role || 'Staff'}</p></div>
-                        <div><p className="text-[10px] uppercase tracking-wider text-slate-500">Opening cash</p><p className="font-bold mt-2">Not counted</p></div>
+                        <div><p className="text-xs uppercase tracking-wider text-slate-500">Business date</p><p className="font-bold mt-2">{new Date(`${date}T00:00:00`).toLocaleDateString('en-GB')}</p></div>
+                        <div><p className="text-xs uppercase tracking-wider text-slate-500">Operator</p><p className="font-bold mt-2">{user.fullName || user.role || 'Staff'}</p></div>
+                        <div><p className="text-xs uppercase tracking-wider text-slate-500">Opening cash</p><p className="font-bold mt-2">Not counted</p></div>
                     </div>
                     {error && <p className="mt-5 text-sm text-red-300">{error}</p>}
                     <button disabled={!canOpen} onClick={() => setCounting(true)} className="mt-7 min-w-56 rounded-xl bg-primary px-8 py-4 font-bold hover:bg-primary/90 disabled:opacity-40">

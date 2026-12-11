@@ -1,4 +1,4 @@
-// API helper: sends offlineMutations requests to the backend and returns data to a page.
+// Offline domain logic. Independent of React pages and Axios transport.
 // API step: changes and saves update cached envelope, then returns backend data to the calling page.
 const updateCachedEnvelope = async (store, key, updater) => {
     const cached = await store?.getCache?.(key);

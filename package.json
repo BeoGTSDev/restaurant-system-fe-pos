@@ -11,7 +11,7 @@
     "dev:electron": "wait-on tcp:5173 && cross-env NODE_ENV=development electron .",
     "build": "vite build",
     "lint": "eslint .",
-    "test": "node tests/offlineStore.test.js && node tests/offlineSync.test.mjs && node tests/offlineTenderPolicy.test.mjs",
+    "test": "node tests/offlineStore.test.js && node tests/offlineSync.test.mjs && node tests/offlineTenderPolicy.test.mjs && node tests/paymentPollingCache.test.cjs",
     "preview": "vite preview",
     "dist:win": "npm run build && node scripts/build-windows.js",
     "dist:portable": "npm run build && electron-builder --win portable"
@@ -29,7 +29,9 @@
     ],
     "win": {
       "icon": "build/icon.png",
-      "target": ["nsis"]
+      "target": [
+        "nsis"
+      ]
     },
     "nsis": {
       "oneClick": false,
@@ -40,6 +42,8 @@
     }
   },
   "dependencies": {
+    "@fontsource-variable/material-symbols-outlined": "^5.3.12",
+    "@fontsource-variable/work-sans": "^5.3.1",
     "@tailwindcss/vite": "^4.2.1",
     "axios": "^1.13.4",
     "qrcode": "^1.5.4",

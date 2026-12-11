@@ -1,4 +1,4 @@
-// API helper: sends offlinePolicy requests to the backend and returns data to a page.
+// Offline domain logic. Independent of React pages and Axios transport.
 const mutationAllowList = [
     /^\/tables\/\d+\/(open|clean|transfer)$/,
     /^\/orders\/create$/,

@@ -28,19 +28,19 @@
   --z-toast: 80;
   --z-tooltip: 90;
 
-  --status-pending-fg: #74798a;
+  --status-pending-fg: #5b6173;
   --status-pending-bg: #eff0f4;
   --status-fired-fg: #0d47a1;
   --status-fired-bg: #e3f2fd;
-  --status-cooking-fg: #d48716;
+  --status-cooking-fg: #8a4b00;
   --status-cooking-bg: #fff2d6;
-  --status-pickup-fg: #1565c0;
+  --status-pickup-fg: #0b4f9e;
   --status-pickup-bg: #e3f2fd;
-  --status-served-fg: #319668;
+  --status-served-fg: #0b6b45;
   --status-served-bg: #e2f5ec;
-  --status-cancelled-fg: #d64c4c;
+  --status-cancelled-fg: #b42318;
   --status-cancelled-bg: #fce9e9;
-  --status-remake-fg: #b34c9f;
+  --status-remake-fg: #8f2f7d;
   --status-remake-bg: #f8e7f4;
 
   --payment-pending: #0d47a1;
@@ -54,4 +54,14 @@
   --chart-soft: #90caf9;
   --chart-sky: #64b5f6;
   --chart-lime: #e3f2fd;
+}
+
+[data-theme="dark"] {
+  --status-pending-fg: #b6c2d1;
+  --status-fired-fg: #90caf9;
+  --status-cooking-fg: #f0b44e;
+  --status-pickup-fg: #90caf9;
+  --status-served-fg: #62c995;
+  --status-cancelled-fg: #ff9a9a;
+  --status-remake-fg: #f0a6e0;
 }

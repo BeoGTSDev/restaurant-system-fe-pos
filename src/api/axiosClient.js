@@ -1,9 +1,9 @@
 // API helper: sends axiosClient requests to the backend and returns data to a page.
 // All POS HTTP calls pass here. Add the token, call the backend, or use safe offline work.
 import axios from 'axios';
-import { replayOfflineQueue } from './offlineSync';
-import { applyOptimisticMutation } from './offlineMutations';
-import { getOfflineMutationDecision } from './offlinePolicy';
+import { replayOfflineQueue } from '../services/offline/offlineSync';
+import { applyOptimisticMutation } from '../services/offline/offlineMutations';
+import { getOfflineMutationDecision } from '../services/offline/offlinePolicy';
 
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api').trim().replace(/\/$/, '');
 // API step: runs the offline step, then returns backend data to the calling page.
@@ -75,7 +75,7 @@ axiosClient.interceptors.request.use(async (config) => {
 axiosClient.interceptors.response.use(
     async (response) => {
         const method = String(response.config.method || 'get').toUpperCase();
-        if (method === 'GET' && offline()) await offline().setCache(cacheKey(response.config), response.data);
+        if (method === 'GET' && !response.config.skipOfflineCache && offline()) await offline().setCache(cacheKey(response.config), response.data);
 
         const url = String(response.config.url || '');
         if (/\/auth\/(staff-login|login)$/.test(url) && offline()) {
@@ -95,7 +95,7 @@ axiosClient.interceptors.response.use(
         const networkFailure = !error?.response;
 
         if (networkFailure && offline()) {
-            if (method === 'GET') {
+            if (method === 'GET' && !config.skipOfflineCache) {
                 const cached = await offline().getCache(cacheKey(config));
                 if (cached) {
                     await publishSyncState(false);

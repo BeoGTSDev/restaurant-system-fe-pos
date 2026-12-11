@@ -5,8 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { createRequire } from 'node:module';
-import { applyOptimisticMutation } from '../src/api/offlineMutations.js';
-import { getOfflineMutationDecision } from '../src/api/offlinePolicy.js';
+import { applyOptimisticMutation } from '../src/services/offline/offlineMutations.js';
+import { getOfflineMutationDecision } from '../src/services/offline/offlinePolicy.js';
 
 const require = createRequire(import.meta.url);
 const OfflineStore = require('../electron/offlineStore');

@@ -23,12 +23,12 @@ const CashCounter = ({ title, description, confirmLabel, busy, onCancel, onConfi
         <div className="w-full max-w-5xl rounded-2xl border border-white/10 bg-background-dark shadow-2xl overflow-hidden">
             <div className="px-6 py-5 border-b border-white/10 flex items-center justify-between">
                 <div>
-                    <p className="text-primary text-[10px] font-bold tracking-[0.2em] uppercase">Cash drawer</p>
+                    <p className="text-primary text-xs font-bold tracking-[0.2em] uppercase">Cash drawer</p>
                     <h2 className="text-2xl font-bold text-white mt-1">{title}</h2>
                     <p className="text-xs text-slate-400 mt-1">{description}</p>
                 </div>
                 <div className="text-right">
-                    <p className="text-[10px] uppercase tracking-wider text-slate-500">Total cash</p>
+                    <p className="text-xs uppercase tracking-wider text-slate-500">Total cash</p>
                     <p className="text-3xl font-black text-white">{money(total)} <small className="text-sm text-primary">VND</small></p>
                 </div>
             </div>

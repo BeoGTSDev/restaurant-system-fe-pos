@@ -14,7 +14,7 @@ const colorMap = {
 
 const tableStateStyles = {
     Ready: {
-        bg: 'bg-slate-700/30', border: 'border-slate-600', text: 'text-slate-400',
+        bg: 'bg-slate-500/15', border: 'border-slate-600', text: 'text-slate-400',
         iconColor: 'text-slate-500', icon: 'table_restaurant',
     },
     Escort: {
@@ -288,7 +288,7 @@ const Dashboard = () => {
                                 </svg>
                                 <div className="absolute inset-0 flex flex-col items-center justify-center">
                                     <span className="text-2xl font-black">{formatCurrency(totalSellerQty)}</span>
-                                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+                                    <span className="text-xs text-slate-400 font-bold uppercase tracking-wider">
                                         Total Sold
                                     </span>
                                 </div>
@@ -326,10 +326,10 @@ const Dashboard = () => {
                             <table className="w-full text-left text-sm">
                                 <thead>
                                     <tr className="text-slate-500 bg-charcoal/30">
-                                        <th className="px-6 py-4 font-semibold uppercase tracking-wider text-[10px]">Bill ID</th>
-                                        <th className="px-6 py-4 font-semibold uppercase tracking-wider text-[10px]">Table</th>
-                                        <th className="px-6 py-4 font-semibold uppercase tracking-wider text-[10px]">Status</th>
-                                        <th className="px-6 py-4 font-semibold uppercase tracking-wider text-[10px]">Total</th>
+                                        <th className="px-6 py-4 font-semibold uppercase tracking-wider text-xs">Bill ID</th>
+                                        <th className="px-6 py-4 font-semibold uppercase tracking-wider text-xs">Table</th>
+                                        <th className="px-6 py-4 font-semibold uppercase tracking-wider text-xs">Status</th>
+                                        <th className="px-6 py-4 font-semibold uppercase tracking-wider text-xs">Total</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-primary/5">
@@ -338,7 +338,7 @@ const Dashboard = () => {
                                             <td className="px-6 py-4 font-medium">#{bill.id}</td>
                                             <td className="px-6 py-4 text-slate-400">{bill.table?.name || `T-${bill.tableId}`}</td>
                                             <td className="px-6 py-4">
-                                                <span className={`px-2 py-1 rounded-full text-[10px] font-bold ${colorMap[statusColorMap[bill.status] || 'slate'].badge}`}>
+                                                <span className={`px-2 py-1 rounded-full text-xs font-bold ${colorMap[statusColorMap[bill.status] || 'slate'].badge}`}>
                                                     {bill.status}
                                                 </span>
                                             </td>
@@ -370,7 +370,7 @@ const Dashboard = () => {
                                         key={t.id}
                                         className={`rounded-lg ${s.bg} border ${s.border} flex items-center justify-center flex-col gap-1 cursor-pointer hover:scale-105 transition-transform`}
                                     >
-                                        <span className={`text-[10px] font-bold leading-none ${s.text}`}>
+                                        <span className={`text-xs font-bold leading-none ${s.text}`}>
                                             {t.name}
                                         </span>
                                         <span className={`material-symbols-outlined text-xs ${s.iconColor}`}>
@@ -395,7 +395,7 @@ const Dashboard = () => {
                         ].map((legend) => (
                             <div key={legend.label} className="flex items-center gap-1.5">
                                 <span className={`size-2.5 rounded ${legend.color}`} />
-                                <span className="text-[10px] text-slate-400 font-bold uppercase">
+                                <span className="text-xs text-slate-400 font-bold uppercase">
                                     {legend.label}
                                 </span>
                             </div>
