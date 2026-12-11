@@ -4,6 +4,9 @@ import RequirePermission from '../components/RequirePermission';
 import CashCounter from '../components/CashCounter';
 import systemApi from '../api/systemApi';
 
+// Maintenance tools are shown only in development builds (the backend also gates the endpoint).
+const SHOW_DEV_TOOLS = import.meta.env.DEV || import.meta.env.VITE_ENABLE_TEST_RESET === 'true';
+
 // This screen step handles money, uses current page data, and updates the UI or backend result.
 const money = value => Number(value || 0).toLocaleString('vi-VN');
 
@@ -71,8 +74,9 @@ const Settings = () => {
         try {
             const response = await systemApi.closeBusinessDay({ closingCash: total, denominations });
             const difference = Number(response.summary?.difference || 0);
-            window.alert(`Business day closed.\nCash difference: ${money(difference)} VND`);
-            window.location.reload();
+            setClosing(false);
+            setMessage({ text: `Business day closed. Cash difference: ${money(difference)} VND. Returning to the Start screen...` });
+            setTimeout(() => window.location.reload(), 3500);
         } catch (error) {
             setClosing(false);
             setMessage({ error: true, text: error.response?.data?.message || 'Could not close the business day.' });
@@ -95,8 +99,8 @@ const Settings = () => {
         setMessage(null);
         try {
             await systemApi.resetTestEnvironment();
-            window.alert('Test environment reset. The POS will return to the Start screen.');
-            window.location.reload();
+            setMessage({ text: 'Test environment reset. Returning to the Start screen...' });
+            setTimeout(() => window.location.reload(), 2500);
         } catch (error) {
             setMessage({
                 error: true,
@@ -166,7 +170,7 @@ const Settings = () => {
                     <p className="text-xs leading-relaxed text-slate-400 mt-2">Close all orders and staff shifts, then count actual drawer cash. The system records any shortage or surplus.</p>
                     <p className="text-xs text-slate-500 mt-4">Opened: {day?.startedAt ? new Date(day.startedAt).toLocaleString() : '—'}</p>
                     <button onClick={() => setClosing(true)} className="mt-5 w-full rounded-xl bg-red-600 py-3 text-sm font-bold text-white hover:bg-red-700">Count & Close Day</button>
-                    <div className="border-t border-red-500/20 mt-6 pt-5">
+                    {SHOW_DEV_TOOLS && <div className="border-t border-red-500/20 mt-6 pt-5">
                         <p className="text-xs font-bold uppercase tracking-widest text-amber-400">Development tools</p>
                         <p className="text-xs leading-relaxed text-slate-500 mt-2">
                             Return the POS to its initial Start state for step-by-step testing. Menu and table master data are preserved.
@@ -179,7 +183,7 @@ const Settings = () => {
                         >
                             {resetting ? 'Resetting...' : 'Reset Test Environment'}
                         </button>
-                    </div>
+                    </div>}
                 </aside>
             </div>
         </div>

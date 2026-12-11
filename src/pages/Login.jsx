@@ -202,6 +202,18 @@ const Login = () => {
                         {loading && <span className="size-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />}
                         {loading ? 'Signing In' : 'Sign In'}
                     </button>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setSelectedRole((role) => (role === 'admin' ? 'staff' : 'admin'));
+                            setErrors({});
+                            setNotice(null);
+                            setShowSecret(false);
+                        }}
+                        className="mx-auto block min-h-11 cursor-pointer rounded-lg px-4 text-sm font-bold text-primary underline-offset-4 hover:underline"
+                    >
+                        {selectedRole === 'staff' ? 'Sign in as administrator instead' : 'Sign in with staff code instead'}
+                    </button>
                 </form>
             </div>
         </div>
