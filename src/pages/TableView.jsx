@@ -13,6 +13,7 @@ import usePermissions from '../hooks/usePermissions';
 import { sortMenuByAvailability } from '../utils/menuAvailability';
 import AppSelect from '../components/AppSelect';
 import StatusBadge from '../components/StatusBadge';
+import TransferTableDialog from '../components/TransferTableDialog';
 import useSyncStatus from '../hooks/useSyncStatus';
 
 /* ── Helpers ── */
@@ -1370,45 +1371,25 @@ const TableView = () => {
 
             {/* Transfer Table Popup */}
             {showTableSwitcher && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setShowTableSwitcher(false)}>
-                    <div className="bg-background-dark border border-primary/20 rounded-xl p-6 w-[520px] max-w-[90vw] max-h-[80vh] flex flex-col" onClick={e => e.stopPropagation()}>
-                        <div className="flex items-center justify-between mb-5">
-                            <div className="flex items-center gap-3">
-                                <div>
-                                    <h3 className="text-lg font-bold">Transfer Table</h3>
-                                    <p className="text-xs text-slate-500">Select an empty table to transfer to</p>
-                                </div>
-                            </div>
-                            <button aria-label="Close" onClick={() => setShowTableSwitcher(false)} className="size-8 rounded-lg bg-primary/5 flex items-center justify-center hover:bg-primary/10 cursor-pointer transition-colors">
-                                <span className="material-symbols-outlined text-sm text-slate-400">close</span>
-                            </button>
-                        </div>
-                        <div className="overflow-y-auto hide-scrollbar flex-1">
-                            <div className="space-y-5">
-                                {Object.entries(allTables.filter(t => t.id !== Number(id)).reduce((groups, t) => {
-                                    const zoneName = t.zone?.name || 'No Zone';
-                                    (groups[zoneName] ||= []).push(t);
-                                    return groups;
-                                }, {})).map(([zoneName, zoneTables]) => <section key={zoneName}>
-                                    <div className="mb-2 flex items-center gap-2"><h4 className="text-sm font-black text-white">{zoneName}</h4><span className="text-xs text-slate-500">{zoneTables.filter(t => t.status === 'Ready').length} available</span></div>
-                                    <div className="grid grid-cols-4 gap-2">{zoneTables.map(t => {
-                                        const isReady = t.status === 'Ready';
-                                        return <button key={t.id} disabled={!isReady} onClick={async () => {
-                                            try {
-                                                await tableApi.transferTable(Number(id), t.id);
-                                                setShowTableSwitcher(false);
-                                                showToast(`Transferred to ${t.name}`, 'success');
-                                                navigate(`/tables/${t.id}`);
-                                            } catch (err) { showToast(err?.response?.data?.message || 'Transfer failed', 'error'); }
-                                        }} className={`flex flex-col items-center gap-1.5 rounded-xl border p-3 transition-all ${isReady ? 'cursor-pointer border-emerald-500/35 bg-emerald-500/10 text-emerald-300 shadow-lg shadow-emerald-500/5 hover:bg-emerald-500/20' : 'cursor-not-allowed border-white/5 bg-white/[.02] text-slate-600 opacity-35'}`}>
-                                            <span className={`size-3 rounded-full ${statusDot[t.status] || 'bg-slate-500'}`} /><span className="text-sm font-black">{t.name}</span><span className="text-xs uppercase">{statusLabel[t.status] || t.status}</span>
-                                        </button>;
-                                    })}</div>
-                                </section>)}
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <TransferTableDialog
+                    source={table}
+                    itemCount={allOrderItems.length}
+                    total={totalBill}
+                    tables={allTables}
+                    onClose={() => setShowTableSwitcher(false)}
+                    onConfirm={async target => {
+                        try {
+                            await tableApi.transferTable(Number(id), target.id);
+                            setShowTableSwitcher(false);
+                            showToast(`Transferred to ${target.name}`, 'success');
+                            navigate(`/tables/${target.id}`);
+                            return true;
+                        } catch (err) {
+                            showToast(err?.response?.data?.message || 'Transfer failed', 'error');
+                            return false;
+                        }
+                    }}
+                />
             )}
 
             {/* Transfer selected order items */}
