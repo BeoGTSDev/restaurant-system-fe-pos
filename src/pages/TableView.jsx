@@ -1749,8 +1749,8 @@ const TableView = () => {
 
             {/* Toast Notification */}
             {toast && (
-                <div className="fixed left-1/2 top-5 z-[100] -translate-x-1/2 animate-slide-in">
-                    <div className={`flex items-center gap-2 px-3 py-2 rounded-lg shadow-lg border backdrop-blur-md ${
+                <div role="status" aria-live="polite" className="pointer-events-none fixed bottom-6 left-1/2 z-[100] -translate-x-1/2 animate-slide-in">
+                    <div className={`pointer-events-auto flex items-center gap-2 px-4 py-3 rounded-lg shadow-lg border backdrop-blur-md ${
                         toast.type === 'success'
                             ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
                             : 'bg-red-500/15 border-red-500/30 text-red-400'
@@ -1758,8 +1758,8 @@ const TableView = () => {
                         <span className="material-symbols-outlined text-base">
                             {toast.type === 'success' ? 'check_circle' : 'error'}
                         </span>
-                        <span className="text-xs font-medium">{toast.message}</span>
-                        <button onClick={() => setToast(null)} className="ml-1 opacity-60 hover:opacity-100 cursor-pointer">
+                        <span className="text-sm font-medium">{toast.message}</span>
+                        <button onClick={() => setToast(null)} aria-label="Dismiss notification" className="ml-1 grid size-8 place-items-center opacity-70 hover:opacity-100 cursor-pointer">
                             <span className="material-symbols-outlined text-xs">close</span>
                         </button>
                     </div>

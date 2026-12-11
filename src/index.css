@@ -875,3 +875,10 @@ main .text-white\/60, main .text-white\/50 { color: rgb(255 255 255 / 0.85) !imp
 /* Dark theme: saturated 500-level accents are too dim on navy surfaces; use the 300 shade. */
 [data-theme="dark"] main :is(.text-blue-500) { color: #7fb2ff !important; }
 [data-theme="dark"] main :is(.text-purple-500, .text-violet-500) { color: #c4a5ff !important; }
+
+/* Touch targets: icon-only buttons are at least 40x40px. */
+#root button:has(> .material-symbols-outlined:only-child),
+#root button.material-symbols-outlined { min-width: 40px; min-height: 40px; }
+
+/* Outlined controls need a 3:1 boundary like form fields (decorative card borders are exempt). */
+[data-theme="light"] #root button[class*="border-white/["][class*="rounded"] { border-color: var(--border-control) !important; }
