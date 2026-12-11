@@ -1,6 +1,6 @@
+import transferApi from '../api/transferApi';
 // POS page: shows Transfers data and sends user actions through API helpers.
 import React, { useCallback, useEffect, useState } from 'react';
-import axiosClient from '../api/axiosClient';
 import RequirePermission from '../components/RequirePermission';
 
 const tabs = [
@@ -17,10 +17,10 @@ const Transfers = () => {
         setError('');
         try {
             if (active === 'item') {
-                const response = await axiosClient.get('/order-transfers/all');
+                const response = await transferApi.items();
                 setRecords(response.data || []);
             } else {
-                const response = await axiosClient.get(`/operational-transfers?type=${active}`);
+                const response = await transferApi.operational(active);
                 setRecords(response.data || []);
             }
         } catch (e) { setError(e.response?.data?.message || 'Unable to load transfers.'); }
@@ -46,7 +46,7 @@ const Transfers = () => {
                 <td className="font-semibold text-white">{active === 'item' ? `Table ${r.originalOrder?.tableId} → Table ${r.newOrder?.tableId} · ${r.transferredItemCount} item(s)` : active === 'table' ? `Table ${r.sourceTableId} → Table ${r.targetTableId}` : `${r.fromStaff?.fullName || 'Unassigned'} → ${r.toStaff?.fullName || 'Unassigned'} · Table ${r.sourceTableId}`}</td>
                 <td>{r.staff?.fullName || r.performer?.fullName || 'System'}</td>
                 <td className="text-xs text-slate-500">{r.shift?.shiftName || 'No shift'} · {r.businessDay?.businessDate || 'Current day'}</td>
-                <td>{r.reason || '—'}</td><td><span className="rounded-full bg-emerald-500/15 px-2 py-1 text-[10px] uppercase text-emerald-400">{r.status}</span></td>
+                <td>{r.reason || '—'}</td><td><span className="rounded-full bg-emerald-500/15 px-2 py-1 text-xs uppercase text-emerald-400">{r.status}</span></td>
             </tr>) : <tr><td colSpan="6" className="p-10 text-center text-slate-500">No records in this section.</td></tr>}</tbody></table>
         </div>
     </div></RequirePermission>;

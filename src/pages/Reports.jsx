@@ -60,13 +60,13 @@ const Reports = () => {
 
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {primaryMetrics.map(([label, value, unit]) => <div key={label} className="rounded-xl border border-white/10 bg-slate-panel p-4">
-                <p className="text-[10px] uppercase tracking-wider text-slate-500">{label}</p>
-                <p className="mt-2 text-xl font-bold text-white">{value} <small className="text-[10px] text-primary">{unit}</small></p>
+                <p className="text-xs uppercase tracking-wider text-slate-500">{label}</p>
+                <p className="mt-2 text-xl font-bold text-white">{value} <small className="text-xs text-primary">{unit}</small></p>
             </div>)}
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {adjustmentMetrics.map(([label, value]) => <div key={label} className="rounded-xl border border-white/[.07] bg-black/10 px-4 py-3">
-                <p className="text-[9px] font-bold uppercase tracking-wider text-slate-600">{label}</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-600">{label}</p>
                 <p className={`mt-1 text-sm font-black ${Number(value) < 0 ? 'text-emerald-400' : 'text-slate-300'}`}>
                     {Number(value) < 0 ? '-' : ''}{money(Math.abs(Number(value || 0)))} VND
                 </p>

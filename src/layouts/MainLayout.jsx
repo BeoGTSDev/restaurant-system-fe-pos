@@ -99,7 +99,7 @@ const MainLayout = () => {
                     </div>
                 </div>
 
-                <nav className="pos-sidebar-nav min-h-0 flex-1 px-4 space-y-2 mt-4 overflow-y-auto">
+                <nav aria-label="Main navigation" className="pos-sidebar-nav min-h-0 flex-1 px-4 space-y-2 mt-4 overflow-y-auto">
                     {navItems.map((item) => {
                         // If item has perms defined, ensure user has at least one.
                         // If user is admin or permissions are empty but user role is admin, allow showing items.
@@ -109,18 +109,20 @@ const MainLayout = () => {
                         }
                         const isActive = location.pathname === item.key;
                         return (
-                            <div
+                            <button
                                 key={item.key}
+                                type="button"
                                 onClick={() => navigate(item.key)}
-                                className={`pos-sidebar-link relative flex items-center gap-3 px-4 py-3 rounded-xl cursor-pointer transition-colors ${
+                                aria-current={isActive ? 'page' : undefined}
+                                className={`pos-sidebar-link relative flex w-full items-center gap-3 px-4 py-3 rounded-xl text-left cursor-pointer transition-colors ${
                                     isActive
                                         ? 'bg-primary/10 text-primary'
                                         : 'text-slate-400 hover:bg-primary/5 hover:text-primary'
                                 }`}
                             >
-                                <span className="material-symbols-outlined">{item.icon}</span>
+                                <span className="material-symbols-outlined" aria-hidden="true">{item.icon}</span>
                                 <span className="text-sm font-medium">{item.label}</span>
-                            </div>
+                            </button>
                         );
                     })}
                 </nav>
@@ -128,7 +130,7 @@ const MainLayout = () => {
                 {/* User Profile */}
                 <div className="pos-sidebar-footer p-4 mt-auto flex-shrink-0">
                     <div className="mb-2 flex items-stretch gap-2">
-                        <div className={`flex min-w-0 flex-1 items-center justify-between rounded-xl border px-3 py-2 text-[11px] font-bold ${syncStatus.online ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300' : 'border-amber-500/30 bg-amber-500/10 text-amber-300'}`}>
+                        <div className={`flex min-w-0 flex-1 items-center justify-between rounded-xl border px-3 py-2 text-xs font-bold ${syncStatus.online ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300' : 'border-amber-500/30 bg-amber-500/10 text-amber-300'}`}>
                             <span className="flex min-w-0 items-center gap-2 whitespace-nowrap"><span className="material-symbols-outlined text-base">{syncStatus.online ? 'cloud_done' : 'cloud_off'}</span>{syncStatus.online ? 'Cloud connected' : 'Offline cash mode'}</span>
                             {syncStatus.queued > 0 && <span className="ml-2 whitespace-nowrap">{syncStatus.queued} queued</span>}
                         </div>
@@ -147,7 +149,7 @@ const MainLayout = () => {
                                 <p className="text-sm font-bold text-slate-200 leading-none truncate">
                                     {user.fullName || 'User'}
                                 </p>
-                                <p className="text-[10px] text-slate-400 mt-0.5 capitalize">
+                                <p className="text-xs text-slate-400 mt-0.5 capitalize">
                                     {user.role || 'Staff'}
                                 </p>
                             </div>

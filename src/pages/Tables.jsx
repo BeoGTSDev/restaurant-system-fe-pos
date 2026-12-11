@@ -365,9 +365,9 @@ const Tables = () => {
                                     {/* Top status bar with label */}
                                     <div className={`${cfg.badgeBg} relative flex-shrink-0 h-7 px-2.5 flex items-center justify-center`}>
                                         {table.qrCode && <button onClick={event => showTableQr(event, table)} title={`Show QR for ${table.name}`} className="absolute left-1.5 z-10 grid size-6 place-items-center rounded-md bg-black/20 text-white/75 hover:bg-black/35 hover:text-white"><span className="material-symbols-outlined text-sm">qr_code_2</span></button>}
-                                        <span className="text-[10px] font-bold uppercase tracking-wide text-white truncate">{cfg.label}</span>
+                                        <span className="text-xs font-bold uppercase tracking-wide text-white truncate">{cfg.label}</span>
                                             {isOccupied && (
-                                            <span className="absolute right-2.5 text-[11px] font-bold tabular-nums text-white/90">
+                                            <span className="absolute right-2.5 text-xs font-bold tabular-nums text-white/90">
                                                 {elapsed(table.updatedAt)}
                                             </span>
                                         )}
@@ -380,7 +380,7 @@ const Tables = () => {
                                                 {table.name}
                                             </div>
                                             {isOccupied && (
-                                                <span className="text-[11px] font-bold leading-none">
+                                                <span className="text-xs font-bold leading-none">
                                                     {totalBill > 0 ? `${Number(totalBill).toLocaleString('vi-VN')}đ` : '—'}
                                                 </span>
                                             )}
@@ -388,7 +388,7 @@ const Tables = () => {
 
                                         {/* Row 2: Info strip (occupied only) */}
                                         {isOccupied && (
-                                            <div className="grid min-h-9 grid-cols-3 items-center gap-1 rounded-lg bg-white/[0.03] px-2 py-1.5 mb-2 text-[9px] leading-tight">
+                                            <div className="grid min-h-9 grid-cols-3 items-center gap-1 rounded-lg bg-white/[0.03] px-2 py-1.5 mb-2 text-xs leading-tight">
                                                 <span className="inline-flex min-w-0 items-center gap-1 overflow-hidden text-slate-300">
                                                     <span className="material-symbols-outlined text-xs text-slate-500">groups</span>
                                                     {table.guestCount || '—'}
@@ -432,19 +432,19 @@ const Tables = () => {
             <footer className="h-16 border-t border-primary/20 px-8 flex items-center justify-between flex-shrink-0">
                 <div className="flex gap-8">
                     <div className="flex flex-col">
-                        <span className="text-[10px] text-slate-500 uppercase font-bold tracking-tight">Total Tables</span>
+                        <span className="text-xs text-slate-500 uppercase font-bold tracking-tight">Total Tables</span>
                         <span className="text-lg font-bold">{totalTables}</span>
                     </div>
                     <div className="flex flex-col border-l border-primary/10 pl-8">
-                        <span className="text-[10px] text-slate-500 uppercase font-bold tracking-tight">Available</span>
+                        <span className="text-xs text-slate-500 uppercase font-bold tracking-tight">Available</span>
                         <span className="text-lg font-bold text-emerald-500">{availableCount}</span>
                     </div>
                     <div className="flex flex-col border-l border-primary/10 pl-8">
-                        <span className="text-[10px] text-slate-500 uppercase font-bold tracking-tight">Occupied</span>
+                        <span className="text-xs text-slate-500 uppercase font-bold tracking-tight">Occupied</span>
                         <span className="text-lg font-bold text-primary">{occupiedCount}</span>
                     </div>
                     <div className="flex flex-col border-l border-primary/10 pl-8">
-                        <span className="text-[10px] text-slate-500 uppercase font-bold tracking-tight">Billing</span>
+                        <span className="text-xs text-slate-500 uppercase font-bold tracking-tight">Billing</span>
                         <span className="text-lg font-bold text-purple-500">{billCount}</span>
                     </div>
                 </div>
@@ -521,8 +521,8 @@ const Tables = () => {
                                 </button>
                             </div>
                             {guestCount === 'Party' && (
-                                <p className="text-[10px] text-amber-400 mt-1.5 flex items-center gap-1">
-                                    <span className="material-symbols-outlined text-[10px]">info</span>
+                                <p className="text-xs text-amber-400 mt-1.5 flex items-center gap-1">
+                                    <span className="material-symbols-outlined text-xs">info</span>
                                     Party mode: 10+ guests — banquet service
                                 </p>
                             )}
@@ -565,7 +565,7 @@ const Tables = () => {
                                         key={s.value}
                                         type="button"
                                         onClick={() => setSpecialNote(specialNote === s.value ? '' : s.value)}
-                                        className={`py-2 rounded-lg text-[11px] font-bold transition-all cursor-pointer border flex flex-col items-center gap-1 ${
+                                        className={`py-2 rounded-lg text-xs font-bold transition-all cursor-pointer border flex flex-col items-center gap-1 ${
                                             specialNote === s.value
                                                 ? noteColorMap[s.color].active
                                                 : 'bg-primary/5 border-primary/15 text-slate-400 hover:border-primary/40 hover:bg-primary/10'
@@ -574,7 +574,7 @@ const Tables = () => {
                                         <span className={`material-symbols-outlined text-base ${
                                             specialNote === s.value ? noteColorMap[s.color].icon : ''
                                         }`}>{s.icon}</span>
-                                        <span className="w-full min-w-0 whitespace-normal text-center text-[10px] leading-tight">{s.label}</span>
+                                        <span className="w-full min-w-0 whitespace-normal text-center text-xs leading-tight">{s.label}</span>
                                     </button>
                                 ))}
                             </div>
@@ -717,7 +717,7 @@ const Tables = () => {
             )}
 
             {/* Toast Notification */}
-            {qrPreview && <div className="fixed inset-0 z-[70] grid place-items-center bg-black/70 p-4 backdrop-blur-sm" onClick={() => setQrPreview(null)}><div className="w-full max-w-md rounded-2xl border border-white/10 bg-background-dark p-6 text-center shadow-2xl" onClick={event => event.stopPropagation()}><div className="flex items-start justify-between text-left"><div><p className="text-[10px] font-bold uppercase tracking-wider text-primary">Customer ordering QR</p><h3 className="mt-1 text-2xl font-black text-white">{qrPreview.table.name}</h3></div><button onClick={() => setQrPreview(null)} className="material-symbols-outlined grid size-9 place-items-center rounded-xl text-slate-500 hover:bg-white/5">close</button></div><div className="mx-auto mt-5 w-fit rounded-2xl bg-white p-3"><img src={qrPreview.image} alt={`QR code for ${qrPreview.table.name}`} className="size-64" /></div><div className={`mx-auto mt-4 w-fit rounded-full px-3 py-1 text-[10px] font-black uppercase ${qrPreview.table.qrSessionActive ? 'bg-emerald-500/10 text-emerald-400' : 'bg-slate-500/10 text-slate-500'}`}>{qrPreview.table.qrSessionActive ? 'Session active · guests can join' : 'Session closed · open table to enable'}</div><p className="mt-3 break-all text-[10px] text-slate-600">{qrPreview.url}</p><button onClick={() => navigator.clipboard?.writeText(qrPreview.url).then(() => showToast('QR link copied', 'success'))} className="mt-4 h-11 w-full rounded-xl bg-primary text-sm font-bold text-white">Copy customer link</button></div></div>}
+            {qrPreview && <div className="fixed inset-0 z-[70] grid place-items-center bg-black/70 p-4 backdrop-blur-sm" onClick={() => setQrPreview(null)}><div className="w-full max-w-md rounded-2xl border border-white/10 bg-background-dark p-6 text-center shadow-2xl" onClick={event => event.stopPropagation()}><div className="flex items-start justify-between text-left"><div><p className="text-xs font-bold uppercase tracking-wider text-primary">Customer ordering QR</p><h3 className="mt-1 text-2xl font-black text-white">{qrPreview.table.name}</h3></div><button onClick={() => setQrPreview(null)} className="material-symbols-outlined grid size-9 place-items-center rounded-xl text-slate-500 hover:bg-white/5">close</button></div><div className="mx-auto mt-5 w-fit rounded-2xl bg-white p-3"><img src={qrPreview.image} alt={`QR code for ${qrPreview.table.name}`} className="size-64" /></div><div className={`mx-auto mt-4 w-fit rounded-full px-3 py-1 text-xs font-black uppercase ${qrPreview.table.qrSessionActive ? 'bg-emerald-500/10 text-emerald-400' : 'bg-slate-500/10 text-slate-500'}`}>{qrPreview.table.qrSessionActive ? 'Session active · guests can join' : 'Session closed · open table to enable'}</div><p className="mt-3 break-all text-xs text-slate-600">{qrPreview.url}</p><button onClick={() => navigator.clipboard?.writeText(qrPreview.url).then(() => showToast('QR link copied', 'success'))} className="mt-4 h-11 w-full rounded-xl bg-primary text-sm font-bold text-white">Copy customer link</button></div></div>}
 
             {toast && (
                 <div className="fixed left-1/2 top-5 z-[100] -translate-x-1/2 animate-slide-in">

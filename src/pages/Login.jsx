@@ -1,8 +1,8 @@
+import authApi from '../api/authApi';
 // POS page: shows Login data and sends user actions through API helpers.
 // Send login data to the backend; save returned token, user, and permissions for later pages.
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import axiosClient from '../api/axiosClient';
 import { APP_ICON_URL } from '../config/assets.js';
 
 const initialValues = {
@@ -101,7 +101,7 @@ const Login = () => {
             const payload = isStaff
                 ? { staffCode: values.staffCode.trim(), pin: values.pin }
                 : { email: values.email.trim().toLowerCase(), password: values.password };
-            const res = await axiosClient.post(isStaff ? '/auth/staff-login' : '/auth/login', payload);
+            const res = await authApi.login(isStaff, payload);
 
             sessionStorage.setItem('token', res.token);
             if (res.cloudSyncToken) sessionStorage.setItem('offline-sync-token', res.cloudSyncToken);

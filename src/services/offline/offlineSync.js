@@ -1,4 +1,4 @@
-// API helper: sends offlineSync requests to the backend and returns data to a page.
+// Offline domain logic. Independent of React pages and Axios transport.
 export async function replayOfflineQueue({ store, token, apiBaseUrl, fetchImpl = fetch }) {
     if (!store || !token) return { completed: 0, failed: 0, remaining: 0 };
     const queue = await store.listQueue();

@@ -9,7 +9,7 @@
   --color-palette-lime: var(--accent-lime);
   --color-palette-green: var(--primary-soft);
   --color-palette-forest: var(--primary);
-  --font-family-display: "Work Sans", sans-serif;
+  --font-family-display: "Work Sans Variable", "Work Sans", sans-serif;
   --radius: 0.5rem;
   --radius-lg: 0.875rem;
   --radius-xl: 1.25rem;
@@ -31,7 +31,7 @@ body {
 
 body {
   min-width: 1024px;
-  font-family: "Work Sans", sans-serif;
+  font-family: "Work Sans Variable", "Work Sans", sans-serif;
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -55,10 +55,10 @@ textarea { font: inherit; }
 
 /* Shared visual system for the POS experience. Material Symbols remains the only icon font. */
 body, button, input, select, textarea, h1, h2, h3, h4, h5, h6, p, span, label, table {
-  font-family: "Work Sans", Arial, sans-serif;
+  font-family: "Work Sans Variable", "Work Sans", Arial, sans-serif;
 }
 .font-black { font-weight: 700 !important; }
-.material-symbols-outlined { font-family: "Material Symbols Outlined" !important; font-weight: normal !important; }
+.material-symbols-outlined { font-family: "Material Symbols Outlined Variable", "Material Symbols Outlined" !important; font-weight: normal !important; }
 
 .material-symbols-outlined {
   display: inline-flex !important;
@@ -313,7 +313,7 @@ main article.bg-slate-panel:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   line-height: 1.15;
   letter-spacing: 0;
@@ -323,7 +323,7 @@ main article.bg-slate-panel:focus-visible {
 }
 .table-info-chip .material-symbols-outlined { flex: 0 0 auto; font-size: 16px !important; }
 .table-info-chip--table { min-width: 58px; padding-inline: 14px; font-size: 14px; font-weight: 700; }
-.table-info-chip--status { font-size: 10px; letter-spacing: .035em; }
+.table-info-chip--status { font-size: 12px; letter-spacing: .035em; }
 .table-info-chip--guests { min-width: 54px; }
 .table-info-chip--special { min-width: 118px; }
 
@@ -374,7 +374,7 @@ main article.bg-slate-panel:focus-visible {
 .pos-product-card h4 {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   overflow: hidden;
 }
 
@@ -489,7 +489,7 @@ main article.bg-slate-panel:focus-visible {
 .shift-deployment-page > div:first-child p { color: #fff !important; }
 .menu-management-page > header input { background: #fff !important; border-color: #b8d3e6 !important; box-shadow: none; }
 .menu-management-page > header > div:last-child button,
-.inventory-page > header > button { background: #2196f3 !important; border: 1px solid #64b5f6; box-shadow: none; }
+.inventory-page > header > button { background: #1565c0 !important; border: 1px solid #90caf9; box-shadow: none; }
 
 .menu-management-page > div:nth-child(2) { background: #edf4f8 !important; }
 .menu-management-page > div:nth-child(2) > div:first-child { padding-top: 14px; background: #dfeaf1 !important; border-color: #c5d7e2 !important; box-shadow: none; }
@@ -577,7 +577,7 @@ main article.bg-slate-panel:focus-visible {
 }
 .staff-management-page > header h2,
 .staff-management-page > header p { color: #fff !important; }
-.staff-management-page > header button { background: #2196f3 !important; border: 1px solid #64b5f6; box-shadow: none; }
+.staff-management-page > header button { background: #1565c0 !important; border: 1px solid #90caf9; box-shadow: none; }
 .staff-management-page > section:first-of-type > div {
   background: #fff !important;
   border-color: #c5d8e4 !important;
@@ -752,9 +752,9 @@ main article.bg-slate-panel:focus-visible {
 [data-theme="dark"] .text-slate-200,
 [data-theme="dark"] .text-slate-300 { color: #f4f9fc !important; }
 [data-theme="dark"] .text-slate-400 { color: #c2d5e1 !important; }
-[data-theme="dark"] .text-slate-500 { color: #9db8c9 !important; }
+[data-theme="dark"] .text-slate-500 { color: #b4cadb !important; }
 [data-theme="dark"] .text-slate-600,
-[data-theme="dark"] .text-slate-700 { color: #7898ad !important; }
+[data-theme="dark"] .text-slate-700 { color: #8fb0c5 !important; }
 [data-theme="dark"] input::placeholder,
 [data-theme="dark"] textarea::placeholder { color: #829fb1 !important; opacity: 1; }
 [data-theme="dark"] input:disabled,
@@ -806,3 +806,72 @@ table tbody tr:hover { background: var(--bg-surface-hover); }
   to { opacity: 1; transform: translateX(0); }
 }
 .animate-slide-in { animation: slide-in var(--motion-slow) ease-out; }
+
+/* ── Accessibility contrast layer (WCAG AA) ──────────────────────────────
+   Tailwind colour utilities are written for dark surfaces. In the light theme
+   they are re-mapped to AA-compliant shades. The blue sidebar keeps its own
+   light-on-dark colours. */
+[data-theme="light"] main :is(.text-amber-300, .text-amber-400, .text-amber-500) { color: #7c4200 !important; }
+[data-theme="light"] main :is(.text-emerald-300, .text-emerald-400, .text-emerald-500) { color: #0a6040 !important; }
+[data-theme="light"] main :is(.text-red-300, .text-red-400, .text-red-500) { color: #a61f15 !important; }
+[data-theme="light"] main :is(.text-blue-300, .text-blue-400, .text-blue-500) { color: #0d47a1 !important; }
+[data-theme="light"] main :is(.text-sky-200, .text-sky-300, .text-sky-400) { color: #075985 !important; }
+[data-theme="light"] main :is(.text-pink-300, .text-pink-400) { color: #9d1a64 !important; }
+[data-theme="light"] main :is(.text-purple-300, .text-purple-400, .text-purple-500, .text-violet-300, .text-violet-400) { color: #5f33a0 !important; }
+[data-theme="light"] main :is(.text-cyan-300, .text-cyan-400) { color: #0e5a6b !important; }
+[data-theme="light"] main :is(.text-orange-300, .text-orange-400) { color: #9a3412 !important; }
+[data-theme="light"] main :is(.text-lime-300, .text-lime-400) { color: #3f6212 !important; }
+[data-theme="light"] main :is(.text-teal-400) { color: #0b5e5a !important; }
+
+/* Sidebar status chips sit on the blue gradient in both themes. */
+aside.bg-charcoal :is(.text-amber-300, .text-amber-400) { color: #fde68a !important; }
+aside.bg-charcoal :is(.text-emerald-300, .text-emerald-400) { color: #a7f3d0 !important; }
+
+/* Solid action buttons: pick a text colour that meets 4.5:1 on the fill. */
+:is(button, div, span)[class~="bg-emerald-500"],
+:is(button, div, span)[class~="bg-emerald-600"] { background-color: #047857 !important; color: #fff !important; }
+:is(button, div, span)[class~="bg-emerald-500"]:hover:not(:disabled),
+:is(button, div, span)[class~="bg-emerald-600"]:hover:not(:disabled) { background-color: #065f46 !important; }
+:is(button, div, span)[class~="bg-amber-500"],
+:is(button, div, span)[class~="bg-amber-600"] { background-color: #f59e0b !important; color: #08131f !important; }
+:is(button, div, span)[class~="bg-amber-500"]:hover:not(:disabled),
+:is(button, div, span)[class~="bg-amber-600"]:hover:not(:disabled) { background-color: #d97706 !important; }
+:is(button, div, span)[class~="bg-amber-500"] *,
+:is(button, div, span)[class~="bg-amber-600"] * { color: inherit !important; }
+:is(button, div, span)[class~="bg-red-500"],
+:is(button, div, span)[class~="bg-red-600"] { background-color: #b91c1c !important; color: #fff !important; }
+
+/* Form controls need a 3:1 boundary. */
+main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+main select,
+main textarea { border-color: var(--border-control) !important; }
+
+/* Minimum text size: nothing below 12px. */
+.status-badge { font-size: 12px; }
+
+/* Table info chips sit on the blue order header in both themes: keep them light. */
+.table-info-chip,
+.table-info-chip :is(span, .material-symbols-outlined) { color: #fff !important; }
+.table-info-chip { background-color: rgb(255 255 255 / 0.14) !important; border-color: rgb(255 255 255 / 0.4) !important; }
+
+/* White text on a solid primary surface (e.g. table status bars). */
+.bg-primary .text-white,
+.bg-primary.text-white { color: #fff !important; }
+
+/* Specificity bump so the chips stay white even when a colour utility is remapped above. */
+[data-theme] main .table-info-chip,
+[data-theme] main .table-info-chip * { color: #fff !important; }
+
+/* Secondary text on solid blue headers: 60% white is below AA, use 85%. */
+main .text-white\/60, main .text-white\/50 { color: rgb(255 255 255 / 0.85) !important; }
+
+/* Count pills on inactive tabs: lighter tint so muted text stays readable. */
+[data-theme="light"] main [class*="text-slate-400"] > .bg-black\/20 { background-color: rgb(16 38 56 / 0.07) !important; }
+
+/* Menu Management footer: light-theme navy text must not leak into dark mode. */
+[data-theme="dark"] .menu-management-page > footer,
+[data-theme="dark"] .menu-management-page > footer .text-charcoal { color: #f4f9fc !important; }
+
+/* Dark theme: saturated 500-level accents are too dim on navy surfaces; use the 300 shade. */
+[data-theme="dark"] main :is(.text-blue-500) { color: #7fb2ff !important; }
+[data-theme="dark"] main :is(.text-purple-500, .text-violet-500) { color: #c4a5ff !important; }

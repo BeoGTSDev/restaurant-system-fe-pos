@@ -1,7 +1,9 @@
+import authApi from '../api/authApi';
+import voucherApi from '../api/voucherApi';
+import systemApi from '../api/systemApi';
 // POS page: shows TableView data and sends user actions through API helpers.
 // Main service screen: menu/order input goes to backend APIs; backend decides stock and totals.
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import axiosClient from '../api/axiosClient';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import tableApi from '../api/tableApi';
 import orderApi from '../api/orderApi';
@@ -192,7 +194,7 @@ const TableView = () => {
                 orderApi.getAllOrders(),
                 categoryApi.getAll(),
                 productApi.getAll(),
-                axiosClient.get('/system/business-day'),
+                systemApi.getBusinessDay(),
             ]);
 
             const allTablesData = tablesRes?.data ? [...tablesRes.data].sort((a, b) => a.id - b.id) : [];
@@ -237,7 +239,7 @@ const TableView = () => {
             return;
         }
         let active = true;
-        axiosClient.post('/vouchers/validate', { tableId: Number(id), code: tableVoucherCode })
+        voucherApi.validate( { tableId: Number(id), code: tableVoucherCode })
             .then(response => active && setAppliedVoucher(response.data))
             .catch(() => active && setAppliedVoucher(null));
         return () => { active = false; };
@@ -523,7 +525,7 @@ const TableView = () => {
         }
         setActionLoading(true);
         try {
-            const response = await axiosClient.post('/vouchers/validate', { tableId: Number(id), code: voucherCode.trim() });
+            const response = await voucherApi.validate( { tableId: Number(id), code: voucherCode.trim() });
             setAppliedVoucher(response.data);
             setVoucherCode(response.data.code);
             showToast(`${response.data.code} applied · ${formatCurrency(response.data.discountAmount)} VND discount`, 'success');
@@ -656,7 +658,7 @@ const TableView = () => {
     const verifySupervisorCode = async () => {
         setActionLoading(true);
         try {
-            const authorized = await axiosClient.post('/auth/authorize-supervisor', { staffCode: approval.staffCode });
+            const authorized = await authApi.authorizeSupervisor( { staffCode: approval.staffCode });
             setApproval(value => ({ ...value, approvedBy: authorized.data.id, approverName: `${authorized.data.fullName} · ${authorized.data.role}` }));
             setApprovalStep(2);
         } catch (err) { showToast(err.response?.data?.message || 'Supervisor code was not accepted', 'error'); }
@@ -779,7 +781,7 @@ const TableView = () => {
                 {/* Product Grid */}
                 <div className="flex-1 overflow-y-auto p-4 hide-scrollbar">
                     {filteredProducts.length > 0 ? (
-                        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                        <div className="grid grid-cols-2 min-[1180px]:grid-cols-3 min-[1400px]:grid-cols-4 gap-3">
                             {filteredProducts.map(product => {
                                 const inCart = cart.find(c => c.productId === product.id);
                                 const nameToShow = product.displayName || product.name;
@@ -801,21 +803,21 @@ const TableView = () => {
                                                     : 'border-primary/30 bg-slate-panel/95 text-primary'
                                             }`}>
                                                 <span className="text-xl font-black leading-none tabular-nums">{product.remainingQty}</span>
-                                                <span className="mt-0.5 text-[7px] font-black uppercase">Left</span>
+                                                <span className="mt-0.5 text-xs font-black uppercase">Left</span>
                                             </div>
                                         )}
                                         {/* Info */}
                                         <div className="flex h-full flex-col justify-between p-3">
                                             <div>
-                                                <span className={`inline-flex rounded px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wide ${tone.badge}`}>{product.category?.name || 'Other'}</span>
+                                                <span className={`inline-flex rounded px-1.5 py-0.5 text-xs font-black uppercase tracking-wide ${tone.badge}`}>{product.category?.name || 'Other'}</span>
                                                 <h4 className={`mt-2 pr-12 text-sm font-bold leading-tight ${
                                                     soldOut ? 'text-slate-500 line-through decoration-2 decoration-red-400/80' : ''
                                                 }`}>{nameToShow}</h4>
                                             </div>
                                             <div className="mt-3 flex items-end justify-between gap-2">
-                                                <p className="text-sm font-bold text-primary">{formatCurrency(product.price)} <span className="text-[9px] text-slate-500 font-normal">VND</span></p>
+                                                <p className="text-sm font-bold text-primary">{formatCurrency(product.price)} <span className="text-xs text-slate-500 font-normal">VND</span></p>
                                                 {soldOut && (
-                                                    <span className="rounded-md bg-red-500/15 px-1.5 py-1 text-[9px] font-black uppercase text-red-400">
+                                                    <span className="rounded-md bg-red-500/15 px-1.5 py-1 text-xs font-black uppercase text-red-400">
                                                         Sold out
                                                     </span>
                                                 )}
@@ -823,7 +825,7 @@ const TableView = () => {
                                         </div>
                                         {/* Cart badge */}
                                         {inCart && (
-                                            <div className="absolute bottom-2 right-2 bg-primary text-white text-[10px] font-black size-6 rounded-full flex items-center justify-center shadow-lg">
+                                            <div className="absolute bottom-2 right-2 bg-primary text-white text-xs font-black size-6 rounded-full flex items-center justify-center shadow-lg">
                                                 {inCart.quantity}
                                             </div>
                                         )}
@@ -854,7 +856,7 @@ const TableView = () => {
                                             setNoteProductIds(selectedCartIds);
                                             setCustomItemNote('');
                                         }}
-                                        className="rounded-lg bg-amber-500/15 px-2.5 py-1.5 text-[10px] font-bold text-amber-400 cursor-pointer"
+                                        className="rounded-lg bg-amber-500/15 px-2.5 py-1.5 text-xs font-bold text-amber-400 cursor-pointer"
                                     >
                                         Note {selectedCartIds.length} items
                                     </button>
@@ -883,9 +885,9 @@ const TableView = () => {
                                         <span className="material-symbols-outlined text-xs">check</span>
                                     </button>
                                     <div className="flex-1 min-w-0">
-                                        <p className="text-xs font-bold truncate">{item.name}</p>
-                                        <p className="text-[10px] text-slate-500">{formatCurrency(item.price)} VND</p>
-                                        {item.note && <p className="mt-1 truncate text-[10px] font-medium text-amber-400">Note: {item.note}</p>}
+                                        <p className="text-sm font-bold leading-tight line-clamp-2" title={item.name}>{item.name}</p>
+                                        <p className="text-xs text-slate-500">{formatCurrency(item.price)} VND</p>
+                                        {item.note && <p className="mt-1 truncate text-xs font-medium text-amber-400">Note: {item.note}</p>}
                                     </div>
                                     <div className="flex items-center gap-2 ml-3">
                                         <button
@@ -912,8 +914,8 @@ const TableView = () => {
                             ))}
                         </div>
                         <div className="mb-3 flex items-center gap-2 border-t border-primary/10 pt-3">
-                            <span className="text-[9px] font-black uppercase tracking-wider text-slate-500">Course timing</span>
-                            {['ALL_NOW','SHARE','SAME_TIME'].map(value => <button type="button" key={value} onClick={() => setCourseTiming(value)} className={`rounded-lg border px-3 py-2 text-[9px] font-black ${courseTiming === value ? 'border-amber-400 bg-amber-400/20 text-amber-300' : 'border-primary/15 bg-primary/5 text-slate-500'}`}>{value.replace('_',' ')}</button>)}
+                            <span className="text-xs font-black uppercase tracking-wider text-slate-500">Course timing</span>
+                            {['ALL_NOW','SHARE','SAME_TIME'].map(value => <button type="button" key={value} onClick={() => setCourseTiming(value)} className={`rounded-lg border px-3 py-2 text-xs font-black ${courseTiming === value ? 'border-amber-400 bg-amber-400/20 text-amber-300' : 'border-primary/15 bg-primary/5 text-slate-500'}`}>{value.replace('_',' ')}</button>)}
                         </div>
                         <div className="flex items-center justify-between">
                             <p className="text-sm font-bold">Total: <span className="text-primary">{formatCurrency(cartTotal)} VND</span></p>
@@ -988,7 +990,7 @@ const TableView = () => {
                                     setSelectedAllergies(existing);
                                     setShowAllergyPopup(true);
                                 }}
-                                className={`flex h-9 w-full items-center justify-center gap-2 rounded-lg border text-[11px] font-black uppercase tracking-wide cursor-pointer ${
+                                className={`flex h-9 w-full items-center justify-center gap-2 rounded-lg border text-xs font-black uppercase tracking-wide cursor-pointer ${
                                     table.allergyNote?.startsWith('ALLERGY:')
                                         ? 'border-red-500/50 bg-red-500/20 text-red-300 animate-pulse'
                                         : 'border-amber-500/25 bg-amber-500/10 text-amber-400 hover:bg-amber-500/15'
@@ -1040,17 +1042,17 @@ const TableView = () => {
                                             </div>
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center gap-2">
-                                                    <h5 className="text-sm font-bold truncate">{item.product?.name || `Item #${item.id}`}</h5>
+                                                    <h5 className="text-sm font-bold leading-tight line-clamp-2" title={item.product?.name}>{item.product?.name || `Item #${item.id}`}</h5>
                                                     <StatusBadge status={item.status} />
                                                 </div>
                                                 {item.note && (
-                                                    <div className="mt-1.5 inline-flex h-6 max-w-full items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/15 px-2 text-[9px] font-bold text-amber-300">
-                                                        <span className="material-symbols-outlined text-[11px]">sticky_note_2</span>
+                                                    <div className="mt-1.5 inline-flex h-6 max-w-full items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/15 px-2 text-xs font-bold text-amber-300">
+                                                        <span className="material-symbols-outlined text-xs">sticky_note_2</span>
                                                         <span className="truncate">{item.note}</span>
                                                     </div>
                                                 )}
                                             </div>
-                                            <div className="flex-shrink-0 text-right text-[10px] leading-5 text-slate-500">
+                                            <div className="flex-shrink-0 text-right text-xs leading-5 text-slate-500">
                                                 <p className="font-semibold text-slate-400">Staff</p>
                                                 <p className="tabular-nums">{formatTime(item.createdAt)}</p>
                                             </div>
@@ -1114,7 +1116,7 @@ const TableView = () => {
                     <div className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-2xl border border-primary/20 bg-background-dark shadow-2xl" onClick={event => event.stopPropagation()}>
                         <div className="flex items-center justify-between border-b border-primary/10 px-5 py-4">
                             <div>
-                                <p className="text-[10px] font-bold uppercase tracking-widest text-amber-400">Review before locking bill</p>
+                                <p className="text-xs font-bold uppercase tracking-widest text-amber-400">Review before locking bill</p>
                                 <h3 className="mt-1 text-xl font-black">Order Check · {table.name}</h3>
                             </div>
                             <button onClick={() => setShowOrderCheck(false)} className="flex size-9 items-center justify-center rounded-lg bg-primary/5 cursor-pointer">
@@ -1122,7 +1124,7 @@ const TableView = () => {
                             </button>
                         </div>
                         <div className="flex-1 overflow-y-auto p-5">
-                            <div className="mb-2 grid grid-cols-[1fr_80px] border-b border-primary/10 px-3 pb-2 text-[10px] font-black uppercase tracking-wider text-slate-500">
+                            <div className="mb-2 grid grid-cols-[1fr_80px] border-b border-primary/10 px-3 pb-2 text-xs font-black uppercase tracking-wider text-slate-500">
                                 <span>Item name</span>
                                 <span className="text-center">Quantity</span>
                             </div>
@@ -1131,7 +1133,7 @@ const TableView = () => {
                                 <div key={item.id} className="grid grid-cols-[1fr_80px] items-center gap-3 rounded-xl bg-primary/5 px-3 py-2.5">
                                     <div>
                                         <p className="text-sm font-bold">{item.product?.name}</p>
-                                        {item.note && <p className="mt-1 text-[10px] font-semibold text-amber-400">{item.note}</p>}
+                                        {item.note && <p className="mt-1 text-xs font-semibold text-amber-400">{item.note}</p>}
                                     </div>
                                     <p className="text-center text-lg font-black">{item.quantity}</p>
                                 </div>
@@ -1209,7 +1211,7 @@ const TableView = () => {
                                 ) : (
                                     <>
                                         <div className="mt-6">
-                                            <div className="mb-3 flex items-center gap-2 rounded-lg bg-red-500/10 px-3 py-2 text-[10px] font-bold uppercase tracking-wide text-red-300">
+                                            <div className="mb-3 flex items-center gap-2 rounded-lg bg-red-500/10 px-3 py-2 text-xs font-bold uppercase tracking-wide text-red-300">
                                                 <span className="material-symbols-outlined text-sm">lock</span>
                                                 Bill locked · Items and vouchers disabled
                                             </div>
@@ -1275,7 +1277,7 @@ const TableView = () => {
                                                             alt={`Bank transfer QR ${transferPayment.reference}`}
                                                             className="mx-auto size-48 rounded-xl bg-white object-contain p-2"
                                                         />
-                                                        <p className="mt-3 text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">Payment code</p>
+                                                        <p className="mt-3 text-xs font-black uppercase tracking-[0.18em] text-slate-500">Payment code</p>
                                                         <p className="mt-1 font-mono text-2xl font-black tracking-wider text-sky-300">{transferPayment.reference}</p>
                                                         <p className="mt-2 text-xl font-black text-white">{formatCurrency(transferPayment.amount)} VND</p>
                                                         <p className="mt-1 text-xs text-slate-400">{transferPayment.bankCode} · {transferPayment.accountNumber}</p>
@@ -1369,7 +1371,7 @@ const TableView = () => {
             {showAllergyPopup && (
                 <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/70 p-4" onClick={() => setShowAllergyPopup(false)}>
                     <div className="w-full max-w-md rounded-2xl border border-red-500/25 bg-background-dark p-5 shadow-2xl" onClick={event => event.stopPropagation()}>
-                        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-red-400">Safety alert</p>
+                        <p className="text-xs font-black uppercase tracking-[0.2em] text-red-400">Safety alert</p>
                         <h3 className="mt-1 text-xl font-black">Customer allergies</h3>
                         <p className="mt-1 text-xs text-slate-500">Select all that apply. This alert stays visible above Order Items.</p>
                         <div className="mt-5 grid grid-cols-2 gap-2">
@@ -1410,7 +1412,7 @@ const TableView = () => {
                                     (groups[zoneName] ||= []).push(t);
                                     return groups;
                                 }, {})).map(([zoneName, zoneTables]) => <section key={zoneName}>
-                                    <div className="mb-2 flex items-center gap-2"><span className="material-symbols-outlined text-base text-primary">location_on</span><h4 className="text-sm font-black text-white">{zoneName}</h4><span className="text-[10px] text-slate-500">{zoneTables.filter(t => t.status === 'Ready').length} available</span></div>
+                                    <div className="mb-2 flex items-center gap-2"><span className="material-symbols-outlined text-base text-primary">location_on</span><h4 className="text-sm font-black text-white">{zoneName}</h4><span className="text-xs text-slate-500">{zoneTables.filter(t => t.status === 'Ready').length} available</span></div>
                                     <div className="grid grid-cols-4 gap-2">{zoneTables.map(t => {
                                         const isReady = t.status === 'Ready';
                                         return <button key={t.id} disabled={!isReady} onClick={async () => {
@@ -1421,7 +1423,7 @@ const TableView = () => {
                                                 navigate(`/tables/${t.id}`);
                                             } catch (err) { showToast(err?.response?.data?.message || 'Transfer failed', 'error'); }
                                         }} className={`flex flex-col items-center gap-1.5 rounded-xl border p-3 transition-all ${isReady ? 'cursor-pointer border-emerald-500/35 bg-emerald-500/10 text-emerald-300 shadow-lg shadow-emerald-500/5 hover:bg-emerald-500/20' : 'cursor-not-allowed border-white/5 bg-white/[.02] text-slate-600 opacity-35'}`}>
-                                            <span className={`size-3 rounded-full ${statusDot[t.status] || 'bg-slate-500'}`} /><span className="text-sm font-black">{t.name}</span><span className="text-[9px] uppercase">{statusLabel[t.status] || t.status}</span>
+                                            <span className={`size-3 rounded-full ${statusDot[t.status] || 'bg-slate-500'}`} /><span className="text-sm font-black">{t.name}</span><span className="text-xs uppercase">{statusLabel[t.status] || t.status}</span>
                                         </button>;
                                     })}</div>
                                 </section>)}
@@ -1435,11 +1437,11 @@ const TableView = () => {
             {showItemTransfer && (
                 <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-4" onClick={() => setShowItemTransfer(false)}>
                     <div className="w-full max-w-lg rounded-2xl border border-blue-500/25 bg-background-dark p-6" onClick={e => e.stopPropagation()}>
-                        <p className="text-[10px] font-black uppercase tracking-[.2em] text-blue-400">Item transfer</p>
+                        <p className="text-xs font-black uppercase tracking-[.2em] text-blue-400">Item transfer</p>
                         <h3 className="mt-1 text-xl font-black">Move {selectedOrderItemIds.length} selected item(s)</h3>
                         <p className="mt-1 text-xs text-slate-500">Hold an item for 1 second to start multi-select, then click other items.</p>
                         <div className="mt-5 grid grid-cols-4 gap-2">
-                            {allTables.filter(t => t.id !== Number(id) && ['Escort', 'Order', 'OrderCheck'].includes(t.status)).map(t => <button key={t.id} onClick={() => setTransferTargetId(String(t.id))} className={`h-16 rounded-xl border text-sm font-bold ${String(t.id) === transferTargetId ? 'border-blue-500 bg-blue-500/20 text-blue-300' : 'border-white/10 bg-white/5 text-slate-400'}`}>{t.name}<span className="mt-1 block text-[9px] uppercase opacity-60">{statusLabel[t.status] || t.status}</span></button>)}
+                            {allTables.filter(t => t.id !== Number(id) && ['Escort', 'Order', 'OrderCheck'].includes(t.status)).map(t => <button key={t.id} onClick={() => setTransferTargetId(String(t.id))} className={`h-16 rounded-xl border text-sm font-bold ${String(t.id) === transferTargetId ? 'border-blue-500 bg-blue-500/20 text-blue-300' : 'border-white/10 bg-white/5 text-slate-400'}`}>{t.name}<span className="mt-1 block text-xs uppercase opacity-60">{statusLabel[t.status] || t.status}</span></button>)}
                         </div>
                         <input value={transferReason} onChange={e => setTransferReason(e.target.value)} placeholder="Transfer reason" className="mt-4 h-11 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-white outline-none" />
                         <div className="mt-5 flex gap-2"><button onClick={() => setShowItemTransfer(false)} className="h-11 flex-1 rounded-xl border border-white/10">Back</button><button disabled={!transferTargetId || actionLoading} onClick={confirmItemTransfer} className="h-11 flex-1 rounded-xl bg-blue-500 font-black disabled:opacity-30">Transfer items</button></div>
@@ -1451,9 +1453,9 @@ const TableView = () => {
             {showCancelApproval && (
                 <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/75 p-4" onClick={() => setShowCancelApproval(false)}>
                     <div className="w-full max-w-md rounded-2xl border border-red-500/30 bg-background-dark p-6" onClick={e => e.stopPropagation()}>
-                        <p className="text-[10px] font-black uppercase tracking-[.2em] text-red-400">Protected action</p>
+                        <p className="text-xs font-black uppercase tracking-[.2em] text-red-400">Protected action</p>
                         <h3 className="mt-1 text-xl font-black">Cancel {selectedOrderItem?.product?.name}</h3>
-                        <div className="mt-4 flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider"><span className={approvalStep === 1 ? 'text-red-400' : 'text-emerald-400'}>1. Staff code</span><span className="text-slate-600">→</span><span className={approvalStep === 2 ? 'text-red-400' : 'text-slate-600'}>2. Reason</span></div>
+                        <div className="mt-4 flex items-center gap-2 text-xs font-bold uppercase tracking-wider"><span className={approvalStep === 1 ? 'text-red-400' : 'text-emerald-400'}>1. Staff code</span><span className="text-slate-600">→</span><span className={approvalStep === 2 ? 'text-red-400' : 'text-slate-600'}>2. Reason</span></div>
                         {approvalStep === 1 ? <>
                             <p className="mt-4 text-xs text-slate-500">Enter an active Leader, Assistant Manager, RM or Admin staff code. No password is required.</p>
                             <input autoFocus value={approval.staffCode} onChange={e => setApproval({...approval, staffCode:e.target.value})} onKeyDown={e => { if (e.key === 'Enter' && approval.staffCode) verifySupervisorCode(); }} placeholder="Supervisor staff code" className="mt-4 h-12 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-center text-lg font-black tracking-widest text-white outline-none" />
@@ -1678,11 +1680,11 @@ const TableView = () => {
                     <div className="w-full max-w-md rounded-2xl border border-primary/20 bg-background-dark p-5 shadow-2xl" onClick={event => event.stopPropagation()}>
                         <div className="mb-4 flex items-start justify-between gap-3">
                             <div>
-                                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-amber-400">Internal note</p>
+                                <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-400">Internal note</p>
                                 <h3 className="mt-1 text-lg font-bold">
                                     {activeNoteItems.length === 1 ? activeNoteItems[0].name : `${activeNoteItems.length} selected items`}
                                 </h3>
-                                <p className="mt-1 text-[10px] text-slate-500">{activeNoteCategories.join(' · ') || 'General'}</p>
+                                <p className="mt-1 text-xs text-slate-500">{activeNoteCategories.join(' · ') || 'General'}</p>
                             </div>
                             <button onClick={() => setNoteProductIds([])} className="flex size-8 cursor-pointer items-center justify-center rounded-lg bg-primary/5 text-slate-400 hover:bg-primary/10 hover:text-white">
                                 <span className="material-symbols-outlined text-lg">close</span>
@@ -1706,13 +1708,13 @@ const TableView = () => {
                             ))}
                         </div>
 
-                        <p className="mb-2 mt-4 text-[10px] font-black uppercase tracking-wider text-red-400">Allergy</p>
+                        <p className="mb-2 mt-4 text-xs font-black uppercase tracking-wider text-red-400">Allergy</p>
                         <div className="flex flex-wrap gap-2">
                             {allergyOptions.map(allergy => {
                                 const note = `Allergy: ${allergy}`;
                                 const selected = customItemNote.split(',').map(value => value.trim()).includes(note);
                                 return (
-                                    <button key={allergy} type="button" onClick={() => toggleNoteTemplate(note)} className={`rounded-lg border px-2.5 py-2 text-[10px] font-bold cursor-pointer ${selected ? 'border-red-500/50 bg-red-500/20 text-red-300' : 'border-primary/15 bg-primary/5 text-slate-400'}`}>
+                                    <button key={allergy} type="button" onClick={() => toggleNoteTemplate(note)} className={`rounded-lg border px-2.5 py-2 text-xs font-bold cursor-pointer ${selected ? 'border-red-500/50 bg-red-500/20 text-red-300' : 'border-primary/15 bg-primary/5 text-slate-400'}`}>
                                         {allergy}
                                     </button>
                                 );
@@ -1721,7 +1723,7 @@ const TableView = () => {
 
                         <div className="my-4 flex items-center gap-3">
                             <span className="h-px flex-1 bg-primary/10" />
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Custom note</span>
+                            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Custom note</span>
                             <span className="h-px flex-1 bg-primary/10" />
                         </div>
 
