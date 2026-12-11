@@ -37,11 +37,10 @@ const OpenBusinessDay = ({ calendarDate, onOpened }) => {
         <div className="min-h-screen bg-background-dark text-white flex flex-col">
             <header className="px-8 py-6 flex justify-between items-center border-b border-white/10">
                 <div className="flex items-center gap-3"><img src={APP_ICON_URL} alt="Maison Lucas POS" className="size-12 rounded-xl object-cover ring-1 ring-white/15" /><div><h1 className="text-2xl font-black">Maison Lucas</h1><p className="text-xs text-slate-500 mt-1">Point of Sale</p></div></div>
-                <button onClick={() => { localStorage.clear(); sessionStorage.clear(); window.location.hash = '#/login'; }} className="text-sm text-slate-400 hover:text-white flex items-center gap-2"><span className="material-symbols-outlined">logout</span>Log out</button>
+                <button onClick={() => { localStorage.clear(); sessionStorage.clear(); window.location.hash = '#/login'; }} className="text-sm text-slate-400 hover:text-white flex items-center gap-2">Log out</button>
             </header>
             <div className="flex-1 grid place-items-center p-6">
                 <div className="w-full max-w-3xl text-center">
-                    <div className="size-20 mx-auto rounded-full bg-primary/15 text-primary flex items-center justify-center"><span className="material-symbols-outlined text-4xl">door_open</span></div>
                     <p className="text-primary text-xs font-bold tracking-[0.25em] uppercase mt-7">POS Closed</p>
                     <h2 className="text-5xl font-black mt-3">Start a new business day</h2>
                     <p className="text-slate-400 mt-4">Orders, payments and cash operations remain locked until opening cash is counted.</p>

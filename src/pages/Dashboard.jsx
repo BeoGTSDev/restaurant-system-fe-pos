@@ -197,9 +197,6 @@ const Dashboard = () => {
                 {kpiCards.map((card) => (
                     <div key={card.label} className="bg-slate-panel border border-primary/10 p-6 rounded-xl">
                         <div className="flex justify-between items-start mb-4">
-                            <div className={`p-2 rounded-lg ${colorMap[card.color].icon}`}>
-                                <span className="material-symbols-outlined">{card.icon}</span>
-                            </div>
                             <span className={`text-xs font-bold px-2 py-1 rounded ${colorMap[card.color].badge}`}>
                                 {card.badge}
                             </span>
@@ -372,9 +369,6 @@ const Dashboard = () => {
                                     >
                                         <span className={`text-xs font-bold leading-none ${s.text}`}>
                                             {t.name}
-                                        </span>
-                                        <span className={`material-symbols-outlined text-xs ${s.iconColor}`}>
-                                            {s.icon}
                                         </span>
                                     </div>
                                 );

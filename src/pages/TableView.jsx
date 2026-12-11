@@ -57,7 +57,6 @@ const specialRequestStyle = {
     ANNIVERSARY: 'border-red-500/35 bg-red-500/15 text-red-300',
     BUSINESS: 'border-blue-500/35 bg-blue-500/15 text-blue-300',
 };
-const specialRequestIcon = { VIP: 'star', BIRTHDAY: 'cake', ANNIVERSARY: 'favorite', BUSINESS: 'work' };
 
 // This screen step handles table view, uses current page data, and updates the UI or backend result.
 const TableView = () => {
@@ -703,7 +702,6 @@ const TableView = () => {
     if (!table) {
         return (
             <div className="flex flex-col items-center justify-center h-full gap-4">
-                <span className="material-symbols-outlined text-5xl text-slate-500">error</span>
                 <p className="text-slate-400">Table not found</p>
                 <button onClick={() => navigate('/tables')} className="bg-primary text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 cursor-pointer">
                     Back to Tables
@@ -724,7 +722,7 @@ const TableView = () => {
                 {/* Menu Header */}
                 <div className="pos-menu-header px-6 py-3 border-b border-primary/10 flex items-center justify-between flex-shrink-0">
                     <div className="flex items-center gap-3">
-                        <button
+                        <button aria-label="Back to tables"
                             onClick={() => navigate('/tables')}
                             className="p-2 rounded-lg hover:bg-primary/10 transition-colors cursor-pointer"
                         >
@@ -835,7 +833,6 @@ const TableView = () => {
                         </div>
                     ) : (
                         <div className="flex flex-col items-center justify-center h-full text-slate-500 gap-2">
-                            <span className="material-symbols-outlined text-4xl">search_off</span>
                             <p className="text-sm">No items found</p>
                         </div>
                     )}
@@ -846,7 +843,6 @@ const TableView = () => {
                     <div className="border-t border-primary/10 bg-charcoal px-6 py-4 flex-shrink-0">
                         <div className="flex items-center justify-between mb-3">
                             <h4 className="text-sm font-bold flex items-center gap-2">
-                                <span className="material-symbols-outlined text-primary text-base">shopping_cart</span>
                                 Cart ({cart.reduce((s, c) => s + c.quantity, 0)} items)
                             </h4>
                             <div className="flex items-center gap-2">
@@ -869,7 +865,7 @@ const TableView = () => {
                         <div className="max-h-32 overflow-y-auto hide-scrollbar space-y-2 mb-3">
                             {cart.map(item => (
                                 <div key={item.productId} className="flex items-center justify-between bg-primary/5 rounded-lg px-3 py-2">
-                                    <button
+                                    <button aria-label="Select item"
                                         type="button"
                                         onClick={() => setSelectedCartIds(current => (
                                             current.includes(item.productId)
@@ -899,14 +895,14 @@ const TableView = () => {
                                         >
                                             <span className="material-symbols-outlined text-sm">sticky_note_2</span>
                                         </button>
-                                        <button onClick={(e) => { e.stopPropagation(); updateCartQty(item.productId, -1); }} className="size-6 rounded bg-primary/10 flex items-center justify-center hover:bg-primary/20 cursor-pointer">
+                                        <button aria-label="Decrease quantity" onClick={(e) => { e.stopPropagation(); updateCartQty(item.productId, -1); }} className="size-6 rounded bg-primary/10 flex items-center justify-center hover:bg-primary/20 cursor-pointer">
                                             <span className="material-symbols-outlined text-xs">remove</span>
                                         </button>
                                         <span className="text-xs font-bold w-5 text-center">{item.quantity}</span>
-                                        <button onClick={(e) => { e.stopPropagation(); updateCartQty(item.productId, 1); }} className="size-6 rounded bg-primary/10 flex items-center justify-center hover:bg-primary/20 cursor-pointer">
+                                        <button aria-label="Increase quantity" onClick={(e) => { e.stopPropagation(); updateCartQty(item.productId, 1); }} className="size-6 rounded bg-primary/10 flex items-center justify-center hover:bg-primary/20 cursor-pointer">
                                             <span className="material-symbols-outlined text-xs">add</span>
                                         </button>
-                                        <button onClick={(e) => { e.stopPropagation(); removeFromCart(item.productId); }} className="size-6 rounded bg-red-500/10 flex items-center justify-center hover:bg-red-500/20 text-red-400 cursor-pointer ml-1">
+                                        <button aria-label="Remove item" onClick={(e) => { e.stopPropagation(); removeFromCart(item.productId); }} className="size-6 rounded bg-red-500/10 flex items-center justify-center hover:bg-red-500/20 text-red-400 cursor-pointer ml-1">
                                             <span className="material-symbols-outlined text-xs">close</span>
                                         </button>
                                     </div>
@@ -924,7 +920,6 @@ const TableView = () => {
                                 disabled={actionLoading || !canCreateOrder}
                                 className={`bg-emerald-500 hover:bg-emerald-600 text-white px-5 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition-all cursor-pointer shadow-lg shadow-emerald-500/25 ${!canCreateOrder ? 'opacity-60 cursor-not-allowed' : ''}`}
                             >
-                                <span className="material-symbols-outlined text-sm">send</span>
                                 Send Order
                             </button>
                         </div>
@@ -943,7 +938,6 @@ const TableView = () => {
                         {table.name}
                     </button>
                     <span className="table-info-chip border border-primary/10 bg-primary/5 text-slate-400">
-                        <span className="material-symbols-outlined text-xs">location_on</span>
                         <span>{table.zone?.name || 'No Zone'}</span>
                     </span>
                     <span className={`table-info-chip table-info-chip--status border uppercase ${statusText[table.status] || 'text-slate-400'} bg-primary/5 border-primary/10`}>
@@ -954,14 +948,12 @@ const TableView = () => {
                         onClick={() => { if (canManageTables) { setNewGuestCount(table.guestCount || null); setShowGuestEdit(true); } else showToast('Permission denied', 'error'); }}
                         className={`table-info-chip table-info-chip--guests border ${canManageTables ? 'bg-primary/5 border-primary/15 hover:border-primary/40 hover:bg-primary/10 cursor-pointer text-slate-300' : 'bg-primary/10 border-primary/8 text-slate-600 cursor-not-allowed'}`}
                     >
-                        <span className="material-symbols-outlined text-xs">groups</span>
                         {table.guestCount || '—'}
                     </button>
                     <button
                         onClick={() => { if (canManageTables) { setNewNationality(table.nationality || null); setShowNationalityEdit(true); } else showToast('Permission denied', 'error'); }}
                         className={`table-info-chip border ${table.nationality ? 'bg-sky-500/10 border-sky-500/20 text-sky-400' : 'bg-primary/5 border-primary/10 text-slate-500'}`}
                     >
-                        <span className="material-symbols-outlined text-xs">flag</span>
                         {natFull[table.nationality] || table.nationality || 'No Show'}{table.guestLanguage ? ` · ${String(table.guestLanguage).toUpperCase()}` : ''}
                     </button>
                     <button
@@ -969,7 +961,6 @@ const TableView = () => {
                         className={`table-info-chip table-info-chip--special border ${specialRequestStyle[table.specialNote] || 'border-primary/10 bg-primary/5 text-slate-500'}`}
                         title={table.specialNote || 'No special request'}
                     >
-                        <span className="material-symbols-outlined text-sm">{specialRequestIcon[table.specialNote] || 'sticky_note_2'}</span>
                         <span>{table.specialNote || 'No special request'}</span>
                     </button>
                 </div>
@@ -992,16 +983,14 @@ const TableView = () => {
                                 }}
                                 className={`flex h-9 w-full items-center justify-center gap-2 rounded-lg border text-xs font-black uppercase tracking-wide cursor-pointer ${
                                     table.allergyNote?.startsWith('ALLERGY:')
-                                        ? 'border-red-500/50 bg-red-500/20 text-red-300 animate-pulse'
+                                        ? 'border-red-500/50 bg-red-500/20 text-red-300 ring-2 ring-red-500/30'
                                         : 'border-amber-500/25 bg-amber-500/10 text-amber-400 hover:bg-amber-500/15'
                                 }`}
                             >
-                                <span className="material-symbols-outlined text-base">warning</span>
                                 {table.allergyNote?.startsWith('ALLERGY:') ? table.allergyNote : 'Add customer allergy alert'}
                             </button>
                             <div className="flex items-center justify-between mb-2">
                                 <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                                    <span className="material-symbols-outlined text-sm">receipt_long</span>
                                     Order Items ({allOrderItems.length})
                                 </h4>
                                 <div className="flex items-center gap-1">
@@ -1047,7 +1036,6 @@ const TableView = () => {
                                                 </div>
                                                 {item.note && (
                                                     <div className="mt-1.5 inline-flex h-6 max-w-full items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/15 px-2 text-xs font-bold text-amber-300">
-                                                        <span className="material-symbols-outlined text-xs">sticky_note_2</span>
                                                         <span className="truncate">{item.note}</span>
                                                     </div>
                                                 )}
@@ -1064,7 +1052,6 @@ const TableView = () => {
                         </div>
                     ) : (
                         <div className="pos-order-empty flex-1 flex flex-col items-center justify-center h-full text-slate-500 gap-3 py-16">
-                            <span className="pos-order-empty__icon material-symbols-outlined text-5xl">receipt_long</span>
                             <p className="text-sm font-bold">No orders yet</p>
                             <p className="text-xs text-slate-600">Pick items from the menu to start</p>
                         </div>
@@ -1087,7 +1074,6 @@ const TableView = () => {
                                 disabled={actionLoading}
                                 className="flex-1 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 bg-amber-500/15 text-amber-400 border border-amber-500/30 hover:bg-amber-500/25 transition-all cursor-pointer"
                             >
-                                <span className="material-symbols-outlined text-base">fact_check</span>
                                 Order Check
                             </button>
                         )}
@@ -1097,7 +1083,6 @@ const TableView = () => {
                                 disabled={actionLoading}
                                 className="flex-1 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 bg-emerald-500 text-white hover:bg-emerald-600 transition-all cursor-pointer shadow-lg shadow-emerald-500/25"
                             >
-                                <span className="material-symbols-outlined text-base">payments</span>
                                 Pay Bill
                             </button>
                         )}
@@ -1119,7 +1104,7 @@ const TableView = () => {
                                 <p className="text-xs font-bold uppercase tracking-widest text-amber-400">Review before locking bill</p>
                                 <h3 className="mt-1 text-xl font-black">Order Check · {table.name}</h3>
                             </div>
-                            <button onClick={() => setShowOrderCheck(false)} className="flex size-9 items-center justify-center rounded-lg bg-primary/5 cursor-pointer">
+                            <button aria-label="Close" onClick={() => setShowOrderCheck(false)} className="flex size-9 items-center justify-center rounded-lg bg-primary/5 cursor-pointer">
                                 <span className="material-symbols-outlined">close</span>
                             </button>
                         </div>
@@ -1153,7 +1138,7 @@ const TableView = () => {
                                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-400">Payment workspace</p>
                                 <h2 className="mt-1 text-3xl font-black">{table.name}</h2>
                             </div>
-                            <button onClick={() => setShowPayment(false)} className="flex size-11 items-center justify-center rounded-xl border border-white/10 bg-white/5 cursor-pointer">
+                            <button aria-label="Close" onClick={() => setShowPayment(false)} className="flex size-11 items-center justify-center rounded-xl border border-white/10 bg-white/5 cursor-pointer">
                                 <span className="material-symbols-outlined">close</span>
                             </button>
                         </div>
@@ -1212,7 +1197,6 @@ const TableView = () => {
                                     <>
                                         <div className="mt-6">
                                             <div className="mb-3 flex items-center gap-2 rounded-lg bg-red-500/10 px-3 py-2 text-xs font-bold uppercase tracking-wide text-red-300">
-                                                <span className="material-symbols-outlined text-sm">lock</span>
                                                 Bill locked · Items and vouchers disabled
                                             </div>
                                             <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Payment method</p>
@@ -1325,9 +1309,6 @@ const TableView = () => {
                         className="w-full max-w-md rounded-3xl border border-emerald-500/30 bg-background-dark p-7 text-center shadow-2xl"
                         onClick={event => event.stopPropagation()}
                     >
-                        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
-                            <span className="material-symbols-outlined text-3xl">payments</span>
-                        </div>
                         <p className="mt-5 text-xs font-black uppercase tracking-[0.2em] text-slate-500">Change due</p>
                         <p className="mt-2 text-4xl font-black text-emerald-400">
                             {formatCurrency(Number(cashReceived) - payableTotal)} <span className="text-sm text-slate-500">VND</span>
@@ -1344,7 +1325,6 @@ const TableView = () => {
                         </div>
                         {paymentError && (
                             <div className="mt-4 flex items-start gap-3 rounded-xl border border-red-500/35 bg-red-500/10 p-3 text-left text-sm text-red-300">
-                                <span className="material-symbols-outlined text-xl">error</span>
                                 <p>{paymentError}</p>
                             </div>
                         )}
@@ -1393,15 +1373,12 @@ const TableView = () => {
                     <div className="bg-background-dark border border-primary/20 rounded-xl p-6 w-[520px] max-w-[90vw] max-h-[80vh] flex flex-col" onClick={e => e.stopPropagation()}>
                         <div className="flex items-center justify-between mb-5">
                             <div className="flex items-center gap-3">
-                                <div className="size-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                                    <span className="material-symbols-outlined text-primary">swap_horiz</span>
-                                </div>
                                 <div>
                                     <h3 className="text-lg font-bold">Transfer Table</h3>
                                     <p className="text-xs text-slate-500">Select an empty table to transfer to</p>
                                 </div>
                             </div>
-                            <button onClick={() => setShowTableSwitcher(false)} className="size-8 rounded-lg bg-primary/5 flex items-center justify-center hover:bg-primary/10 cursor-pointer transition-colors">
+                            <button aria-label="Close" onClick={() => setShowTableSwitcher(false)} className="size-8 rounded-lg bg-primary/5 flex items-center justify-center hover:bg-primary/10 cursor-pointer transition-colors">
                                 <span className="material-symbols-outlined text-sm text-slate-400">close</span>
                             </button>
                         </div>
@@ -1412,7 +1389,7 @@ const TableView = () => {
                                     (groups[zoneName] ||= []).push(t);
                                     return groups;
                                 }, {})).map(([zoneName, zoneTables]) => <section key={zoneName}>
-                                    <div className="mb-2 flex items-center gap-2"><span className="material-symbols-outlined text-base text-primary">location_on</span><h4 className="text-sm font-black text-white">{zoneName}</h4><span className="text-xs text-slate-500">{zoneTables.filter(t => t.status === 'Ready').length} available</span></div>
+                                    <div className="mb-2 flex items-center gap-2"><h4 className="text-sm font-black text-white">{zoneName}</h4><span className="text-xs text-slate-500">{zoneTables.filter(t => t.status === 'Ready').length} available</span></div>
                                     <div className="grid grid-cols-4 gap-2">{zoneTables.map(t => {
                                         const isReady = t.status === 'Ready';
                                         return <button key={t.id} disabled={!isReady} onClick={async () => {
@@ -1476,9 +1453,6 @@ const TableView = () => {
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setShowGuestEdit(false)}>
                     <div className="bg-background-dark border border-primary/20 rounded-xl p-6 w-[380px] max-w-[90vw]" onClick={e => e.stopPropagation()}>
                         <div className="flex items-center gap-3 mb-5">
-                            <div className="size-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                                <span className="material-symbols-outlined text-primary">groups</span>
-                            </div>
                             <div>
                                 <h3 className="text-lg font-bold">Guest Count</h3>
                                 <p className="text-xs text-slate-500">Update guests for <span className="text-primary font-semibold">{table.name}</span></p>
@@ -1508,7 +1482,6 @@ const TableView = () => {
                                         : 'bg-primary/5 border-primary/15 text-slate-300 hover:border-primary/40 hover:bg-primary/10'
                                 }`}
                             >
-                                <span className="material-symbols-outlined text-sm">celebration</span>
                                 Party
                             </button>
                         </div>
@@ -1542,7 +1515,6 @@ const TableView = () => {
                                         : 'bg-slate-700 text-slate-500 cursor-not-allowed'
                                 }`}
                             >
-                                <span className="material-symbols-outlined text-sm">check</span>
                                 Update
                             </button>
                         </div>
@@ -1555,9 +1527,6 @@ const TableView = () => {
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setShowNationalityEdit(false)}>
                     <div className="bg-background-dark border border-primary/20 rounded-xl p-6 w-[380px] max-w-[90vw]" onClick={e => e.stopPropagation()}>
                         <div className="flex items-center gap-3 mb-5">
-                            <div className="size-10 rounded-full bg-sky-500/10 flex items-center justify-center flex-shrink-0">
-                                <span className="material-symbols-outlined text-sky-400">flag</span>
-                            </div>
                             <div>
                                 <h3 className="text-lg font-bold">Nationality</h3>
                                 <p className="text-xs text-slate-500">Update nationality for <span className="text-primary font-semibold">{table.name}</span></p>
@@ -1602,7 +1571,6 @@ const TableView = () => {
                                 }}
                                 className="flex-1 py-2.5 rounded-lg text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer bg-sky-500 text-white hover:bg-sky-600 shadow-lg shadow-sky-500/25"
                             >
-                                <span className="material-symbols-outlined text-sm">check</span>
                                 Update
                             </button>
                         </div>
@@ -1615,9 +1583,6 @@ const TableView = () => {
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setShowNoteEdit(false)}>
                     <div className="bg-background-dark border border-primary/20 rounded-xl p-6 w-[380px] max-w-[90vw]" onClick={e => e.stopPropagation()}>
                         <div className="flex items-center gap-3 mb-5">
-                            <div className="size-10 rounded-full bg-amber-500/10 flex items-center justify-center flex-shrink-0">
-                                <span className="material-symbols-outlined text-amber-400">star</span>
-                            </div>
                             <div>
                                 <h3 className="text-lg font-bold">Special Note</h3>
                                 <p className="text-xs text-slate-500">Update note for <span className="text-primary font-semibold">{table.name}</span></p>
@@ -1636,7 +1601,6 @@ const TableView = () => {
                                             isActive ? colors.active : colors.idle
                                         }`}
                                     >
-                                        <span className="material-symbols-outlined text-lg">{s.icon}</span>
                                         {s.label}
                                     </button>
                                 );
@@ -1666,7 +1630,6 @@ const TableView = () => {
                                 }}
                                 className="flex-1 py-2.5 rounded-lg text-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer bg-amber-500 text-white hover:bg-amber-600 shadow-lg shadow-amber-500/25"
                             >
-                                <span className="material-symbols-outlined text-sm">check</span>
                                 Update
                             </button>
                         </div>
@@ -1686,7 +1649,7 @@ const TableView = () => {
                                 </h3>
                                 <p className="mt-1 text-xs text-slate-500">{activeNoteCategories.join(' · ') || 'General'}</p>
                             </div>
-                            <button onClick={() => setNoteProductIds([])} className="flex size-8 cursor-pointer items-center justify-center rounded-lg bg-primary/5 text-slate-400 hover:bg-primary/10 hover:text-white">
+                            <button aria-label="Close" onClick={() => setNoteProductIds([])} className="flex size-8 cursor-pointer items-center justify-center rounded-lg bg-primary/5 text-slate-400 hover:bg-primary/10 hover:text-white">
                                 <span className="material-symbols-outlined text-lg">close</span>
                             </button>
                         </div>
@@ -1755,9 +1718,6 @@ const TableView = () => {
                             ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
                             : 'bg-red-500/15 border-red-500/30 text-red-400'
                     }`}>
-                        <span className="material-symbols-outlined text-base">
-                            {toast.type === 'success' ? 'check_circle' : 'error'}
-                        </span>
                         <span className="text-sm font-medium">{toast.message}</span>
                         <button onClick={() => setToast(null)} aria-label="Dismiss notification" className="ml-1 grid size-8 place-items-center opacity-70 hover:opacity-100 cursor-pointer">
                             <span className="material-symbols-outlined text-xs">close</span>

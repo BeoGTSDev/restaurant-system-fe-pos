@@ -8,7 +8,6 @@ const AppSelect = ({
     placeholder = 'Select an option',
     className = '',
     disabled = false,
-    icon = 'tune',
     ariaLabel
 }) => {
     const [open, setOpen] = useState(false);
@@ -52,7 +51,6 @@ const AppSelect = ({
             onClick={() => setOpen(current => !current)}
             className={`flex h-full min-h-11 w-full items-center gap-2 rounded-xl border px-3 text-left text-sm outline-none transition ${open ? 'border-primary bg-primary/[.07] shadow-[0_0_0_3px_color-mix(in_srgb,var(--primary)_16%,transparent)]' : 'border-slate-200 bg-slate-panel hover:border-primary hover:bg-primary/[.04]'} disabled:cursor-not-allowed disabled:opacity-40`}
         >
-            <span className="material-symbols-outlined shrink-0 text-[18px] text-slate-500">{icon}</span>
             <span className={`min-w-0 flex-1 truncate ${selected ? 'text-slate-200' : 'text-slate-500'}`}>{selected?.label || placeholder}</span>
             <span className={`material-symbols-outlined shrink-0 text-[20px] text-slate-500 transition-transform ${open ? 'rotate-180 text-primary' : ''}`}>expand_more</span>
         </button>

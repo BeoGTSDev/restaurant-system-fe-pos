@@ -35,7 +35,7 @@ const Transfers = () => {
         <h2 className="mt-2 text-3xl font-bold text-white">Transfers</h2>
         <div className="mt-6 grid grid-cols-3 gap-3 rounded-2xl border border-white/10 bg-slate-panel p-2">
             {tabs.map(tab => <button key={tab.key} onClick={() => setActive(tab.key)} className={`flex h-12 items-center justify-center gap-2 rounded-xl text-sm font-bold ${active === tab.key ? 'bg-primary text-white' : 'text-slate-400 hover:bg-white/5'}`}>
-                <span className="material-symbols-outlined text-lg">{tab.icon}</span>{tab.label}
+                {tab.label}
             </button>)}
         </div>
         {error && <p className="mt-5 text-red-300">{error}</p>}

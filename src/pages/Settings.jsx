@@ -150,7 +150,7 @@ const Settings = () => {
                         <button disabled={busy} onClick={saveMovement} className="mt-4 rounded-xl bg-primary px-6 py-3 text-sm font-bold text-white disabled:opacity-50">Record Cash {movementType}</button>
                     </div>
                     <div className="border-t border-white/10">
-                        {(summary?.movements || []).length === 0 ? <p className="p-5 text-sm text-slate-500">No cash movements today.</p> : summary.movements.map(item => <div key={item.id} className="px-5 py-3 border-b border-white/5 flex items-center gap-4"><span className={`material-symbols-outlined ${item.type === 'in' ? 'text-emerald-400' : 'text-red-400'}`}>{item.type === 'in' ? 'south_west' : 'north_east'}</span><div className="flex-1"><p className="text-sm text-white">{item.reason}</p><p className="text-xs text-slate-500">{new Date(item.createdAt).toLocaleString()}</p></div><b className={item.type === 'in' ? 'text-emerald-400' : 'text-red-400'}>{item.type === 'in' ? '+' : '-'}{money(item.amount)}</b></div>)}
+                        {(summary?.movements || []).length === 0 ? <p className="p-5 text-sm text-slate-500">No cash movements today.</p> : summary.movements.map(item => <div key={item.id} className="px-5 py-3 border-b border-white/5 flex items-center gap-4"><div className="flex-1"><p className="text-sm text-white">{item.reason}</p><p className="text-xs text-slate-500">{new Date(item.createdAt).toLocaleString()}</p></div><b className={item.type === 'in' ? 'text-emerald-400' : 'text-red-400'}>{item.type === 'in' ? '+' : '-'}{money(item.amount)}</b></div>)}
                     </div>
                 </section>
                 <section className="bill-configuration-panel rounded-2xl border border-white/10 bg-slate-panel p-5">
@@ -165,7 +165,6 @@ const Settings = () => {
                 </div>
 
                 <aside className="close-day-panel rounded-2xl border border-red-500/20 bg-red-500/[0.06] p-5 h-fit">
-                    <span className="material-symbols-outlined text-red-400 text-3xl">lock_clock</span>
                     <h3 className="font-bold text-lg mt-4">Close Business Day</h3>
                     <p className="text-xs leading-relaxed text-slate-400 mt-2">Close all orders and staff shifts, then count actual drawer cash. The system records any shortage or surplus.</p>
                     <p className="text-xs text-slate-500 mt-4">Opened: {day?.startedAt ? new Date(day.startedAt).toLocaleString() : '—'}</p>

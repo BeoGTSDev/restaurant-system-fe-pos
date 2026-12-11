@@ -20,7 +20,7 @@ const statusConfig = {
 
 const defaultStatus = { color: 'slate', label: 'Unknown', bgHeader: 'bg-slate-500/10', borderCircle: 'border-slate-500/30', badgeBg: 'bg-slate-500', subtitle: '' };
 
-const noteIcon = { VIP: 'star', BIRTHDAY: 'cake', ANNIVERSARY: 'favorite', BUSINESS: 'work' };
+const noteShortLabel = { VIP: 'VIP', BIRTHDAY: 'Birthday', ANNIVERSARY: 'Anniv.', BUSINESS: 'Business' };
 const noteColor = { VIP: 'text-amber-400', BIRTHDAY: 'text-pink-400', ANNIVERSARY: 'text-red-400', BUSINESS: 'text-blue-400' };
 const natLabel = { VN: 'VN', US: 'EN', JP: 'JP', KR: 'KR', CN: 'CN', FR: 'FR', TH: 'TH', RU: 'RU', OTHER: 'Other', Vietnamese: 'VN', American: 'EN', Japanese: 'JP', Korean: 'KR', Chinese: 'CN' };
 
@@ -310,7 +310,6 @@ const Tables = () => {
                 </div>
                 <div className="flex items-center gap-4">
                     <div className="relative">
-                        <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">search</span>
                         <input
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
@@ -324,7 +323,6 @@ const Tables = () => {
                             onClick={() => setShowAddMenu(true)}
                             className="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-sm font-medium transition-all cursor-pointer"
                         >
-                            <span className="material-symbols-outlined text-sm">add</span>
                             Add
                         </button>
                     )}
@@ -402,16 +400,15 @@ const Tables = () => {
                                         {isOccupied && (
                                             <div className="grid min-h-9 grid-cols-3 items-center gap-1 rounded-lg bg-white/[0.03] px-2 py-1.5 mb-2 text-xs leading-tight">
                                                 <span className="inline-flex min-w-0 items-center gap-1 overflow-hidden text-slate-300">
-                                                    <span className="material-symbols-outlined text-xs text-slate-500">groups</span>
                                                     {table.guestCount || '—'}
                                                 </span>
                                                 <span className="inline-flex min-w-0 items-center justify-center gap-1 whitespace-normal break-words text-center text-slate-300">
                                                     {natLabel[table.nationality] || '—'}
                                                 </span>
                                                 <span className="inline-flex items-center justify-end">
-                                                    {table.specialNote && table.specialNote !== 'NONE' && noteIcon[table.specialNote] ? (
-                                                        <span className={`material-symbols-outlined text-sm ${noteColor[table.specialNote] || 'text-slate-400'}`}>
-                                                            {noteIcon[table.specialNote]}
+                                                    {table.specialNote && table.specialNote !== 'NONE' && noteShortLabel[table.specialNote] ? (
+                                                        <span className={`truncate text-xs font-bold ${noteColor[table.specialNote] || 'text-slate-400'}`}>
+                                                            {noteShortLabel[table.specialNote]}
                                                         </span>
                                                     ) : (
                                                         <span className="text-slate-500">—</span>
@@ -428,7 +425,6 @@ const Tables = () => {
                     </div>
                 ) : (
                     <div className="flex flex-col items-center justify-center h-full text-slate-500 gap-3">
-                        <span className="material-symbols-outlined text-5xl">table_restaurant</span>
                         <p className="text-sm">No tables found</p>
                         <button
                             onClick={() => { setNewTableZone(activeZone !== 'all' ? activeZone : ''); setShowAddTable(true); }}
@@ -465,7 +461,6 @@ const Tables = () => {
                     disabled={actionLoading === 'refresh'}
                     className="px-4 py-2 text-sm font-semibold bg-primary text-white rounded-lg hover:bg-primary/90 cursor-pointer flex items-center gap-2"
                 >
-                    <span className={`material-symbols-outlined text-sm ${actionLoading === 'refresh' ? 'animate-spin' : ''}`}>refresh</span>
                     {actionLoading === 'refresh' ? 'Refreshing...' : 'Refresh'}
                 </button>
             </footer>
@@ -476,8 +471,8 @@ const Tables = () => {
                         <h3 className="text-lg font-bold">Add to table layout</h3>
                         <p className="mt-1 text-xs text-slate-500">Choose what you want to create.</p>
                         <div className="mt-5 grid grid-cols-2 gap-3">
-                            <button onClick={() => { setShowAddMenu(false); setNewTableZone(activeZone !== 'all' ? activeZone : ''); setShowAddTable(true); }} className="flex min-h-28 flex-col items-center justify-center rounded-xl border border-primary/20 bg-primary/5 font-bold hover:bg-primary/15"><span className="material-symbols-outlined mb-2 text-3xl text-primary">table_restaurant</span>New Table</button>
-                            <button onClick={() => { setShowAddMenu(false); setShowAddZone(true); }} className="flex min-h-28 flex-col items-center justify-center rounded-xl border border-primary/20 bg-primary/5 font-bold hover:bg-primary/15"><span className="material-symbols-outlined mb-2 text-3xl text-primary">meeting_room</span>New Area</button>
+                            <button onClick={() => { setShowAddMenu(false); setNewTableZone(activeZone !== 'all' ? activeZone : ''); setShowAddTable(true); }} className="flex min-h-28 flex-col items-center justify-center rounded-xl border border-primary/20 bg-primary/5 font-bold hover:bg-primary/15">New Table</button>
+                            <button onClick={() => { setShowAddMenu(false); setShowAddZone(true); }} className="flex min-h-28 flex-col items-center justify-center rounded-xl border border-primary/20 bg-primary/5 font-bold hover:bg-primary/15">New Area</button>
                         </div>
                     </div>
                 </div>
@@ -489,9 +484,6 @@ const Tables = () => {
                     <div className="open-table-modal bg-background-dark border border-primary/20 rounded-xl p-6 w-[480px] max-w-[90vw] max-h-[90vh] overflow-y-auto hide-scrollbar" onClick={e => e.stopPropagation()}>
                         {/* Header */}
                         <div className="open-table-modal__header flex items-center gap-3 mb-5">
-                            <div className="size-10 rounded-full bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
-                                <span className="material-symbols-outlined text-emerald-500">person_add</span>
-                            </div>
                             <div>
                                 <h3 className="text-lg font-bold">Open Table</h3>
                                 <p className="text-xs text-slate-500">Setting up <span className="text-primary font-semibold">{openTableName}</span></p>
@@ -501,7 +493,6 @@ const Tables = () => {
                         {/* Guest Count */}
                         <div className="open-table-modal__section mb-5">
                             <label className="text-xs font-bold text-slate-400 uppercase block mb-2 flex items-center gap-1.5">
-                                <span className="material-symbols-outlined text-sm">groups</span>
                                 Number of Guests <span className="text-red-400">*</span>
                             </label>
                             <div className="grid grid-cols-6 gap-2">
@@ -528,13 +519,11 @@ const Tables = () => {
                                             : 'bg-primary/5 border-primary/15 text-slate-300 hover:border-primary/40 hover:bg-primary/10'
                                     }`}
                                 >
-                                    <span className="material-symbols-outlined text-sm">celebration</span>
                                     Party
                                 </button>
                             </div>
                             {guestCount === 'Party' && (
                                 <p className="text-xs text-amber-400 mt-1.5 flex items-center gap-1">
-                                    <span className="material-symbols-outlined text-xs">info</span>
                                     Party mode: 10+ guests — banquet service
                                 </p>
                             )}
@@ -543,7 +532,6 @@ const Tables = () => {
                         {/* Nationality */}
                         <div className="open-table-modal__section mb-5">
                             <label className="text-xs font-bold text-slate-400 uppercase block mb-2 flex items-center gap-1.5">
-                                <span className="material-symbols-outlined text-sm">public</span>
                                 Nationality
                             </label>
                             <div className="grid grid-cols-3 gap-2">
@@ -568,7 +556,6 @@ const Tables = () => {
                         {/* Special Note */}
                         <div className="open-table-modal__section mb-6">
                             <label className="text-xs font-bold text-slate-400 uppercase block mb-2 flex items-center gap-1.5">
-                                <span className="material-symbols-outlined text-sm">edit_note</span>
                                 Special Note
                             </label>
                             <div className="grid grid-cols-5 gap-2">
@@ -583,9 +570,6 @@ const Tables = () => {
                                                 : 'bg-primary/5 border-primary/15 text-slate-400 hover:border-primary/40 hover:bg-primary/10'
                                         }`}
                                     >
-                                        <span className={`material-symbols-outlined text-base ${
-                                            specialNote === s.value ? noteColorMap[s.color].icon : ''
-                                        }`}>{s.icon}</span>
                                         <span className="w-full min-w-0 whitespace-normal text-center text-xs leading-tight">{s.label}</span>
                                     </button>
                                 ))}
@@ -611,7 +595,6 @@ const Tables = () => {
                                         : 'bg-slate-700 text-slate-500 cursor-not-allowed'
                                 }`}
                             >
-                                <span className="material-symbols-outlined text-sm">door_open</span>
                                 Open Table
                             </button>
                         </div>
@@ -624,7 +607,6 @@ const Tables = () => {
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => { setShowAddTable(false); setZoneDropdownOpen(false); }}>
                     <div className="bg-background-dark border border-primary/20 rounded-xl p-6 w-[400px] max-w-[90vw]" onClick={e => e.stopPropagation()}>
                         <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
-                            <span className="material-symbols-outlined text-primary">add_circle</span>
                             Add New Table
                         </h3>
                         <form onSubmit={handleAddTable} className="space-y-4">
@@ -657,7 +639,6 @@ const Tables = () => {
                                                 onClick={() => { setNewTableZone(''); setZoneDropdownOpen(false); }}
                                                 className={`px-4 py-2.5 text-sm cursor-pointer flex items-center gap-2 transition-colors ${!newTableZone ? 'bg-primary/10 text-primary' : 'hover:bg-primary/5 text-slate-400'}`}
                                             >
-                                                <span className="material-symbols-outlined text-sm">block</span>
                                                 No Zone
                                             </div>
                                             {zones.map(z => (
@@ -666,7 +647,6 @@ const Tables = () => {
                                                     onClick={() => { setNewTableZone(String(z.id)); setZoneDropdownOpen(false); }}
                                                     className={`px-4 py-2.5 text-sm cursor-pointer flex items-center gap-2 transition-colors ${String(newTableZone) === String(z.id) ? 'bg-primary/10 text-primary' : 'hover:bg-primary/5 text-slate-300'}`}
                                                 >
-                                                    <span className="material-symbols-outlined text-sm">location_on</span>
                                                     {z.name}
                                                 </div>
                                             ))}
@@ -692,7 +672,6 @@ const Tables = () => {
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setShowAddZone(false)}>
                     <div className="bg-background-dark border border-primary/20 rounded-xl p-6 w-[400px] max-w-[90vw]" onClick={e => e.stopPropagation()}>
                         <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
-                            <span className="material-symbols-outlined text-primary">add_circle</span>
                             Add New Zone
                         </h3>
                         <form onSubmit={handleAddZone} className="space-y-4">
@@ -729,7 +708,7 @@ const Tables = () => {
             )}
 
             {/* Toast Notification */}
-            {qrPreview && <div className="fixed inset-0 z-[70] grid place-items-center bg-black/70 p-4 backdrop-blur-sm" onClick={() => setQrPreview(null)}><div className="w-full max-w-md rounded-2xl border border-white/10 bg-background-dark p-6 text-center shadow-2xl" onClick={event => event.stopPropagation()}><div className="flex items-start justify-between text-left"><div><p className="text-xs font-bold uppercase tracking-wider text-primary">Customer ordering QR</p><h3 className="mt-1 text-2xl font-black text-white">{qrPreview.table.name}</h3></div><button onClick={() => setQrPreview(null)} className="material-symbols-outlined grid size-9 place-items-center rounded-xl text-slate-500 hover:bg-white/5">close</button></div><div className="mx-auto mt-5 w-fit rounded-2xl bg-white p-3"><img src={qrPreview.image} alt={`QR code for ${qrPreview.table.name}`} className="size-64" /></div><div className={`mx-auto mt-4 w-fit rounded-full px-3 py-1 text-xs font-black uppercase ${qrPreview.table.qrSessionActive ? 'bg-emerald-500/10 text-emerald-400' : 'bg-slate-500/10 text-slate-500'}`}>{qrPreview.table.qrSessionActive ? 'Session active · guests can join' : 'Session closed · open table to enable'}</div><p className="mt-3 break-all text-xs text-slate-600">{qrPreview.url}</p><button onClick={() => navigator.clipboard?.writeText(qrPreview.url).then(() => showToast('QR link copied', 'success'))} className="mt-4 h-11 w-full rounded-xl bg-primary text-sm font-bold text-white">Copy customer link</button></div></div>}
+            {qrPreview && <div className="fixed inset-0 z-[70] grid place-items-center bg-black/70 p-4 backdrop-blur-sm" onClick={() => setQrPreview(null)}><div className="w-full max-w-md rounded-2xl border border-white/10 bg-background-dark p-6 text-center shadow-2xl" onClick={event => event.stopPropagation()}><div className="flex items-start justify-between text-left"><div><p className="text-xs font-bold uppercase tracking-wider text-primary">Customer ordering QR</p><h3 className="mt-1 text-2xl font-black text-white">{qrPreview.table.name}</h3></div><button aria-label="Close" onClick={() => setQrPreview(null)} className="material-symbols-outlined grid size-9 place-items-center rounded-xl text-slate-500 hover:bg-white/5">close</button></div><div className="mx-auto mt-5 w-fit rounded-2xl bg-white p-3"><img src={qrPreview.image} alt={`QR code for ${qrPreview.table.name}`} className="size-64" /></div><div className={`mx-auto mt-4 w-fit rounded-full px-3 py-1 text-xs font-black uppercase ${qrPreview.table.qrSessionActive ? 'bg-emerald-500/10 text-emerald-400' : 'bg-slate-500/10 text-slate-500'}`}>{qrPreview.table.qrSessionActive ? 'Session active · guests can join' : 'Session closed · open table to enable'}</div><p className="mt-3 break-all text-xs text-slate-600">{qrPreview.url}</p><button onClick={() => navigator.clipboard?.writeText(qrPreview.url).then(() => showToast('QR link copied', 'success'))} className="mt-4 h-11 w-full rounded-xl bg-primary text-sm font-bold text-white">Copy customer link</button></div></div>}
 
             {toast && (
                 <div className="fixed left-1/2 top-5 z-[100] -translate-x-1/2 animate-slide-in">
@@ -738,11 +717,8 @@ const Tables = () => {
                             ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
                             : 'bg-red-500/15 border-red-500/30 text-red-400'
                     }`}>
-                        <span className="material-symbols-outlined text-base">
-                            {toast.type === 'success' ? 'check_circle' : 'error'}
-                        </span>
                         <span className="text-xs font-medium">{toast.message}</span>
-                        <button onClick={() => setToast(null)} className="ml-1 opacity-60 hover:opacity-100 cursor-pointer">
+                        <button aria-label="Close" onClick={() => setToast(null)} className="ml-1 opacity-60 hover:opacity-100 cursor-pointer">
                             <span className="material-symbols-outlined text-xs">close</span>
                         </button>
                     </div>
@@ -754,9 +730,6 @@ const Tables = () => {
                 <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[60]">
                     <div className="bg-background-dark border border-primary/20 rounded-xl p-6 w-[380px] max-w-[90vw] shadow-2xl">
                         <div className="flex items-center gap-3 mb-4">
-                            <div className="size-10 rounded-full bg-teal-500/10 flex items-center justify-center flex-shrink-0">
-                                <span className="material-symbols-outlined text-teal-400">table_restaurant</span>
-                            </div>
                             <h3 className="text-lg font-bold">Table Paid</h3>
                         </div>
                         <p className="text-sm text-slate-400 mb-6">{confirmDialog.message}</p>
