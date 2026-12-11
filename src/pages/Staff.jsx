@@ -290,15 +290,17 @@ const StaffRow = ({ user, onToggle, onContextMenu, toggling }) => {
 
 // This screen step handles staff form, uses current page data, and updates the UI or backend result.
 const StaffForm = ({ form, roles, editingId, saving, error, onChange, onSubmit, onClose }) => <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4 backdrop-blur-sm" onClick={onClose}>
-    <div className="relative w-full max-w-xl overflow-visible rounded-2xl border border-primary/30 bg-slate-panel shadow-2xl" onClick={event => event.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-white/[.07] px-5 py-4"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-primary">Staff account</p><h3 className="mt-1 text-xl font-black text-white">{editingId ? 'Edit staff' : 'Add new staff'}</h3></div><button aria-label="Close" onClick={onClose} className="material-symbols-outlined grid size-9 place-items-center rounded-xl text-slate-500 hover:bg-white/5 hover:text-white">close</button></div>
+    <div className="relative w-full max-w-lg overflow-visible rounded-2xl border border-primary/30 bg-slate-panel shadow-2xl" onClick={event => event.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-white/[.07] px-5 py-4"><h3 className="text-xl font-black text-white">{editingId ? 'Edit staff' : 'Add new staff'}</h3><button aria-label="Close" onClick={onClose} className="material-symbols-outlined grid size-9 place-items-center rounded-xl text-slate-500 hover:bg-white/5 hover:text-white">close</button></div>
         <form onSubmit={onSubmit}>
             <div className="grid gap-4 p-5 sm:grid-cols-2">
-                <Field label="Full name" className="sm:col-span-2"><input autoFocus required name="fullName" value={form.fullName} onChange={onChange} className="staff-field" placeholder="Enter full name" /></Field>
-                <Field label="Email" hint="Suggested from name; you can edit it"><input required name="email" type="email" value={form.email} onChange={onChange} className="staff-field" placeholder="name@rms.com" /></Field>
-                <Field label="Staff code" hint={editingId ? 'Must remain unique' : 'Generated automatically'}><div className="relative"><input required name="staffCode" value={form.staffCode} onChange={onChange} className="staff-field pr-10 font-mono tracking-widest" placeholder="Generating..." /></div></Field>
-                <Field label="Role"><AppSelect value={form.roleId} onChange={value => onChange({ target: { name: 'roleId', value } })} options={roles.map(role => ({ value: role.id, label: role.label || role.name }))} placeholder="Select a role" icon="work" /></Field>
-                <Field label={editingId ? 'New PIN' : '4-digit PIN'} hint={editingId ? 'Leave blank to keep current PIN' : 'Required for staff login'}><input name="pin" value={form.pin} onChange={onChange} inputMode="numeric" maxLength={4} type="password" className="staff-field tracking-[.5em]" placeholder="••••" /></Field>
+                <Field label="Full name"><input autoFocus required name="fullName" value={form.fullName} onChange={onChange} className="staff-field" placeholder="Enter full name" /></Field>
+                <Field label="Email"><input required name="email" type="email" value={form.email} onChange={onChange} className="staff-field" placeholder="name@rms.com" /></Field>
+                <div className="grid gap-4 sm:col-span-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                    <Field label="Role"><AppSelect value={form.roleId} onChange={value => onChange({ target: { name: 'roleId', value } })} options={roles.map(role => ({ value: role.id, label: role.label || role.name }))} placeholder="Select a role" /></Field>
+                    <Field label="Staff code"><input required name="staffCode" value={form.staffCode} onChange={onChange} className="staff-field font-mono tracking-widest" placeholder="Generating..." /></Field>
+                    <Field label={editingId ? 'New PIN' : '4-digit PIN'}><input name="pin" value={form.pin} onChange={onChange} inputMode="numeric" maxLength={4} type="password" className="staff-field tracking-[.5em]" placeholder={editingId ? 'Keep current' : '••••'} /></Field>
+                </div>
                 {error && <div className="sm:col-span-2 rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm text-red-300">{error}</div>}
             </div>
             <div className="flex gap-2 border-t border-white/[.07] px-5 py-4"><button type="button" onClick={onClose} className="h-11 flex-1 rounded-xl border border-white/10 text-sm font-bold text-slate-300">Cancel</button><button disabled={saving} className="h-11 flex-1 rounded-xl bg-primary text-sm font-bold text-white disabled:opacity-50">{saving ? 'Saving...' : editingId ? 'Save changes' : 'Create staff'}</button></div>
