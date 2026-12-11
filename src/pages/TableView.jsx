@@ -981,13 +981,14 @@ const TableView = () => {
                                     setSelectedAllergies(existing);
                                     setShowAllergyPopup(true);
                                 }}
-                                className={`flex h-9 w-full items-center justify-center gap-2 rounded-lg border text-xs font-black uppercase tracking-wide cursor-pointer ${
+                                title={table.allergyNote?.startsWith('ALLERGY:') ? table.allergyNote : undefined}
+                                className={`flex min-h-9 w-full items-center justify-center gap-2 rounded-lg border px-3 py-1.5 text-center text-xs font-black uppercase leading-snug tracking-wide cursor-pointer ${
                                     table.allergyNote?.startsWith('ALLERGY:')
                                         ? 'border-red-500/50 bg-red-500/20 text-red-300 ring-2 ring-red-500/30'
                                         : 'border-amber-500/25 bg-amber-500/10 text-amber-400 hover:bg-amber-500/15'
                                 }`}
                             >
-                                {table.allergyNote?.startsWith('ALLERGY:') ? table.allergyNote : 'Add customer allergy alert'}
+                                <span className="line-clamp-2 min-w-0">{table.allergyNote?.startsWith('ALLERGY:') ? table.allergyNote : 'Add customer allergy alert'}</span>
                             </button>
                             <div className="flex items-center justify-between mb-2">
                                 <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
