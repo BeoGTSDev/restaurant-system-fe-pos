@@ -3,9 +3,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useTheme } from './useTheme';
 
 const options = [
-  ['system', 'computer', 'System'],
-  ['light', 'light_mode', 'Light'],
-  ['dark', 'dark_mode', 'Dark']
+  ['system', 'System'],
+  ['light', 'Light'],
+  ['dark', 'Dark']
 ];
 
 export default function ThemeSwitcher() {
@@ -26,8 +26,8 @@ export default function ThemeSwitcher() {
       <span className="material-symbols-outlined" aria-hidden="true">{resolvedTheme === 'dark' ? 'dark_mode' : 'light_mode'}</span>
     </button>
     {open && <div className="theme-switcher__menu" role="menu" aria-label="Choose appearance">
-      {options.map(([value, icon, label]) => <button key={value} type="button" role="menuitemradio" aria-checked={theme === value} onClick={() => { setTheme(value); setOpen(false); }}>
-        <span className="material-symbols-outlined" aria-hidden="true">{icon}</span> {label}
+      {options.map(([value, label]) => <button key={value} type="button" role="menuitemradio" aria-checked={theme === value} onClick={() => { setTheme(value); setOpen(false); }}>
+         {label}
       </button>)}
     </div>}
   </div>;

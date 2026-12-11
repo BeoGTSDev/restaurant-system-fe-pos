@@ -12,7 +12,7 @@ const resolveTheme = (theme) => theme === 'system'
 export function ThemeProvider({ children }) {
   const [theme, setThemeState] = useState(() => {
     const stored = localStorage.getItem(STORAGE_KEY);
-    return validThemes.includes(stored) ? stored : 'system';
+    return validThemes.includes(stored) ? stored : 'light';
   });
   const [resolvedTheme, setResolvedTheme] = useState(() => resolveTheme(theme));
 

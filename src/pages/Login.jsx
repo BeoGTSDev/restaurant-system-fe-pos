@@ -127,13 +127,10 @@ const Login = () => {
     }`;
 
     // This screen step handles render field, uses current page data, and updates the UI or backend result.
-    const renderField = ({ name, label, type = 'text', placeholder, icon, inputMode, maxLength }) => (
+    const renderField = ({ name, label, type = 'text', placeholder, inputMode, maxLength }) => (
         <label className="block">
             <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">{label}</span>
             <span className="relative block">
-                <span className="material-symbols-outlined pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[20px] text-slate-500">
-                    {icon}
-                </span>
                 <input
                     name={name}
                     type={type === 'password' && showSecret ? 'text' : type}
@@ -176,7 +173,6 @@ const Login = () => {
 
                 {notice && (
                     <div role="alert" className={`mb-5 flex items-start gap-3 rounded-2xl px-4 py-3 text-sm ${notice.type === 'warning' ? 'border border-amber-400/20 bg-amber-400/10 text-amber-200' : 'border border-red-400/20 bg-red-400/10 text-red-300'}`}>
-                        <span className="material-symbols-outlined mt-0.5 text-[19px]">{notice.type === 'warning' ? 'schedule' : 'error'}</span>
                         <span>{notice.message}</span>
                     </div>
                 )}
@@ -184,13 +180,13 @@ const Login = () => {
                 <form onSubmit={handleSubmit} noValidate className="space-y-5">
                     {selectedRole === 'staff' ? (
                         <>
-                            {renderField({ name: 'staffCode', label: 'Staff Code', placeholder: 'Enter your staff code', icon: 'person' })}
-                            {renderField({ name: 'pin', label: '4-digit PIN', type: 'password', placeholder: 'Enter 4-digit PIN', icon: 'lock', inputMode: 'numeric', maxLength: 4 })}
+                            {renderField({ name: 'staffCode', label: 'Staff Code', placeholder: 'Enter your staff code' })}
+                            {renderField({ name: 'pin', label: '4-digit PIN', type: 'password', placeholder: 'Enter 4-digit PIN', inputMode: 'numeric', maxLength: 4 })}
                         </>
                     ) : (
                         <>
-                            {renderField({ name: 'email', label: 'Email Address', type: 'email', placeholder: roleMeta[selectedRole].emailHint, icon: 'person' })}
-                            {renderField({ name: 'password', label: 'Password', type: 'password', placeholder: 'Enter your password', icon: 'lock' })}
+                            {renderField({ name: 'email', label: 'Email Address', type: 'email', placeholder: roleMeta[selectedRole].emailHint })}
+                            {renderField({ name: 'password', label: 'Password', type: 'password', placeholder: 'Enter your password' })}
                         </>
                     )}
 

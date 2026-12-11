@@ -88,9 +88,6 @@ function App() {
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={cancelExit} />
           <div className="relative w-full max-w-md rounded-2xl border border-primary/20 bg-background-dark shadow-2xl animate-slide-in">
             <div className="px-6 py-5 border-b border-primary/10 flex items-center gap-3">
-              <div className="size-10 rounded-full bg-red-500/15 flex items-center justify-center">
-                <span className="material-symbols-outlined text-red-400">warning</span>
-              </div>
               <div>
                 <h3 className="text-lg font-bold text-white">Confirm Exit</h3>
                 <p className="text-xs text-slate-400">Pressing shortcut detected</p>

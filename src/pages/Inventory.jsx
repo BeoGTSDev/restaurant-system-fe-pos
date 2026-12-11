@@ -99,13 +99,13 @@ const Inventory = () => {
             <header className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.18em] text-primary">
-                        <span className="material-symbols-outlined text-base">warehouse</span>Supply management
+                        Supply management
                     </div>
                     <h2 className="mt-1 text-3xl font-black tracking-tight text-white">Ingredient Inventory</h2>
                     <p className="mt-1 text-sm text-slate-500">Track stock, recipe usage and replenishment in one place.</p>
                 </div>
                 <button onClick={openNewIngredient} className="flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-white shadow-lg shadow-primary/10 hover:brightness-110">
-                    <span className="material-symbols-outlined text-xl">add</span>Add ingredient
+                    Add ingredient
                 </button>
             </header>
 
@@ -118,13 +118,11 @@ const Inventory = () => {
                     { label: 'Stock alerts', value: alerts.length, icon: 'notification_important', color: alerts.length ? 'text-amber-300' : 'text-emerald-300' },
                     { label: 'Recipe links', value: data.ingredients.reduce((sum, item) => sum + (item.productLinks?.length || 0), 0), icon: 'restaurant_menu', color: 'text-primary' }
                 ].map(card => <div key={card.label} className="flex items-center gap-3 rounded-2xl border border-primary/20 bg-slate-panel p-4">
-                    <span className={`material-symbols-outlined grid size-10 place-items-center rounded-xl bg-white/[.05] ${card.color}`}>{card.icon}</span>
                     <div><p className={`text-2xl font-black leading-none ${card.color}`}>{card.value}</p><p className="mt-1 text-xs text-slate-500">{card.label}</p></div>
                 </div>)}
             </section>}
 
             {!data.ingredients.length ? <div className="mt-6 flex min-h-72 flex-col items-center justify-center rounded-2xl border border-dashed border-primary/40 bg-slate-panel px-6 text-center">
-                <span className="material-symbols-outlined text-6xl text-primary/60">inventory_2</span>
                 <h3 className="mt-4 text-xl font-bold text-white">No ingredients in inventory</h3>
                 <p className="mt-2 max-w-md text-sm text-slate-400">Create raw ingredients and connect them to menu recipes.</p>
                 <button onClick={openNewIngredient} className="mt-5 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white">Create first ingredient</button>
@@ -134,9 +132,8 @@ const Inventory = () => {
                         <div className="rounded-2xl border border-primary/20 bg-slate-panel">
                             <div className="flex flex-wrap items-center gap-3 border-b border-white/[.07] p-3">
                                 <label className="flex h-10 min-w-56 flex-1 items-center gap-2 rounded-xl border border-white/[.08] bg-black/15 px-3">
-                                    <span className="material-symbols-outlined text-xl text-slate-500">search</span>
                                     <input value={search} onChange={e => setSearch(e.target.value)} className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-slate-600" placeholder="Search ingredient, supplier or unit..." />
-                                    {search && <button onClick={() => setSearch('')} className="material-symbols-outlined text-lg text-slate-500">close</button>}
+                                    {search && <button aria-label="Clear search" onClick={() => setSearch('')} className="material-symbols-outlined text-lg text-slate-500">close</button>}
                                 </label>
                                 <span className="whitespace-nowrap px-2 text-xs font-bold text-slate-500">{visibleIngredients.length} result{visibleIngredients.length === 1 ? '' : 's'}</span>
                             </div>
@@ -144,7 +141,7 @@ const Inventory = () => {
                                 {categories.map(category => {
                                     const count = category === 'All' ? data.ingredients.length : data.ingredients.filter(item => (item.category || 'Other') === category).length;
                                     return <button key={category} onClick={() => setSelectedCategory(category)} className={`flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-xs font-bold transition ${selectedCategory === category ? 'bg-primary text-white' : 'text-slate-400 hover:bg-white/[.05] hover:text-white'}`}>
-                                        <span className="material-symbols-outlined text-base">{category === 'All' ? 'apps' : CATEGORY_ICONS[category] || CATEGORY_ICONS.Other}</span>{category}<span className={`rounded-md px-1.5 py-0.5 text-xs ${selectedCategory === category ? 'bg-black/20' : 'bg-white/[.05]'}`}>{count}</span>
+                                        {category}<span className={`rounded-md px-1.5 py-0.5 text-xs ${selectedCategory === category ? 'bg-black/20' : 'bg-white/[.05]'}`}>{count}</span>
                                     </button>;
                                 })}
                             </div>
@@ -158,13 +155,11 @@ const Inventory = () => {
                                     const near = !low && alerts.some(alert => alert.id === item.id);
                                     return <button key={item.id} onClick={() => openMovement(item)} className="grid w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-white/[.025] md:grid-cols-[minmax(190px,1.2fr)_130px_120px_minmax(170px,1fr)_44px] md:gap-4">
                                         <div className="flex min-w-0 items-center gap-3">
-                                            <span className="material-symbols-outlined grid size-10 shrink-0 place-items-center rounded-xl bg-white/[.045] text-xl text-slate-400">{CATEGORY_ICONS[item.category] || CATEGORY_ICONS.Other}</span>
                                             <div className="min-w-0"><h3 className="truncate text-sm font-bold text-white">{item.name}</h3><p className="truncate text-xs text-slate-500">{item.category || 'Other'} · {item.supplier || 'No supplier'}</p></div>
                                         </div>
                                         <div><span className={`text-xl font-black ${low ? 'text-red-400' : near ? 'text-amber-300' : 'text-white'}`}>{formatQuantity(item.quantity)}</span><span className="ml-1 text-xs font-bold text-slate-500">{item.unit}</span><p className="text-xs text-slate-600">Reorder at {formatQuantity(item.reorderLevel)}</p></div>
                                         <div><span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-black uppercase ${low ? 'bg-red-500/10 text-red-400' : near ? 'bg-amber-500/10 text-amber-300' : 'bg-emerald-500/10 text-emerald-400'}`}><span className="size-1.5 rounded-full bg-current" />{low ? 'Low stock' : near ? 'Reorder soon' : 'Healthy'}</span></div>
                                         <div className="min-w-0"><p className="text-xs font-bold text-slate-300">{item.productLinks?.length || 0} menu item{item.productLinks?.length === 1 ? '' : 's'}</p><p className="truncate text-xs text-slate-600">{item.productLinks?.length ? item.productLinks.slice(0, 3).map(link => link.product?.displayName || link.product?.name).join(', ') : 'No recipe linked'}</p></div>
-                                        <span className="material-symbols-outlined text-xl text-slate-600">chevron_right</span>
                                     </button>;
                                 })}
                                 {!visibleIngredients.length && <div className="py-14 text-center"><span className="material-symbols-outlined text-4xl text-slate-700">search_off</span><p className="mt-2 text-sm font-bold text-slate-400">No matching ingredients</p><button onClick={() => { setSearch(''); setSelectedCategory('All'); }} className="mt-2 text-xs font-bold text-primary">Clear filters</button></div>}
@@ -174,31 +169,30 @@ const Inventory = () => {
 
                     <aside className="h-fit overflow-hidden rounded-2xl border border-primary/20 bg-slate-panel xl:sticky xl:top-0">
                         <div className="flex items-start justify-between border-b border-white/[.07] p-4">
-                            <div><div className="flex items-center gap-2"><span className={`material-symbols-outlined ${alerts.length ? 'text-amber-400' : 'text-emerald-400'}`}>notification_important</span><h3 className="font-black text-white">Stock alerts</h3></div><p className="mt-1 text-xs text-slate-500">Items requiring attention</p></div>
+                            <div><div className="flex items-center gap-2"><h3 className="font-black text-white">Stock alerts</h3></div><p className="mt-1 text-xs text-slate-500">Items requiring attention</p></div>
                             <span className={`grid size-7 place-items-center rounded-lg text-xs font-black ${alerts.length ? 'bg-amber-500/10 text-amber-300' : 'bg-emerald-500/10 text-emerald-300'}`}>{alerts.length}</span>
                         </div>
                         <div className="max-h-[570px] overflow-y-auto p-2">
                             {alerts.length ? alerts.map(item => {
                                 const low = number(item.quantity) <= number(item.reorderLevel);
                                 return <button key={item.id} onClick={() => openMovement(item, 'Restock')} className="flex w-full items-center gap-3 rounded-xl p-3 text-left hover:bg-white/[.035]">
-                                    <span className={`material-symbols-outlined grid size-9 shrink-0 place-items-center rounded-xl ${low ? 'bg-red-500/10 text-red-400' : 'bg-amber-500/10 text-amber-300'}`}>{low ? 'error' : 'warning'}</span>
                                     <div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-white">{item.name}</p><p className="text-xs text-slate-600">Minimum {formatQuantity(item.reorderLevel)} {item.unit}</p></div>
                                     <div className={`text-right text-base font-black ${low ? 'text-red-400' : 'text-amber-300'}`}>{formatQuantity(item.quantity)}<p className="text-xs font-bold text-slate-600">{item.unit}</p></div>
                                 </button>;
-                            }) : <div className="px-5 py-12 text-center"><span className="material-symbols-outlined grid size-14 place-items-center rounded-full bg-emerald-500/10 text-3xl text-emerald-400 mx-auto">check_circle</span><p className="mt-3 text-sm font-bold text-white">Everything looks good</p><p className="mt-1 text-xs leading-5 text-slate-500">No ingredients are near their reorder level.</p></div>}
+                            }) : <div className="px-5 py-12 text-center"><p className="mt-3 text-sm font-bold text-white">Everything looks good</p><p className="mt-1 text-xs leading-5 text-slate-500">No ingredients are near their reorder level.</p></div>}
                         </div>
                     </aside>
                 </div>
 
                 <section className="mt-5 overflow-hidden rounded-2xl border border-primary/20 bg-slate-panel">
-                    <div className="flex items-center justify-between border-b border-white/[.07] px-4 py-3"><div><h3 className="text-sm font-black text-white">Recent stock movements</h3><p className="mt-0.5 text-xs text-slate-500">Latest inventory changes and responsible staff</p></div><span className="material-symbols-outlined text-slate-600">history</span></div>
+                    <div className="flex items-center justify-between border-b border-white/[.07] px-4 py-3"><div><h3 className="text-sm font-black text-white">Recent stock movements</h3><p className="mt-0.5 text-xs text-slate-500">Latest inventory changes and responsible staff</p></div></div>
                     {data.movements.length ? <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-xs"><thead className="text-xs uppercase tracking-wider text-slate-600"><tr><th className="px-4 py-2">Ingredient</th><th>Operation</th><th>Stock change</th><th>Performed by</th><th className="pr-4">Reason</th></tr></thead><tbody className="divide-y divide-white/[.05]">{data.movements.map(m => <tr key={m.id} className="text-slate-400"><td className="px-4 py-3 font-bold text-white">{m.ingredient?.name}</td><td><span className="rounded-md bg-primary/10 px-2 py-1 text-xs font-black uppercase text-primary">{m.type}</span></td><td>{formatQuantity(m.beforeQuantity)} <span className="mx-1 text-slate-700">→</span> <b className="text-slate-200">{formatQuantity(m.afterQuantity)} {m.ingredient?.unit}</b></td><td>{m.performer?.fullName || 'System'}</td><td className="max-w-52 truncate pr-4 text-slate-500">{m.reason || '—'}</td></tr>)}</tbody></table></div> : <p className="p-8 text-center text-sm text-slate-500">No stock movements recorded yet.</p>}
                 </section>
             </>}
 
             {modal && <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4 backdrop-blur-sm" onClick={() => setModal(null)}>
                 <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-primary/30 bg-slate-panel shadow-2xl" onClick={event => event.stopPropagation()}>
-                    <div className="flex items-center justify-between border-b border-white/[.07] px-5 py-4"><div><p className="text-xs font-bold uppercase tracking-wider text-primary">{modal === 'new' ? 'Inventory setup' : 'Stock operation'}</p><h3 className="mt-1 text-xl font-black text-white">{modal === 'new' ? 'Add ingredient' : modal.name}</h3></div><button onClick={() => setModal(null)} className="material-symbols-outlined grid size-9 place-items-center rounded-xl text-slate-500 hover:bg-white/5 hover:text-white">close</button></div>
+                    <div className="flex items-center justify-between border-b border-white/[.07] px-5 py-4"><div><p className="text-xs font-bold uppercase tracking-wider text-primary">{modal === 'new' ? 'Inventory setup' : 'Stock operation'}</p><h3 className="mt-1 text-xl font-black text-white">{modal === 'new' ? 'Add ingredient' : modal.name}</h3></div><button aria-label="Close" onClick={() => setModal(null)} className="material-symbols-outlined grid size-9 place-items-center rounded-xl text-slate-500 hover:bg-white/5 hover:text-white">close</button></div>
                     <div className="p-5">
                         {modal === 'new' ? <div className="grid gap-3 sm:grid-cols-2">
                             <label className="sm:col-span-2"><FieldLabel text="Ingredient name" /><input className="field" placeholder="e.g. Atlantic Salmon" onChange={e => setForm({ ...form, name: e.target.value })} /></label>

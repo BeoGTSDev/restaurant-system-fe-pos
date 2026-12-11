@@ -44,15 +44,15 @@ const Receipts = () => {
     };
 
     return <div className="h-full overflow-auto bg-background-light p-5 lg:p-7">
-        <header><p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.18em] text-primary"><span className="material-symbols-outlined text-base">receipt_long</span>Payment archive</p><h2 className="mt-1 text-3xl font-black tracking-tight text-white">Receipt List</h2><p className="mt-1 text-sm text-slate-500">Search completed payments from the most recent 30 days.</p></header>
+        <header><p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.18em] text-primary">Payment archive</p><h2 className="mt-1 text-3xl font-black tracking-tight text-white">Receipt List</h2><p className="mt-1 text-sm text-slate-500">Search completed payments from the most recent 30 days.</p></header>
 
         <section className="mt-6 rounded-2xl border border-primary/20 bg-slate-panel p-4">
             <div className="grid items-end gap-3 md:grid-cols-[1fr_1fr_1fr_1.2fr_auto]">
                 <DateField label="From" value={filters.startDate} max={today} onChange={startDate => setFilters({...filters, startDate})} />
                 <DateField label="To" value={filters.endDate} max={today} onChange={endDate => setFilters({...filters, endDate})} />
                 <label><Label text="Payment method" /><AppSelect value={filters.paymentMethod} onChange={paymentMethod => setFilters({...filters, paymentMethod})} options={[{value:'',label:'All methods'},'Cash','Card','Bank Transfer','Other']} icon="payments" /></label>
-                <label><Label text="Receipt number" /><div className="flex h-11 items-center gap-2 rounded-xl border border-white/[.09] bg-white/[.035] px-3 focus-within:border-primary"><span className="material-symbols-outlined text-lg text-slate-500">search</span><input value={filters.receiptNumber} onChange={event => setFilters({...filters, receiptNumber:event.target.value})} placeholder="ML-20260726-..." className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none" /></div></label>
-                <button disabled={loading} onClick={search} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-black text-white disabled:opacity-50"><span className={`material-symbols-outlined text-lg ${loading ? 'animate-spin' : ''}`}>{loading ? 'progress_activity' : 'manage_search'}</span>{loading ? 'Searching' : 'Search'}</button>
+                <label><Label text="Receipt number" /><div className="flex h-11 items-center gap-2 rounded-xl border border-white/[.09] bg-white/[.035] px-3 focus-within:border-primary"><input value={filters.receiptNumber} onChange={event => setFilters({...filters, receiptNumber:event.target.value})} placeholder="ML-20260726-..." className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none" /></div></label>
+                <button disabled={loading} onClick={search} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-black text-white disabled:opacity-50">{loading && <span className="material-symbols-outlined animate-spin text-lg">progress_activity</span>}{loading ? 'Searching' : 'Search'}</button>
             </div>
             <p className="mt-3 text-xs text-slate-600">Select a valid period within the last 30 days, then press Search to load results.</p>
         </section>
@@ -67,7 +67,6 @@ const Receipts = () => {
                 <span className="w-fit rounded-lg bg-white/[.05] px-2 py-1 text-xs font-bold text-slate-300">{receipt.paymentMethod}</span>
                 <span className={receipt.voucherCode ? 'text-xs font-bold text-amber-300' : 'text-xs text-slate-700'}>{receipt.voucherCode || '—'}</span>
                 <div className="text-right"><p className="text-sm font-black text-white">{money(receipt.totalAmount)} ₫</p>{Number(receipt.discountAmount) > 0 && <p className="text-xs text-emerald-400">-{money(receipt.discountAmount)} ₫</p>}</div>
-                <span className="material-symbols-outlined text-xl text-slate-600">chevron_right</span>
             </button>)}
             {searched && !receipts.length && <div className="py-16 text-center"><span className="material-symbols-outlined text-5xl text-slate-700">receipt</span><p className="mt-3 text-sm font-bold text-slate-400">No receipts found for this filter</p></div>}
             {!searched && <div className="py-16 text-center"><span className="material-symbols-outlined text-5xl text-slate-700">manage_search</span><p className="mt-3 text-sm font-bold text-slate-400">Choose a period and press Search</p></div>}
@@ -84,7 +83,7 @@ const DateField = ({ label, value, max, onChange }) => <label><Label text={label
 
 // This screen step handles receipt detail, uses current page data, and updates the UI or backend result.
 const ReceiptDetail = ({ receipt, onClose }) => <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4 backdrop-blur-sm" onClick={onClose}><div className="flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-primary/30 bg-slate-panel" onClick={event => event.stopPropagation()}>
-    <div className="flex items-center justify-between border-b border-white/[.07] px-5 py-4"><div><p className="text-xs font-bold uppercase tracking-wider text-primary">Receipt detail</p><h3 className="mt-1 text-xl font-black text-white">{receipt.receiptNumber}</h3></div><button onClick={onClose} className="material-symbols-outlined grid size-9 place-items-center rounded-xl text-slate-500 hover:bg-white/5">close</button></div>
+    <div className="flex items-center justify-between border-b border-white/[.07] px-5 py-4"><div><p className="text-xs font-bold uppercase tracking-wider text-primary">Receipt detail</p><h3 className="mt-1 text-xl font-black text-white">{receipt.receiptNumber}</h3></div><button aria-label="Close" onClick={onClose} className="material-symbols-outlined grid size-9 place-items-center rounded-xl text-slate-500 hover:bg-white/5">close</button></div>
     <div className="overflow-y-auto p-5">
         <div className="grid grid-cols-2 gap-3 rounded-xl border border-white/[.07] bg-black/10 p-4 text-xs"><Info label="Table" value={receipt.tableName} /><Info label="Paid at" value={new Date(receipt.paidAt).toLocaleString('en-GB')} /><Info label="Payment" value={receipt.paymentMethod} /><Info label="Cashier" value={receipt.paymentStaff?.fullName || 'System'} />{receipt.paymentMethod === 'Cash' && <><Info label="Cash received" value={`${money(receipt.cashReceived)} ₫`} /><Info label="Change" value={`${money(receipt.changeDue)} ₫`} /></>}</div>
         <h4 className="mt-5 text-xs font-black uppercase tracking-wider text-slate-500">Bill items</h4>

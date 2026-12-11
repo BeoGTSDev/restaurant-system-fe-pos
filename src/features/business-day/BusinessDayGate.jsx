@@ -60,12 +60,11 @@ const BusinessDayGate = () => {
     return <div className="min-h-screen bg-background-dark text-white">
       <header className="flex items-center justify-between border-b border-white/10 px-8 py-6">
         <div className="flex items-center gap-3"><img src={APP_ICON_URL} alt="Maison Lucas POS" className="size-12 rounded-xl object-cover ring-1 ring-white/15" /><div><h1 className="text-2xl font-black">Maison Lucas</h1><p className="mt-1 text-xs text-slate-500">Point of Sale</p></div></div>
-        <button onClick={() => { localStorage.clear(); sessionStorage.clear(); window.location.hash = '#/login'; }} className="flex items-center gap-2 text-sm text-slate-400 hover:text-white"><span className="material-symbols-outlined">logout</span>Log out</button>
+        <button onClick={() => { localStorage.clear(); sessionStorage.clear(); window.location.hash = '#/login'; }} className="flex items-center gap-2 text-sm text-slate-400 hover:text-white">Log out</button>
       </header>
       <main className="grid min-h-[calc(100vh-89px)] place-items-center p-6">
         <div className="w-full max-w-2xl overflow-hidden rounded-3xl border border-amber-500/25 bg-slate-panel shadow-2xl">
           <div className="border-b border-white/10 p-7 text-center">
-            <span className="material-symbols-outlined mx-auto grid size-16 place-items-center rounded-full bg-amber-500/10 text-4xl text-amber-400">event_busy</span>
             <p className="mt-5 text-xs font-black uppercase tracking-[.2em] text-amber-400">Previous day still open</p>
             <h2 className="mt-2 text-3xl font-black">Finish yesterday before starting today</h2>
             <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-400">The POS found an unfinished business day. Choose whether to continue working on it or close the old test session before counting today's opening cash.</p>
@@ -78,7 +77,7 @@ const BusinessDayGate = () => {
           <div className="grid gap-3 p-6 sm:grid-cols-2">
             <button disabled={recovering} onClick={() => setContinuePreviousDay(true)} className="h-12 rounded-xl border border-white/10 text-sm font-bold text-slate-300 hover:bg-white/5 disabled:opacity-50">Continue previous day</button>
             <button disabled={recovering} onClick={recover} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-primary text-sm font-bold text-white hover:brightness-110 disabled:opacity-50">
-              <span className={`material-symbols-outlined text-xl ${recovering ? 'animate-spin' : ''}`}>{recovering ? 'progress_activity' : 'restart_alt'}</span>
+              {recovering && <span className="material-symbols-outlined animate-spin text-xl">progress_activity</span>}
               {recovering ? 'Closing previous day...' : 'Close test day & start today'}
             </button>
           </div>

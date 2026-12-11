@@ -8,18 +8,18 @@ import useSyncStatus from '../hooks/useSyncStatus.js';
 import { APP_ICON_URL } from '../config/assets.js';
 
 const navItems = [
-    { key: '/', icon: 'dashboard', label: 'Dashboard', perms: [] },
-    { key: '/products', icon: 'restaurant_menu', label: 'Menu', perms: ['view_menu', 'manage_products', 'create_order'] },
-    { key: '/tables', icon: 'table_restaurant', label: 'Tables', perms: ['view_tables', 'manage_tables', 'create_order'] },
-    { key: '/transfers', icon: 'swap_horiz', label: 'Transfers', perms: ['update_order', 'view_orders'] },
-    { key: '/staff', icon: 'group', label: 'Staff', perms: ['manage_users'] },
-    { key: '/inventory', icon: 'inventory_2', label: 'Inventory', perms: ['manage_inventory'] },
-    { key: '/receipts', icon: 'receipt_long', label: 'Receipt List', perms: ['view_receipts', 'cashout', 'view_reports'] },
-    { key: '/vouchers', icon: 'confirmation_number', label: 'Vouchers', perms: ['manage_vouchers'] },
-    { key: '/reports', icon: 'analytics', label: 'Reports', perms: ['view_reports'] },
-    { key: '/shift', icon: 'schedule', label: 'Shift', perms: [] },
-    { key: '/settings', icon: 'payments', label: 'Cash & Day', perms: ['manage_cash_day', 'manage_shifts', 'cashout'] },
-    { key: '/roles', icon: 'admin_panel_settings', label: 'Roles & Access', perms: ['manage_roles'] },
+    { key: '/', label: 'Dashboard', perms: [] },
+    { key: '/products', label: 'Menu', perms: ['view_menu', 'manage_products', 'create_order'] },
+    { key: '/tables', label: 'Tables', perms: ['view_tables', 'manage_tables', 'create_order'] },
+    { key: '/transfers', label: 'Transfers', perms: ['update_order', 'view_orders'] },
+    { key: '/staff', label: 'Staff', perms: ['manage_users'] },
+    { key: '/inventory', label: 'Inventory', perms: ['manage_inventory'] },
+    { key: '/receipts', label: 'Receipt List', perms: ['view_receipts', 'cashout', 'view_reports'] },
+    { key: '/vouchers', label: 'Vouchers', perms: ['manage_vouchers'] },
+    { key: '/reports', label: 'Reports', perms: ['view_reports'] },
+    { key: '/shift', label: 'Shift', perms: [] },
+    { key: '/settings', label: 'Cash & Day', perms: ['manage_cash_day', 'manage_shifts', 'cashout'] },
+    { key: '/roles', label: 'Roles & Access', perms: ['manage_roles'] },
 ];
 
 // UI helper: runs the main layout step and gives the result or state back to the component.
@@ -120,7 +120,6 @@ const MainLayout = () => {
                                         : 'text-slate-400 hover:bg-primary/5 hover:text-primary'
                                 }`}
                             >
-                                <span className="material-symbols-outlined" aria-hidden="true">{item.icon}</span>
                                 <span className="text-sm font-medium">{item.label}</span>
                             </button>
                         );
@@ -131,20 +130,17 @@ const MainLayout = () => {
                 <div className="pos-sidebar-footer p-4 mt-auto flex-shrink-0">
                     <div className="mb-2 flex items-stretch gap-2">
                         <div className={`flex min-w-0 flex-1 items-center justify-between rounded-xl border px-3 py-2 text-xs font-bold ${syncStatus.online ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300' : 'border-amber-500/30 bg-amber-500/10 text-amber-300'}`}>
-                            <span className="flex min-w-0 items-center gap-2 whitespace-nowrap"><span className="material-symbols-outlined text-base">{syncStatus.online ? 'cloud_done' : 'cloud_off'}</span>{syncStatus.online ? 'Cloud connected' : 'Offline cash mode'}</span>
+                            <span className="flex min-w-0 items-center gap-2 whitespace-nowrap">{syncStatus.online ? 'Cloud connected' : 'Offline cash mode'}</span>
                             {syncStatus.queued > 0 && <span className="ml-2 whitespace-nowrap">{syncStatus.queued} queued</span>}
                         </div>
                         <ThemeSwitcher />
                     </div>
-                    {hasAdminReturnSession && <button onClick={returnToAdmin} className="mb-2 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs font-black text-amber-300"><span className="material-symbols-outlined text-base">admin_panel_settings</span>Return to Admin</button>}
+                    {hasAdminReturnSession && <button onClick={returnToAdmin} className="mb-2 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs font-black text-amber-300">Return to Admin</button>}
                     <div className="flex items-center gap-3 bg-slate-panel rounded-xl px-3 py-2.5 border border-slate-200">
                         <div
                             onClick={() => navigate('/profile')}
                             className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer hover:opacity-80 transition-opacity"
                         >
-                            <div className="size-8 rounded-full bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
-                                <span className="material-symbols-outlined text-base">person</span>
-                            </div>
                             <div className="min-w-0">
                                 <p className="text-sm font-bold text-slate-200 leading-none truncate">
                                     {user.fullName || 'User'}
