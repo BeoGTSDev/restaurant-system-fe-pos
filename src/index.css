@@ -588,20 +588,11 @@ main article.bg-slate-panel:focus-visible {
 .staff-management-page > header h2,
 .staff-management-page > header p { color: #fff !important; }
 .staff-management-page > header button { background: #1565c0 !important; border: 1px solid #90caf9; box-shadow: none; }
-.staff-management-page > section:first-of-type > div {
-  background: #fff !important;
-  border-color: #c5d8e4 !important;
-  border-top: 4px solid #4f91bd !important;
-  box-shadow: 0 3px 9px rgb(35 67 88 / .08);
-}
-.staff-management-page > div.mt-5 > section {
-  background: #fff !important;
-  border-color: #b9cedb !important;
-  box-shadow: 0 4px 12px rgb(35 67 88 / .08);
-}
-.staff-management-page > div.mt-5 > section > div:first-child { background: #e8f1f6; border-color: #c7d9e4 !important; }
-.staff-management-page > div.mt-5 > section > div:nth-child(2) { background: #f4f8fa; }
-.staff-management-page > div.mt-5 > section > div:last-child > div:nth-child(even) { background: #f6f9fb; }
+/* Staff table: one surface, a quiet header row and soft row dividers. */
+.staff-table { background: #fff; border-color: #c7d9e4; box-shadow: 0 2px 8px rgb(35 67 88 / .06); }
+.staff-table__head { background: #f1f6f9; border-color: #dbe7ee !important; }
+.staff-table__rows > * + * { border-top: 1px solid #e6eef3; }
+.staff-table__row:hover { background: #f5f9fc; }
 
 /* Calm the table-order workspace: structural blue stays in headers and totals;
    content surfaces remain readable instead of becoming a wall of blue. */
@@ -616,11 +607,10 @@ main article.bg-slate-panel:focus-visible {
 .pos-order-total { background: #0d47a1 !important; box-shadow: none; }
 
 [data-theme="dark"] .staff-management-page { background: #071a29 !important; }
-[data-theme="dark"] .staff-management-page > section:first-of-type > div,
-[data-theme="dark"] .staff-management-page > div.mt-5 > section { background: #10283a !important; border-color: #2c526b !important; }
-[data-theme="dark"] .staff-management-page > div.mt-5 > section > div:first-child { background: #15354b; border-color: #2d5873 !important; }
-[data-theme="dark"] .staff-management-page > div.mt-5 > section > div:nth-child(2),
-[data-theme="dark"] .staff-management-page > div.mt-5 > section > div:last-child > div:nth-child(even) { background: #0c2233; }
+[data-theme="dark"] .staff-table { background: #10283a; border-color: #2c526b; box-shadow: none; }
+[data-theme="dark"] .staff-table__head { background: #15354b; border-color: #2d5873 !important; }
+[data-theme="dark"] .staff-table__rows > * + * { border-top-color: #1f4157; }
+[data-theme="dark"] .staff-table__row:hover { background: #15354b; }
 [data-theme="dark"] .pos-menu-header,
 [data-theme="dark"] .pos-order-detail-header { background: #0d47a1 !important; }
 [data-theme="dark"] .pos-menu-workspace { background: #091e2e !important; }
