@@ -360,6 +360,18 @@ const Tables = () => {
                                     onPointerCancel={cancelTableLongPress}
                                     onContextMenu={(event) => event.preventDefault()}
                                     onClick={() => handleTableClick(table, isLoading)}
+                                    role="button"
+                                    tabIndex={isLoading ? -1 : 0}
+                                    aria-disabled={isLoading || undefined}
+                                    aria-label={`${table.name}, ${cfg.label}${isOccupied && totalBill > 0 ? `, ${Number(totalBill).toLocaleString('vi-VN')}đ` : ''}`}
+                                    onKeyDown={(event) => {
+                                        // Only react to keys pressed on the card itself, not on the QR button inside it.
+                                        if (event.target !== event.currentTarget) return;
+                                        if (event.key === 'Enter' || event.key === ' ') {
+                                            event.preventDefault();
+                                            handleTableClick(table, isLoading);
+                                        }
+                                    }}
                                     className={`relative bg-primary/5 border border-primary/10 rounded-xl overflow-hidden hover:border-primary/30 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/10 transition-all flex flex-col min-h-[176px] cursor-pointer ${isLoading ? 'pointer-events-none opacity-60' : ''}`}
                                 >
                                     {/* Top status bar with label */}

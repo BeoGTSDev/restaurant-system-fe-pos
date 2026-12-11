@@ -19,11 +19,13 @@ import Receipts from './pages/Receipts';
 import Roles from './pages/Roles';
 import Profile from './pages/Profile';
 import Vouchers from './pages/Vouchers';
+import useModalAccessibility from './hooks/useModalAccessibility';
 
 
 // Function: runs the app step and returns its result to the caller.
 function App() {
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+  useModalAccessibility();
 
   useEffect(() => {
     if (!window.electronAPI?.onRequestExitConfirm) return undefined;
