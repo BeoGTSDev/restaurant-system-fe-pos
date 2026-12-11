@@ -5,7 +5,7 @@ import roleApi from '../api/roleApi';
 import RequirePermission from '../components/RequirePermission';
 import AppSelect from '../components/AppSelect';
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 10;
 const emptyForm = { fullName: '', email: '', staffCode: '', pin: '', roleId: '' };
 
 // This screen step handles email from name, uses current page data, and updates the UI or backend result.
@@ -36,8 +36,9 @@ const Staff = () => {
     const [editingId, setEditingId] = useState(null);
     const [saving, setSaving] = useState(false);
     const [notice, setNotice] = useState('');
-    const [pages, setPages] = useState({});
-    const [fullRole, setFullRole] = useState(null);
+    const [page, setPage] = useState(1);
+    const [query, setQuery] = useState('');
+    const [roleFilter, setRoleFilter] = useState('all');
     const [contextMenu, setContextMenu] = useState(null);
     const [togglingId, setTogglingId] = useState(null);
 
@@ -56,6 +57,11 @@ const Staff = () => {
     };
 
     useEffect(() => { fetchUsers(); }, []);
+    useEffect(() => {
+        if (!notice) return undefined;
+        const timer = setTimeout(() => setNotice(''), 4000);
+        return () => clearTimeout(timer);
+    }, [notice]);
     useEffect(() => {
         // This screen step handles close menu, uses current page data, and updates the UI or backend result.
         const closeMenu = () => setContextMenu(null);
@@ -88,16 +94,34 @@ const Staff = () => {
         }
     };
 
-    const groupedUsers = useMemo(() => {
-        const groups = [];
-        roles.forEach(role => {
-            const members = users.filter(user => Number(user.roleId) === Number(role.id));
-            if (members.length) groups.push({ key: String(role.id), role, members });
-        });
-        const unassigned = users.filter(user => !user.roleId || !roles.some(role => Number(role.id) === Number(user.roleId)));
-        if (unassigned.length) groups.push({ key: 'unassigned', role: { name: 'Not assigned', label: 'Not assigned' }, members: unassigned });
-        return groups;
+    const roleKeyOf = user => (user.roleId && roles.some(role => Number(role.id) === Number(user.roleId))) ? String(user.roleId) : 'unassigned';
+
+    // One entry per role that has staff, plus a "Not assigned" entry, used for the filter chips.
+    const roleChips = useMemo(() => {
+        const chips = roles
+            .map(role => ({ key: String(role.id), label: role.label || role.name, count: users.filter(user => Number(user.roleId) === Number(role.id)).length }))
+            .filter(chip => chip.count);
+        const unassigned = users.filter(user => roleKeyOf(user) === 'unassigned').length;
+        if (unassigned) chips.push({ key: 'unassigned', label: 'Not assigned', count: unassigned });
+        return chips;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [roles, users]);
+
+    // Staff after the role filter and search, ordered by role and then by name.
+    const visibleUsers = useMemo(() => {
+        const text = query.trim().toLowerCase();
+        const roleOrder = new Map(roleChips.map((chip, index) => [chip.key, index]));
+        return users
+            .filter(user => roleFilter === 'all' || roleKeyOf(user) === roleFilter)
+            .filter(user => !text || [user.fullName, user.email, user.staffCode].some(value => String(value || '').toLowerCase().includes(text)))
+            .sort((a, b) => (roleOrder.get(roleKeyOf(a)) ?? 99) - (roleOrder.get(roleKeyOf(b)) ?? 99) || String(a.fullName).localeCompare(String(b.fullName)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [users, roleChips, roleFilter, query]);
+
+    const totalPages = Math.max(1, Math.ceil(visibleUsers.length / PAGE_SIZE));
+    const currentPage = Math.min(page, totalPages);
+    const pageUsers = visibleUsers.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+    const activeCount = users.filter(user => user.isActive).length;
 
     // This screen step handles open create, uses current page data, and updates the UI or backend result.
     const openCreate = async () => {
@@ -227,32 +251,29 @@ const Staff = () => {
 
     return <div className="staff-management-page h-full overflow-auto bg-background-light p-5 lg:p-7">
         <header className="flex flex-wrap items-center justify-between gap-4">
-            <div><p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.18em] text-primary">Team administration</p><h2 className="mt-1 text-3xl font-black tracking-tight text-white">Staff Management</h2><p className="mt-1 text-sm text-slate-500">Staff are grouped by role. Use the ⋮ button on a row (or right-click) to edit, sign in as, or delete.</p></div>
+            <div><h2 className="text-3xl font-black tracking-tight text-white">Staff Management</h2><p className="mt-1 text-sm text-slate-500">{users.length} staff · {activeCount} active</p></div>
             <button onClick={openCreate} className="flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-white shadow-lg shadow-primary/10 hover:brightness-110">Add staff</button>
         </header>
 
-        {notice && <div className="mt-5 flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">{notice}</div>}
-        {!showForm && error && <div className="mt-5 flex items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</div>}
+        {notice && <div role="status" className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-2.5 text-sm text-emerald-300"><span>{notice}</span><button type="button" aria-label="Dismiss message" onClick={() => setNotice('')} className="text-xs font-bold underline">Dismiss</button></div>}
+        {!showForm && error && <div className="mt-4 flex items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-2.5 text-sm text-red-300">{error}</div>}
 
-        <section className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {[
-                ['Total staff', users.length, 'text-white'],
-                ['Active', users.filter(user => user.isActive).length, 'text-emerald-400'],
-                ['Inactive', users.filter(user => !user.isActive).length, 'text-slate-400'],
-                ['Roles staffed', groupedUsers.length, 'text-primary']
-            ].map(([label, value, color]) => <div key={label} className="flex items-center gap-3 rounded-2xl border border-primary/20 bg-slate-panel p-4"><div><p className={`text-2xl font-black leading-none ${color}`}>{value}</p><p className="mt-1 text-xs text-slate-400">{label}</p></div></div>)}
-        </section>
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+            <input type="search" value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} aria-label="Search staff" placeholder="Search name, email or code" className="staff-field h-10 w-full max-w-xs" />
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by role">
+                {[{ key: 'all', label: 'All', count: users.length }, ...roleChips].map(chip => <button key={chip.key} type="button" aria-pressed={roleFilter === chip.key} onClick={() => { setRoleFilter(chip.key); setPage(1); }} className={`h-10 rounded-full border px-4 text-sm font-bold transition ${roleFilter === chip.key ? 'border-primary bg-primary text-white' : 'border-white/10 text-slate-300 hover:bg-white/[.06]'}`}>{chip.label} <span className="opacity-70">{chip.count}</span></button>)}
+            </div>
+        </div>
 
         {loading ? <div className="grid min-h-64 place-items-center text-slate-500"><span className="material-symbols-outlined animate-spin text-3xl">progress_activity</span></div>
-            : <div className="mt-5 space-y-4">{groupedUsers.map(group => {
-                const totalPages = Math.max(1, Math.ceil(group.members.length / PAGE_SIZE));
-                const page = Math.min(pages[group.key] || 1, totalPages);
-                const members = group.members.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-                return <RoleGroup key={group.key} group={group} members={members} page={page} totalPages={totalPages} onPage={next => setPages(current => ({ ...current, [group.key]: next }))} onViewFull={() => setFullRole(group)} onToggle={handleToggleActive} onContextMenu={showContextMenu} togglingId={togglingId} />;
-            })}{!groupedUsers.length && <div className="rounded-2xl border border-dashed border-white/10 py-16 text-center text-slate-500"><p className="mt-3 text-sm font-bold">No staff accounts found</p></div>}</div>}
+            : <section className="staff-table mt-4 overflow-hidden rounded-2xl border">
+                <div className="staff-table__head hidden grid-cols-[minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,.7fr)_72px_minmax(0,.9fr)_104px] gap-4 border-b px-5 py-3 text-xs font-bold uppercase tracking-wider text-slate-500 md:grid"><span>Name</span><span>Email</span><span>Role</span><span>Code</span><span>Shift</span><span className="text-center">Active</span></div>
+                <div className="staff-table__rows">{pageUsers.map(user => <StaffRow key={user.id} user={user} onToggle={handleToggleActive} onContextMenu={showContextMenu} toggling={togglingId === user.id} />)}</div>
+                {!visibleUsers.length && <p className="py-14 text-center text-sm font-bold text-slate-500">{users.length ? 'No staff match your search' : 'No staff accounts found'}</p>}
+                {visibleUsers.length > PAGE_SIZE && <div className="flex items-center justify-between border-t border-white/[.07] px-4 py-3 text-xs font-bold text-slate-500"><span>{(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, visibleUsers.length)} of {visibleUsers.length}</span><div className="flex items-center gap-2"><button type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} className="h-9 rounded-lg border border-white/[.08] px-3 text-slate-300 disabled:opacity-30">Previous</button><span>{currentPage}/{totalPages}</span><button type="button" disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)} className="h-9 rounded-lg border border-white/[.08] px-3 text-slate-300 disabled:opacity-30">Next</button></div></div>}
+            </section>}
 
         {showForm && <StaffForm form={form} roles={roles} editingId={editingId} saving={saving} error={error} onChange={handleChange} onSubmit={handleSave} onClose={() => { setShowForm(false); setError(''); }} />}
-        {fullRole && <FullRoleModal group={fullRole} onClose={() => setFullRole(null)} onToggle={handleToggleActive} onContextMenu={showContextMenu} togglingId={togglingId} />}
 
         {contextMenu && <div onClick={event => event.stopPropagation()} className="fixed z-[80] w-44 overflow-hidden rounded-xl border border-primary/30 bg-slate-panel p-1.5 shadow-2xl" style={{ left: contextMenu.x, top: contextMenu.y }}>
             <p className="truncate border-b border-white/[.06] px-3 py-2 text-xs font-bold uppercase tracking-wider text-slate-500">{contextMenu.user.fullName}</p>
@@ -263,28 +284,17 @@ const Staff = () => {
     </div>;
 };
 
-// This screen step handles role group, uses current page data, and updates the UI or backend result.
-const RoleGroup = ({ group, members, page, totalPages, onPage, onViewFull, onToggle, onContextMenu, togglingId }) => <section className="overflow-hidden rounded-2xl border border-primary/20 bg-slate-panel">
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[.07] px-4 py-3">
-        <div className="flex items-center gap-3"><div><h3 className="text-sm font-black text-white">{group.role.label || group.role.name}</h3><p className="text-xs text-slate-500">{group.members.length} staff member{group.members.length === 1 ? '' : 's'}</p></div></div>
-        <div className="flex items-center gap-2">
-            {group.members.length > PAGE_SIZE && <><button aria-label="Previous page" disabled={page === 1} onClick={() => onPage(page - 1)} className="material-symbols-outlined grid size-8 place-items-center rounded-lg border border-white/[.08] text-lg text-slate-400 disabled:opacity-25">chevron_left</button><span className="min-w-10 text-center text-xs font-bold text-slate-500">{page}/{totalPages}</span><button aria-label="Next page" disabled={page === totalPages} onClick={() => onPage(page + 1)} className="material-symbols-outlined grid size-8 place-items-center rounded-lg border border-white/[.08] text-lg text-slate-400 disabled:opacity-25">chevron_right</button><button onClick={onViewFull} className="ml-1 h-8 rounded-lg bg-white/[.05] px-3 text-xs font-bold text-slate-300 hover:bg-white/10">View full list</button></>}
-        </div>
-    </div>
-    <div className="hidden grid-cols-[minmax(180px,1.1fr)_minmax(190px,1fr)_105px_minmax(145px,.8fr)_112px] gap-4 border-b border-white/[.05] px-4 py-2 text-xs font-bold uppercase tracking-wider text-slate-600 md:grid"><span>Name</span><span>Email</span><span>Staff code</span><span>Current shift</span><span className="text-center">Active</span></div>
-    <div className="divide-y divide-white/[.05]">{members.map(user => <StaffRow key={user.id} user={user} onToggle={onToggle} onContextMenu={onContextMenu} toggling={togglingId === user.id} />)}</div>
-</section>;
-
 // This screen step handles staff row, uses current page data, and updates the UI or backend result.
 const StaffRow = ({ user, onToggle, onContextMenu, toggling }) => {
     const shift = user.shifts?.[0];
     const initials = String(user.fullName || '?').split(/\s+/).slice(-2).map(part => part[0]).join('').toUpperCase();
-    return <div onContextMenu={event => onContextMenu(event, user)} className="grid items-center gap-3 px-4 py-3 transition hover:bg-white/[.025] md:grid-cols-[minmax(180px,1.1fr)_minmax(190px,1fr)_105px_minmax(145px,.8fr)_112px] md:gap-4">
-        <div className="flex min-w-0 items-center gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/15 text-xs font-black text-primary">{initials}</span><div className="min-w-0"><p className="truncate text-sm font-bold text-white">{user.fullName}</p><p className="text-xs text-slate-600 md:hidden">{roleName(user)}</p></div></div>
-        <p className="truncate text-xs text-slate-400">{user.email}</p>
-        <span className="w-fit rounded-lg bg-white/[.045] px-2 py-1 font-mono text-xs font-bold tracking-wider text-slate-300">{user.staffCode || '—'}</span>
-        <div>{shift ? <><p className="text-xs font-bold text-emerald-400">{shift.shiftName || 'On shift'}</p><p className="truncate text-xs text-slate-600">{shift.position || 'Staff'} · {shift.area || 'Unassigned'}</p></> : <span className="text-xs text-slate-600">Off shift</span>}</div>
-        <div className="flex items-center justify-center gap-2"><button type="button" onClick={event => { event.stopPropagation(); const box = event.currentTarget.getBoundingClientRect(); onContextMenu({ preventDefault() {}, clientX: box.left, clientY: box.bottom }, user); }} aria-label={`Actions for ${user.fullName}`} aria-haspopup="menu" title="Edit, sign in as, or delete" className="material-symbols-outlined grid size-10 place-items-center rounded-lg border border-white/[.08] text-xl text-slate-300 hover:bg-white/[.06]">more_vert</button><button disabled={toggling} onClick={() => onToggle(user)} title={user.isActive ? 'Deactivate staff' : 'Activate staff'} aria-pressed={Boolean(user.isActive)} className={`relative h-6 w-11 rounded-full transition-colors disabled:opacity-50 ${user.isActive ? 'bg-emerald-500' : 'bg-slate-700'}`}><span className={`absolute top-1 size-4 rounded-full bg-white shadow transition-all ${user.isActive ? 'left-6' : 'left-1'}`} /></button></div>
+    return <div onContextMenu={event => onContextMenu(event, user)} className="staff-table__row grid items-center gap-2 px-5 py-3.5 transition md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,.7fr)_72px_minmax(0,.9fr)_104px] md:gap-4">
+        <div className="flex min-w-0 items-center gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/15 text-xs font-black text-primary">{initials}</span><p className="truncate text-[15px] font-semibold text-white">{user.fullName}</p></div>
+        <p className="truncate text-sm text-slate-400">{user.email}</p>
+        <span className="w-fit rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">{roleName(user)}</span>
+        <span className="font-mono text-sm font-bold tracking-wider text-slate-300">{user.staffCode || '—'}</span>
+        <div className="min-w-0">{shift ? <div className="flex items-center gap-2"><span className="size-2 shrink-0 rounded-full bg-emerald-500" /><div className="min-w-0"><p className="truncate text-sm font-bold text-emerald-400">{shift.shiftName || 'On shift'}</p><p className="truncate text-xs text-slate-500">{shift.position || 'Staff'} · {shift.area || 'Unassigned'}</p></div></div> : <span className="inline-flex items-center gap-2 text-sm text-slate-500"><span className="size-2 shrink-0 rounded-full bg-slate-400" />Off shift</span>}</div>
+        <div className="flex items-center justify-end gap-2"><button type="button" onClick={event => { event.stopPropagation(); const box = event.currentTarget.getBoundingClientRect(); onContextMenu({ preventDefault() {}, clientX: box.left, clientY: box.bottom }, user); }} aria-label={`Actions for ${user.fullName}`} aria-haspopup="menu" title="Edit, sign in as, or delete" className="material-symbols-outlined grid size-10 place-items-center rounded-lg border border-transparent text-xl text-slate-400 hover:bg-white/[.06] hover:text-white">more_vert</button><button disabled={toggling} onClick={() => onToggle(user)} title={user.isActive ? 'Deactivate staff' : 'Activate staff'} aria-pressed={Boolean(user.isActive)} className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${user.isActive ? 'bg-emerald-500' : 'bg-slate-700'}`}><span className={`absolute top-1 size-4 rounded-full bg-white shadow transition-all ${user.isActive ? 'left-6' : 'left-1'}`} /></button></div>
     </div>;
 };
 
@@ -299,7 +309,7 @@ const StaffForm = ({ form, roles, editingId, saving, error, onChange, onSubmit, 
                 <div className="grid gap-4 sm:col-span-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
                     <Field label="Role"><AppSelect value={form.roleId} onChange={value => onChange({ target: { name: 'roleId', value } })} options={roles.map(role => ({ value: role.id, label: role.label || role.name }))} placeholder="Select a role" /></Field>
                     <Field label="Staff code"><input required name="staffCode" value={form.staffCode} onChange={onChange} className="staff-field font-mono tracking-widest" placeholder="Generating..." /></Field>
-                    <Field label={editingId ? 'New PIN' : '4-digit PIN'}><input name="pin" value={form.pin} onChange={onChange} inputMode="numeric" maxLength={4} type="password" className="staff-field tracking-[.5em]" placeholder={editingId ? 'Keep current' : '••••'} /></Field>
+                    <Field label={editingId ? 'New PIN' : '4-digit PIN'}><input name="pin" value={form.pin} onChange={onChange} inputMode="numeric" maxLength={4} type="password" className="staff-field tracking-[.5em] placeholder:tracking-normal" placeholder={editingId ? 'Keep current' : '••••'} /></Field>
                 </div>
                 {error && <div className="sm:col-span-2 rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm text-red-300">{error}</div>}
             </div>
@@ -310,9 +320,6 @@ const StaffForm = ({ form, roles, editingId, saving, error, onChange, onSubmit, 
 
 // This screen step handles field, uses current page data, and updates the UI or backend result.
 const Field = ({ label, hint, className = '', children }) => <label className={className}><span className="mb-1.5 flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-slate-500"><span>{label}</span>{hint && <span className="normal-case tracking-normal text-slate-600">{hint}</span>}</span>{children}</label>;
-
-// This screen step handles full role modal, uses current page data, and updates the UI or backend result.
-const FullRoleModal = ({ group, onClose, onToggle, onContextMenu, togglingId }) => <div className="fixed inset-0 z-40 grid place-items-center bg-black/75 p-4 backdrop-blur-sm" onClick={onClose}><div className="flex max-h-[82vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-primary/30 bg-slate-panel" onClick={event => event.stopPropagation()}><div className="flex items-center justify-between border-b border-white/[.07] px-5 py-4"><div><p className="text-xs font-bold uppercase tracking-wider text-primary">Full staff list</p><h3 className="mt-1 text-xl font-black text-white">{group.role.label || group.role.name} <span className="text-sm text-slate-400">({group.members.length})</span></h3></div><button aria-label="Close" onClick={onClose} className="material-symbols-outlined grid size-9 place-items-center rounded-xl text-slate-400 hover:bg-white/5">close</button></div><div className="hidden grid-cols-[minmax(180px,1.1fr)_minmax(190px,1fr)_105px_minmax(145px,.8fr)_112px] gap-4 border-b border-white/[.05] px-4 py-2 text-xs font-bold uppercase tracking-wider text-primary md:grid"><span>Name</span><span>Email</span><span>Staff code</span><span>Current shift</span><span className="text-center">Active</span></div><div className="divide-y divide-white/[.05] overflow-y-auto">{group.members.map(user => <StaffRow key={user.id} user={user} onToggle={onToggle} onContextMenu={onContextMenu} toggling={togglingId === user.id} />)}</div></div></div>;
 
 export default function StaffPage() {
     return <RequirePermission permission="manage_users"><Staff /></RequirePermission>;
