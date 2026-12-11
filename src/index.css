@@ -88,20 +88,20 @@ main {
 
 .bg-primary.text-white,
 button.bg-primary,
-[class*="bg-red-5"] .text-white,
-[class*="bg-red-5"].text-white,
-[class*="bg-amber-5"] .text-white,
-[class*="bg-amber-5"].text-white,
-[class*="bg-emerald-5"] .text-white,
-[class*="bg-emerald-5"].text-white,
-[class*="bg-blue-5"] .text-white,
-[class*="bg-blue-5"].text-white,
-[class*="bg-purple-5"] .text-white,
-[class*="bg-purple-5"].text-white,
-[class*="bg-teal-5"] .text-white,
-[class*="bg-teal-5"].text-white,
-[class*="bg-slate-5"] .text-white,
-[class*="bg-slate-5"].text-white {
+[class~="bg-red-500"] .text-white,
+[class~="bg-red-500"].text-white,
+[class~="bg-amber-500"] .text-white,
+[class~="bg-amber-500"].text-white,
+[class~="bg-emerald-500"] .text-white,
+[class~="bg-emerald-500"].text-white,
+[class~="bg-blue-500"] .text-white,
+[class~="bg-blue-500"].text-white,
+[class~="bg-purple-500"] .text-white,
+[class~="bg-purple-500"].text-white,
+[class~="bg-teal-500"] .text-white,
+[class~="bg-teal-500"].text-white,
+[class~="bg-slate-500"] .text-white,
+[class~="bg-slate-500"].text-white {
   color: #fff !important;
 }
 
