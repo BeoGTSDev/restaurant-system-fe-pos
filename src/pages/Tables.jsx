@@ -8,20 +8,25 @@ import QRCode from 'qrcode';
 
 const CUSTOMER_WEB_URL = (import.meta.env.VITE_CUSTOMER_WEB_URL || 'http://localhost:3000').replace(/\/$/, '');
 
-/* ── Status config ── */
+/* ── Status config ── one source for the card colour bar and the legend ── */
 const statusConfig = {
-    Ready: { color: 'emerald', label: 'Available', bgHeader: 'bg-emerald-500/10', borderCircle: 'border-emerald-500/30', badgeBg: 'bg-emerald-500', subtitle: 'Ready for guests' },
-    Escort: { color: 'primary', label: 'Escort', bgHeader: 'bg-primary/10', borderCircle: 'border-primary/30', badgeBg: 'bg-primary', subtitle: 'Guest arriving' },
-    Order: { color: 'primary', label: 'Occupied', bgHeader: 'bg-primary/10', borderCircle: 'border-primary/30', badgeBg: 'bg-primary', subtitle: 'Order in progress' },
-    OrderCheck: { color: 'amber', label: 'Order Check', bgHeader: 'bg-amber-500/10', borderCircle: 'border-amber-500/30', badgeBg: 'bg-amber-500', subtitle: 'Checking order' },
-    BillCheck: { color: 'amber', label: 'Bill Check', bgHeader: 'bg-amber-500/10', borderCircle: 'border-amber-500/30', badgeBg: 'bg-amber-500', subtitle: 'Awaiting payment' },
-    CustomerPaid: { color: 'emerald', label: 'Paid', bgHeader: 'bg-emerald-500/10', borderCircle: 'border-emerald-500/30', badgeBg: 'bg-emerald-500', subtitle: 'Needs cleaning' },
+    Ready: { label: 'Available', tone: 'ready' },
+    Escort: { label: 'Escort', tone: 'escort' },
+    Order: { label: 'Occupied', tone: 'order' },
+    OrderCheck: { label: 'Order Check', tone: 'order-check' },
+    BillCheck: { label: 'Bill Check', tone: 'bill-check' },
+    CustomerPaid: { label: 'Paid', tone: 'paid' },
 };
 
-const defaultStatus = { color: 'slate', label: 'Unknown', bgHeader: 'bg-slate-500/10', borderCircle: 'border-slate-500/30', badgeBg: 'bg-slate-500', subtitle: '' };
+const defaultStatus = { label: 'Unknown', tone: 'unknown' };
 
-const noteShortLabel = { VIP: 'VIP', BIRTHDAY: 'Birthday', ANNIVERSARY: 'Anniv.', BUSINESS: 'Business' };
-const noteColor = { VIP: 'text-amber-400', BIRTHDAY: 'text-pink-400', ANNIVERSARY: 'text-red-400', BUSINESS: 'text-blue-400' };
+// Special-request marker shown on the card: icon, colour and the label read out by screen readers.
+const noteIcon = {
+    VIP: { icon: 'star', color: 'text-amber-400', label: 'VIP' },
+    BIRTHDAY: { icon: 'cake', color: 'text-pink-400', label: 'Birthday' },
+    ANNIVERSARY: { icon: 'favorite', color: 'text-red-400', label: 'Anniversary' },
+    BUSINESS: { icon: 'work', color: 'text-blue-400', label: 'Business' },
+};
 const natLabel = { VN: 'VN', US: 'EN', JP: 'JP', KR: 'KR', CN: 'CN', FR: 'FR', TH: 'TH', RU: 'RU', OTHER: 'Other', Vietnamese: 'VN', American: 'EN', Japanese: 'JP', Korean: 'KR', Chinese: 'CN' };
 
 // This screen step handles elapsed, uses current page data, and updates the UI or backend result.
@@ -33,6 +38,14 @@ const elapsed = (iso) => {
     const h = Math.floor(diff / 60);
     const m = diff % 60;
     return m ? `${h}h${m}m` : `${h}h`;
+};
+
+// Wall-clock time (HH:mm) a table was opened.
+const clockTime = (iso) => {
+    if (!iso) return '';
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return '';
+    return date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 };
 
 // This screen step handles tables, uses current page data, and updates the UI or backend result.
@@ -331,24 +344,50 @@ const Tables = () => {
 
             {/* Legend */}
             <div className="px-8 py-3 flex items-center gap-6 text-xs font-medium text-slate-500 border-b border-primary/5 flex-shrink-0">
-                <div className="flex items-center gap-2"><span className="size-3 rounded-full bg-emerald-500" /> Available</div>
-                <div className="flex items-center gap-2"><span className="size-3 rounded-full bg-blue-500" /> Escort</div>
-                <div className="flex items-center gap-2"><span className="size-3 rounded-full bg-primary" /> Occupied</div>
-                <div className="flex items-center gap-2"><span className="size-3 rounded-full bg-amber-500" /> Order Check</div>
-                <div className="flex items-center gap-2"><span className="size-3 rounded-full bg-purple-500" /> Bill Check</div>
-                <div className="flex items-center gap-2"><span className="size-3 rounded-full bg-teal-500" /> Paid</div>
+                {Object.entries(statusConfig).map(([key, item]) => (
+                    <div key={key} className="flex items-center gap-2"><span className={`tone-${item.tone} size-3 rounded-full`} /> {item.label}</div>
+                ))}
             </div>
 
             {/* Scrollable Table Cards Grid */}
             <div className="flex-1 overflow-y-auto p-4 xl:p-5 hide-scrollbar">
                 {filteredTables.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-8 gap-3">
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(168px,1fr))] gap-3">
                         {filteredTables.map(table => {
                             const cfg = statusConfig[table.status] || defaultStatus;
                             const isLoading = actionLoading === table.id;
                             const isOccupied = table.status !== 'Ready';
                             // This screen step handles total bill, uses current page data, and updates the UI or backend result.
                             const totalBill = (table.orders || []).reduce((s, o) => s + (o.totalPrice || 0), 0);
+                            const billText = isOccupied && totalBill > 0 ? `${Number(totalBill).toLocaleString('vi-VN')}đ` : '';
+                            const openedAt = table.qrSessionOpenedAt || table.updatedAt;
+                            const openedClock = isOccupied ? clockTime(openedAt) : '';
+                            const openedAgo = openedClock ? elapsed(openedAt) : '';
+                            const note = noteIcon[table.specialNote];
+                            const allergyList = Array.isArray(table.guestAllergies) ? table.guestAllergies : [];
+                            const allergyText = allergyList.length > 0 ? allergyList.join(', ') : table.allergyNote?.startsWith('ALLERGY:') ? table.allergyNote.replace('ALLERGY:', '').trim() : '';
+                            const nationality = natLabel[table.nationality];
+                            const guests = table.guestCount;
+                            const hasDetails = isOccupied && Boolean(guests || nationality || note || allergyText);
+                            const summary = [
+                                openedClock && `opened ${openedClock}`,
+                                billText,
+                                guests && (guests === 'Party' ? 'party' : `${guests} guests`),
+                                nationality,
+                                note?.label,
+                                allergyText && `allergy ${allergyText}`,
+                            ].filter(Boolean).join(', ');
+                            const qrButton = table.qrCode ? (
+                                <button
+                                    type="button"
+                                    onClick={event => showTableQr(event, table)}
+                                    title={`Show QR for ${table.name}`}
+                                    aria-label={`Show QR for ${table.name}`}
+                                    className="grid size-10 shrink-0 place-items-center rounded-lg border border-primary/15 text-slate-400 hover:bg-primary/10 hover:text-white"
+                                >
+                                    <span aria-hidden="true" className="material-symbols-outlined text-xl">qr_code_2</span>
+                                </button>
+                            ) : null;
                             return (
                                 <div
                                     key={table.id}
@@ -361,7 +400,7 @@ const Tables = () => {
                                     role="button"
                                     tabIndex={isLoading ? -1 : 0}
                                     aria-disabled={isLoading || undefined}
-                                    aria-label={`${table.name}, ${cfg.label}${isOccupied && totalBill > 0 ? `, ${Number(totalBill).toLocaleString('vi-VN')}đ` : ''}`}
+                                    aria-label={`${table.name}, ${cfg.label}${summary ? `, ${summary}` : ''}`}
                                     onKeyDown={(event) => {
                                         // Only react to keys pressed on the card itself, not on the QR button inside it.
                                         if (event.target !== event.currentTarget) return;
@@ -370,54 +409,44 @@ const Tables = () => {
                                             handleTableClick(table, isLoading);
                                         }
                                     }}
-                                    className={`relative bg-primary/5 border border-primary/10 rounded-xl overflow-hidden hover:border-primary/30 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/10 transition-all flex flex-col min-h-[176px] cursor-pointer ${isLoading ? 'pointer-events-none opacity-60' : ''}`}
+                                    className={`table-card relative flex min-h-[132px] cursor-pointer flex-col gap-1 overflow-hidden rounded-xl border border-primary/10 bg-primary/5 px-3 pb-3 pt-4 transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg hover:shadow-black/10 ${isLoading ? 'pointer-events-none opacity-60' : ''}`}
                                 >
-                                    {/* Top status bar with label */}
-                                    <div className={`${cfg.badgeBg} relative flex-shrink-0 h-7 px-2.5 flex items-center justify-center`}>
-                                        {table.qrCode && <button onClick={event => showTableQr(event, table)} title={`Show QR for ${table.name}`} className="absolute left-1.5 z-10 grid size-6 place-items-center rounded-md bg-black/20 text-white/75 hover:bg-black/35 hover:text-white"><span className="material-symbols-outlined text-sm">qr_code_2</span></button>}
-                                        <span className="text-xs font-bold uppercase tracking-wide text-white truncate">{cfg.label}</span>
-                                            {isOccupied && (
-                                            <span className="absolute right-2.5 text-xs font-bold tabular-nums text-white/90">
-                                                {elapsed(table.updatedAt)}
-                                            </span>
-                                        )}
-                                    </div>
-                                    {/* Content */}
-                                    <div className="p-2.5 flex flex-col flex-1 min-h-0 justify-center">
-                                        {/* Table name and current bill */}
-                                        <div className="flex flex-col items-center justify-center gap-1 mb-2 text-center">
-                                            <div className="flex min-h-10 items-center justify-center px-2 text-xl font-black leading-none tracking-tight">
-                                                {table.name}
+                                    {/* Status colour bar: only for tables that are open */}
+                                    {isOccupied && <span aria-hidden="true" title={cfg.label} className={`tone-${cfg.tone} absolute inset-x-0 top-0 h-2`} />}
+                                    {isOccupied ? (
+                                        <>
+                                            {/* Row 1: table name and opening time */}
+                                            <div className="flex items-start justify-between gap-2">
+                                                <p className="min-w-0 truncate text-2xl font-black leading-tight tracking-tight">{table.name}</p>
+                                                {openedClock && (
+                                                    <span title={`Opened ${openedClock}${openedAgo ? ` · ${openedAgo === 'now' ? 'just now' : `${openedAgo} ago`}` : ''}`} className="shrink-0 pt-1 text-sm font-semibold tabular-nums text-slate-400">{openedClock}</span>
+                                                )}
                                             </div>
-                                            {isOccupied && (
-                                                <span className="text-xs font-bold leading-none">
-                                                    {totalBill > 0 ? `${Number(totalBill).toLocaleString('vi-VN')}đ` : '—'}
-                                                </span>
-                                            )}
-                                        </div>
-
-                                        {/* Row 2: Info strip (occupied only) */}
-                                        {isOccupied && (
-                                            <div className="grid min-h-9 grid-cols-3 items-center gap-1 rounded-lg bg-white/[0.03] px-2 py-1.5 mb-2 text-xs leading-tight">
-                                                <span className="inline-flex min-w-0 items-center gap-1 overflow-hidden text-slate-300">
-                                                    {table.guestCount || '—'}
-                                                </span>
-                                                <span className="inline-flex min-w-0 items-center justify-center gap-1 whitespace-normal break-words text-center text-slate-300">
-                                                    {natLabel[table.nationality] || '—'}
-                                                </span>
-                                                <span className="inline-flex items-center justify-end">
-                                                    {table.specialNote && table.specialNote !== 'NONE' && noteShortLabel[table.specialNote] ? (
-                                                        <span className={`truncate text-xs font-bold ${noteColor[table.specialNote] || 'text-slate-400'}`}>
-                                                            {noteShortLabel[table.specialNote]}
+                                            {/* Row 2: bill and QR */}
+                                            <div className="flex flex-1 items-center justify-between gap-2">
+                                                <p className="min-w-0 truncate text-base font-bold tabular-nums text-slate-300">{billText || '—'}</p>
+                                                {qrButton}
+                                            </div>
+                                            {/* Row 3: guests, nationality, special requests, spread across the card */}
+                                            {hasDetails && (
+                                                <div className="flex min-h-6 items-center justify-between gap-2 text-slate-300">
+                                                    {guests && (
+                                                        <span title={guests === 'Party' ? 'Party' : `${guests} guests`} className="inline-flex items-center gap-1 text-sm font-bold tabular-nums">
+                                                            <span aria-hidden="true" className="material-symbols-outlined text-base">group</span>{guests}
                                                         </span>
-                                                    ) : (
-                                                        <span className="text-slate-500">—</span>
                                                     )}
-                                                </span>
-                                            </div>
-                                        )}
-
-                                    </div>
+                                                    {nationality && <span title="Guest nationality" className="rounded-md border border-primary/20 px-1.5 py-0.5 text-xs font-bold leading-none">{nationality}</span>}
+                                                    {note && <span title={note.label} role="img" aria-label={note.label} className={`material-symbols-outlined text-lg ${note.color}`}>{note.icon}</span>}
+                                                    {allergyText && <span title={`Allergy: ${allergyText}`} role="img" aria-label={`Allergy: ${allergyText}`} className="material-symbols-outlined text-lg text-red-400">warning</span>}
+                                                </div>
+                                            )}
+                                        </>
+                                    ) : (
+                                        <div className="flex flex-1 items-center justify-between gap-2">
+                                            <p className="min-w-0 truncate text-2xl font-black leading-tight tracking-tight">{table.name}</p>
+                                            {qrButton}
+                                        </div>
+                                    )}
                                 </div>
                             );
                         })}

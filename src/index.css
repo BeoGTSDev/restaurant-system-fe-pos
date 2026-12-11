@@ -883,3 +883,12 @@ main .text-white\/60, main .text-white\/50 { color: rgb(255 255 255 / 0.85) !imp
 
 /* Outlined controls need a 3:1 boundary like form fields (decorative card borders are exempt). */
 [data-theme="light"] #root button[class*="border-white/["][class*="rounded"] { border-color: var(--border-control) !important; }
+
+/* Table status tones: solid fills with white text (all pairs >= 4.5:1), shared by the colour bar and the legend. */
+.tone-ready { background: #047857; }
+.tone-escort { background: #0369a1; }
+.tone-order { background: #0d47a1; }
+.tone-order-check { background: #b45309; }
+.tone-bill-check { background: #7e22ce; }
+.tone-paid { background: #0f766e; }
+.tone-unknown { background: #475569; }
