@@ -226,10 +226,15 @@ const Staff = () => {
     // This screen step handles handle delete, uses current page data, and updates the UI or backend result.
     const handleDelete = async user => {
         setContextMenu(null);
-        if (!window.confirm(`Delete ${user.fullName}?\n\nThis action cannot be undone.`)) return;
+        if (!window.confirm(`Delete ${user.fullName}?\n\nSomeone with work history is deactivated instead, so past receipts keep their name.`)) return;
         setError('');
         try {
-            await staffApi.remove(user.id);
+            const response = await staffApi.remove(user.id);
+            if (response?.archived) {
+                setUsers(current => current.map(item => item.id === user.id ? { ...item, isActive: false } : item));
+                setNotice(`${user.fullName} has work history, so the account was deactivated.`);
+                return;
+            }
             setUsers(current => current.filter(item => item.id !== user.id));
             setNotice(`${user.fullName} was deleted.`);
         } catch (requestError) {
