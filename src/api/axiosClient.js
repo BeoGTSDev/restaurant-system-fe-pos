@@ -8,14 +8,21 @@ import { getOfflineMutationDecision } from '../services/offline/offlinePolicy';
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api').trim().replace(/\/$/, '');
 // API step: runs the offline step, then returns backend data to the calling page.
 const offline = () => window.electronAPI?.offline;
+const READ_TIMEOUT_MS = 4000;
+// A slow write may still succeed on the server, so give it longer before queueing.
+const WRITE_TIMEOUT_MS = 10000;
 const axiosClient = axios.create({
     baseURL: apiBaseUrl,
     headers: { 'Content-Type': 'application/json' },
     // Do not leave the POS waiting for the operating-system network timeout.
-    // If a network adapter looks connected but Railway is unreachable, fall
+    // If a network adapter looks connected but the API is unreachable, fall
     // back to the local SQLite cache after this short bounded attempt.
-    timeout: 4000,
+    timeout: READ_TIMEOUT_MS,
 });
+
+// API step: creates one key per user action so the server can recognise a retry of it.
+const createIdempotencyKey = () => globalThis.crypto.randomUUID?.()
+    ?? Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
 
 // API step: turns input values into parse body, then returns backend data to the calling page.
 const parseBody = (value) => {
@@ -59,6 +66,13 @@ axiosClient.interceptors.request.use(async (config) => {
     const activeToken = sessionStorage.getItem('token');
     const token = activeToken?.startsWith('offline:') ? sessionStorage.getItem('offline-sync-token') : activeToken;
     if (token) config.headers.Authorization = `Bearer ${token}`;
+
+    // The queued retry reuses this key, so a request that did reach the server
+    // before timing out is replayed instead of being executed twice.
+    if (getOfflineMutationDecision(config.method, config.url, parseBody(config.data) || {}).allowed) {
+        config.headers['Idempotency-Key'] ||= createIdempotencyKey();
+        config.timeout = WRITE_TIMEOUT_MS;
+    }
 
     // navigator.onLine changes immediately when Wi-Fi/Ethernet is disabled.
     // Rejecting here deliberately sends the request to the existing offline
@@ -122,7 +136,7 @@ axiosClient.interceptors.response.use(
             }
             if (decision.allowed) {
                 const optimisticResult = await applyOptimisticMutation(offline(), method, url, data);
-                const queued = await offline().enqueue({ method, url, data: parseBody(config.data) });
+                const queued = await offline().enqueue({ method, url, data: parseBody(config.data), idempotencyKey: config.headers?.['Idempotency-Key'] });
                 await publishSyncState(false);
                 return { success: true, offline: true, queued: true, ...(optimisticResult || {}), data: { offline: true, queued: true, operationId: queued.id } };
             }

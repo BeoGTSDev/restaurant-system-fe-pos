@@ -88,7 +88,7 @@ const TableView = () => {
     const [transferTargetId, setTransferTargetId] = useState('');
     const [transferReason, setTransferReason] = useState('');
     const [showCancelApproval, setShowCancelApproval] = useState(false);
-    const [approval, setApproval] = useState({ staffCode: '', approvedBy: null, approverName: '', reason: '' });
+    const [approval, setApproval] = useState({ staffCode: '', pin: '', approverName: '', reason: '' });
     const [approvalStep, setApprovalStep] = useState(1);
     const holdTimer = useRef(null);
     const suppressNextItemClick = useRef(false);
@@ -187,14 +187,12 @@ const TableView = () => {
     const canApproveBillDiscount = hasPermission('approve_bill_discount');
 
     /* ── Fetch ── */
-    const fetchData = useCallback(async () => {
+    const fetchData = useCallback(async ({ includeMenu = true } = {}) => {
         try {
             const [tablesRes, ordersRes, catsRes, prodsRes, dayRes] = await Promise.all([
                 tableApi.getAllTables(),
                 orderApi.getAllOrders(),
-                categoryApi.getAll(),
-                productApi.getAll(),
-                systemApi.getBusinessDay(),
+                ...(includeMenu ? [categoryApi.getAll(), productApi.getAll(), systemApi.getBusinessDay()] : []),
             ]);
 
             const allTablesData = tablesRes?.data ? [...tablesRes.data].sort((a, b) => a.id - b.id) : [];
@@ -210,7 +208,7 @@ const TableView = () => {
 
             if (catsRes?.data) setCategories(catsRes.data);
             if (prodsRes?.data) setProducts(prodsRes.data);
-            setChargeConfig(dayRes?.data || {});
+            if (includeMenu) setChargeConfig(dayRes?.data || {});
         } catch (err) {
             console.error('Failed to fetch table view data:', err);
         } finally {
@@ -220,7 +218,12 @@ const TableView = () => {
 
     useEffect(() => {
         fetchData();
-        const syncTimer = window.setInterval(fetchData, 5000);
+        // Tables and orders refresh every 5s; the menu and charges every 30s.
+        let polls = 0;
+        const syncTimer = window.setInterval(() => {
+            polls += 1;
+            fetchData({ includeMenu: polls % 6 === 0 });
+        }, 5000);
         return () => window.clearInterval(syncTimer);
     }, [fetchData]);
 
@@ -610,10 +613,19 @@ const TableView = () => {
     const cancelSelectedOrderItem = () => {
         if (table?.status === 'BillCheck' || paymentLocked) return;
         if (!selectedOrderItem) return;
-        setApproval({ staffCode: '', approvedBy: null, approverName: '', reason: '' });
+        setApproval({ staffCode: '', pin: '', approverName: '', reason: '' });
         setApprovalStep(1);
         setShowCancelApproval(true);
     };
+    // This screen step closes the approval dialog and forgets the supervisor PIN.
+    const closeCancelApproval = () => {
+        setShowCancelApproval(false);
+        setApproval({ staffCode: '', pin: '', approverName: '', reason: '' });
+    };
+    // This screen step draws the touch keypad for one approval field.
+    const renderApprovalKeypad = (field, maxLength) => (
+        <div className="mt-3 grid grid-cols-3 gap-2">{[1,2,3,4,5,6,7,8,9,'clear',0,'backspace'].map(key => <button key={key} onClick={() => setApproval(value => ({...value, [field]: key === 'clear' ? '' : key === 'backspace' ? value[field].slice(0,-1) : `${value[field]}${key}`.slice(0,maxLength)}))} className="h-11 rounded-xl bg-white/5 font-bold hover:bg-white/10">{key === 'backspace' ? '⌫' : key === 'clear' ? 'Clear' : key}</button>)}</div>
+    );
 
     // This screen step handles begin item hold, uses current page data, and updates the UI or backend result.
     const beginItemHold = (item) => {
@@ -659,7 +671,7 @@ const TableView = () => {
         setActionLoading(true);
         try {
             const authorized = await authApi.authorizeSupervisor( { staffCode: approval.staffCode });
-            setApproval(value => ({ ...value, approvedBy: authorized.data.id, approverName: `${authorized.data.fullName} · ${authorized.data.role}` }));
+            setApproval(value => ({ ...value, pin: '', approverName: `${authorized.data.fullName} · ${authorized.data.role}` }));
             setApprovalStep(2);
         } catch (err) { showToast(err.response?.data?.message || 'Supervisor code was not accepted', 'error'); }
         finally { setActionLoading(false); }
@@ -668,10 +680,16 @@ const TableView = () => {
     const confirmCancellation = async () => {
         setActionLoading(true);
         try {
-            await orderApi.cancelItem(selectedOrderItem.id, { approvedBy: approval.approvedBy, reason: approval.reason });
-            setShowCancelApproval(false); setSelectedOrderItemId(null); setSelectedOrderItemIds([]);
+            await orderApi.cancelItem(selectedOrderItem.id, { approverStaffCode: approval.staffCode.trim(), approverPin: approval.pin, reason: approval.reason });
+            closeCancelApproval(); setSelectedOrderItemId(null); setSelectedOrderItemIds([]);
             await fetchData(); showToast('Item cancelled with supervisor approval', 'success');
-        } catch (err) { showToast(err.response?.data?.message || 'Supervisor approval failed', 'error'); }
+        } catch (err) {
+            if (err.response?.status === 403) {
+                setApproval(value => ({ ...value, pin: '' }));
+                setApprovalStep(2);
+            }
+            showToast(err.response?.data?.message || (err.offline && err.message) || 'Supervisor approval failed', 'error');
+        }
         finally { setActionLoading(false); }
     };
 
@@ -1410,21 +1428,26 @@ const TableView = () => {
 
             {/* Supervisor approval for a real item cancellation */}
             {showCancelApproval && (
-                <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/75 p-4" onClick={() => setShowCancelApproval(false)}>
+                <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/75 p-4" onClick={closeCancelApproval}>
                     <div className="w-full max-w-md rounded-2xl border border-red-500/30 bg-background-dark p-6" onClick={e => e.stopPropagation()}>
                         <p className="text-xs font-black uppercase tracking-[.2em] text-red-400">Protected action</p>
                         <h3 className="mt-1 text-xl font-black">Cancel {selectedOrderItem?.product?.name}</h3>
-                        <div className="mt-4 flex items-center gap-2 text-xs font-bold uppercase tracking-wider"><span className={approvalStep === 1 ? 'text-red-400' : 'text-emerald-400'}>1. Staff code</span><span className="text-slate-600">→</span><span className={approvalStep === 2 ? 'text-red-400' : 'text-slate-600'}>2. Reason</span></div>
+                        <div className="mt-4 flex items-center gap-2 text-xs font-bold uppercase tracking-wider">{['Staff code', 'PIN', 'Reason'].map((label, index) => <React.Fragment key={label}>{index > 0 && <span className="text-slate-600">→</span>}<span className={approvalStep === index + 1 ? 'text-red-400' : approvalStep > index + 1 ? 'text-emerald-400' : 'text-slate-600'}>{index + 1}. {label}</span></React.Fragment>)}</div>
                         {approvalStep === 1 ? <>
-                            <p className="mt-4 text-xs text-slate-500">Enter an active Leader, Assistant Manager, RM or Admin staff code. No password is required.</p>
+                            <p className="mt-4 text-xs text-slate-500">Ask a Leader, Assistant Manager, RM or Admin other than you to enter their staff code.</p>
                             <input autoFocus value={approval.staffCode} onChange={e => setApproval({...approval, staffCode:e.target.value})} onKeyDown={e => { if (e.key === 'Enter' && approval.staffCode) verifySupervisorCode(); }} placeholder="Supervisor staff code" className="mt-4 h-12 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-center text-lg font-black tracking-widest text-white outline-none" />
-                            <div className="mt-3 grid grid-cols-3 gap-2">{[1,2,3,4,5,6,7,8,9,'clear',0,'backspace'].map(key => <button key={key} onClick={() => setApproval(value => ({...value, staffCode: key === 'clear' ? '' : key === 'backspace' ? value.staffCode.slice(0,-1) : `${value.staffCode}${key}`.slice(0,12)}))} className="h-11 rounded-xl bg-white/5 font-bold hover:bg-white/10">{key === 'backspace' ? '⌫' : key === 'clear' ? 'Clear' : key}</button>)}</div>
-                            <div className="mt-4 flex gap-2"><button onClick={() => setShowCancelApproval(false)} className="h-11 flex-1 rounded-xl border border-white/10">Back</button><button disabled={!approval.staffCode.trim() || actionLoading} onClick={verifySupervisorCode} className="h-11 flex-1 rounded-xl bg-red-500 font-black disabled:opacity-30">Continue</button></div>
+                            {renderApprovalKeypad('staffCode', 12)}
+                            <div className="mt-4 flex gap-2"><button onClick={closeCancelApproval} className="h-11 flex-1 rounded-xl border border-white/10">Back</button><button disabled={!approval.staffCode.trim() || actionLoading} onClick={verifySupervisorCode} className="h-11 flex-1 rounded-xl bg-red-500 font-black disabled:opacity-30">Continue</button></div>
+                        </> : approvalStep === 2 ? <>
+                            <div className="mt-4 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs font-bold text-emerald-400">{approval.approverName}</div>
+                            <input autoFocus type="password" inputMode="numeric" autoComplete="off" maxLength={4} aria-label="Supervisor PIN" value={approval.pin} onChange={e => setApproval({...approval, pin: e.target.value.replace(/\D/g, '').slice(0, 4)})} onKeyDown={e => { if (e.key === 'Enter' && approval.pin.length === 4) setApprovalStep(3); }} placeholder="4-digit PIN" className="mt-4 h-12 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-center text-lg font-black tracking-widest text-white outline-none" />
+                            {renderApprovalKeypad('pin', 4)}
+                            <div className="mt-4 flex gap-2"><button onClick={() => { setApproval(value => ({...value, pin: ''})); setApprovalStep(1); }} className="h-11 flex-1 rounded-xl border border-white/10">Previous</button><button disabled={approval.pin.length !== 4} onClick={() => setApprovalStep(3)} className="h-11 flex-1 rounded-xl bg-red-500 font-black disabled:opacity-30">Continue</button></div>
                         </> : <>
                             <div className="mt-4 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs font-bold text-emerald-400">{approval.approverName}</div>
                             <p className="mt-4 text-xs text-slate-500">Select the cancellation reason.</p>
                             <div className="mt-3 grid grid-cols-2 gap-2">{cancellationReasons.map(reason => <button key={reason} onClick={() => setApproval({...approval, reason})} className={`min-h-12 rounded-xl border px-3 text-left text-xs font-bold ${approval.reason === reason ? 'border-red-500/50 bg-red-500/20 text-red-300' : 'border-white/10 bg-white/5 text-slate-400'}`}>{reason}</button>)}</div>
-                            <div className="mt-4 flex gap-2"><button onClick={() => setApprovalStep(1)} className="h-11 flex-1 rounded-xl border border-white/10">Previous</button><button disabled={!approval.reason || actionLoading} onClick={confirmCancellation} className="h-11 flex-1 rounded-xl bg-red-500 font-black disabled:opacity-30">Confirm cancellation</button></div>
+                            <div className="mt-4 flex gap-2"><button onClick={() => setApprovalStep(2)} className="h-11 flex-1 rounded-xl border border-white/10">Previous</button><button disabled={!approval.reason || actionLoading} onClick={confirmCancellation} className="h-11 flex-1 rounded-xl bg-red-500 font-black disabled:opacity-30">Confirm cancellation</button></div>
                         </>}
                     </div>
                 </div>

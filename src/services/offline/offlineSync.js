@@ -13,7 +13,8 @@ export async function replayOfflineQueue({ store, token, apiBaseUrl, fetchImpl =
                     Authorization: `Bearer ${token}`,
                     'Idempotency-Key': item.idempotencyKey,
                 },
-                body: ['GET', 'HEAD'].includes(item.method) ? undefined : JSON.stringify(item.data),
+                // A request sent without a body (e.g. clean table) is stored as null.
+                body: ['GET', 'HEAD'].includes(item.method) || item.data == null ? undefined : JSON.stringify(item.data),
             });
             if (!response.ok) throw new Error((await response.json().catch(() => null))?.message || `HTTP ${response.status}`);
             await store.completeQueueItem(item.id);

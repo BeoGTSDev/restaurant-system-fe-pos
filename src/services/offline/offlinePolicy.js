@@ -4,16 +4,27 @@ const mutationAllowList = [
     /^\/orders\/create$/,
     /^\/orders\/table\/\d+\/pay$/,
     /^\/orders\/table\/\d+\/bill-adjustments$/,
-    /^\/orders\/items\/\d+\/(status|cancel)$/,
+    /^\/orders\/items\/\d+\/status$/,
     /^\/orders\/\d+\/transfer-items$/,
     /^\/system\/business-day\/cash-movements$/,
 ];
 
+// Needs a supervisor PIN, which must never be written to the local queue.
+const cancellationPattern = /^\/orders\/items\/\d+\/cancel$/;
 const settlementPattern = /^\/orders\/table\/\d+\/pay$/;
 
 export function getOfflineMutationDecision(method, url, data = {}) {
     const normalizedMethod = String(method || '').toUpperCase();
     const normalizedUrl = String(url || '');
+
+    if (cancellationPattern.test(normalizedUrl)) {
+        return {
+            allowed: false,
+            reason: 'Could not reach the server to approve this cancellation. Check the item, then try again.',
+            code: 'CANCELLATION_REQUIRES_ONLINE',
+        };
+    }
+
     const isSupportedMutation = mutationAllowList.some(pattern => pattern.test(normalizedUrl));
 
     if (!isSupportedMutation) return { allowed: false, reason: null };
