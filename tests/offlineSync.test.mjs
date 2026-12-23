@@ -44,3 +44,11 @@ test('stops at the first server failure and retains queued work for retry', asyn
     assert.deepEqual(result, { completed: 0, failed: 1, remaining: 1 });
     assert.equal(attempts, 1);
 });
+
+test('replays a request that had no body without sending the word null', async () => {
+    const queue = [{ id: '1', method: 'PUT', url: '/tables/3/clean', data: null, idempotencyKey: 'clean-key' }];
+    const store = { listQueue: async () => queue, completeQueueItem: async () => queue.pop(), failQueueItem: async () => assert.fail('must not fail') };
+    let body = 'unset';
+    await replayOfflineQueue({ store, token: 'token', apiBaseUrl: '/api', fetchImpl: async (_url, request) => { body = request.body; return { ok: true, status: 200 }; } });
+    assert.equal(body, undefined);
+});

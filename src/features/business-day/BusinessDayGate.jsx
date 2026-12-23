@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import systemApi from '../../api/systemApi';
 import MainLayout from '../../layouts/MainLayout.jsx';
 import OpenBusinessDay from '../../pages/OpenBusinessDay';
@@ -13,18 +13,31 @@ const BusinessDayGate = () => {
   const [recovering, setRecovering] = useState(false);
   const [recoveryError, setRecoveryError] = useState('');
 
-  useEffect(() => {
-    systemApi.getBusinessDay()
-      .then(response => {
-        setBusinessDay(response.data || null);
-        setCalendarDate(response.calendarDate || '');
-      })
-      .catch(() => setBusinessDay(null))
-      .finally(() => setLoadingDay(false));
-  }, []);
+  const [loadError, setLoadError] = useState('');
+
+  const loadBusinessDay = useCallback(() => systemApi.getBusinessDay()
+    .then(response => {
+      setBusinessDay(response.data || null);
+      setCalendarDate(response.calendarDate || '');
+      setLoadError('');
+    })
+    // A failed request says nothing about the day itself, so never offer to open one.
+    .catch(error => setLoadError(error.response?.data?.message || 'The POS could not reach the server.'))
+    .finally(() => setLoadingDay(false)), []);
+
+  useEffect(() => { loadBusinessDay(); }, [loadBusinessDay]);
 
   if (loadingDay) {
     return <div className="h-screen bg-background-dark grid place-items-center text-slate-400">Loading Maison Lucas POS...</div>;
+  }
+  if (loadError) {
+    return <div className="h-screen bg-background-dark grid place-items-center p-6 text-white">
+      <div role="alert" className="w-full max-w-md rounded-3xl border border-amber-500/25 bg-slate-panel p-7 text-center shadow-2xl">
+        <h2 className="text-2xl font-black">Cannot check the business day</h2>
+        <p className="mt-3 text-sm leading-6 text-slate-400">{loadError}</p>
+        <button onClick={() => { setLoadingDay(true); loadBusinessDay(); }} className="mt-6 h-12 w-full rounded-xl bg-primary text-sm font-bold text-white hover:brightness-110">Try again</button>
+      </div>
+    </div>;
   }
   if (!businessDay) {
     return <OpenBusinessDay calendarDate={calendarDate} onOpened={setBusinessDay} />;

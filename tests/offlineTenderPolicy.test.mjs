@@ -20,6 +20,12 @@ test('TC38 blocks every non-cash settlement while offline', () => {
     }
 });
 
+test('cancellation is never queued, so the supervisor PIN is not stored', () => {
+    const decision = getOfflineMutationDecision('POST', '/orders/items/5/cancel', { approverPin: '0000' });
+    assert.equal(decision.allowed, false);
+    assert.equal(decision.code, 'CANCELLATION_REQUIRES_ONLINE');
+});
+
 test('TC39 completes the local cash settlement state and persists its replay operation', async () => {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'maison-lucas-tc39-'));
     let store = new OfflineStore(directory);
