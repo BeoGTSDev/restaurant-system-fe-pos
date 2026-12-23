@@ -303,7 +303,7 @@ const TableView = () => {
     const voucherAdjustedTotal = Number(appliedVoucher?.totalAmount ?? totalBill);
     const billDiscountAmount = Math.round(voucherAdjustedTotal * Number(billDiscountPercent || 0) / 100);
     const alcoholGross = allOrderItems
-        .filter(item => /beer|wine|cocktail|alcohol|spirit/i.test(item.product?.category?.name || ''))
+        .filter(item => item.status !== 'Cancelled' && /beer|wine|cocktail|alcohol|spirit/i.test(item.product?.category?.name || ''))
         .reduce((sum, item) => sum + Number(item.price) * Number(item.quantity), 0);
     const discountedSubtotal = Math.max(0, voucherAdjustedTotal - billDiscountAmount);
     const alcoholShare = totalBill > 0 ? alcoholGross / totalBill : 0;
