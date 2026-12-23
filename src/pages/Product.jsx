@@ -1,5 +1,6 @@
 // POS page: shows Product data and sends user actions through API helpers.
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { resolveImageUrl } from '../utils/imageUrl';
 import productApi from '../api/productApi';
 import categoryApi from '../api/categoryApi';
 import usePermissions from '../hooks/usePermissions';
@@ -143,7 +144,7 @@ const Products = () => {
             status: product.status,
         });
         setImageFile(null);
-        setImagePreview(product.imageUrl ? `http://localhost:5001/${product.imageUrl}` : null);
+        setImagePreview(resolveImageUrl(product.imageUrl));
         setIsCategoryDropdownOpen(false);
         setShowAddItem(true);
     };
@@ -190,8 +191,8 @@ const Products = () => {
             onConfirm: async () => {
                 setConfirmDialog(null);
                 try {
-                    await productApi.delete(product.id);
-                    showToast('Product deleted');
+                    const result = await productApi.delete(product.id);
+                    showToast(result?.archived ? 'This product has past orders, so it is now Unavailable instead of deleted' : 'Product deleted');
                     fetchData();
                 } catch {
                     showToast('Failed to delete product', 'error');

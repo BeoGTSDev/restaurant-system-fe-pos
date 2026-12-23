@@ -42,17 +42,24 @@ const cacheKey = (config) => {
 // API step: runs the publish sync state step, then returns backend data to the calling page.
 const publishSyncState = async (online = navigator.onLine) => {
     const queued = await offline()?.listQueue?.() || [];
-    window.dispatchEvent(new CustomEvent('pos:sync-status', { detail: { online, queued: queued.length } }));
+    window.dispatchEvent(new CustomEvent('pos:sync-status', { detail: { online, queued: queued.length, blocked: queued.filter(item => item.blocked).length } }));
 };
 
-// API step: runs the flush sync queue step, then returns backend data to the calling page.
-const flushSyncQueue = async () => {
+// API step: sends queued work, then returns backend data to the calling page.
+const runSyncQueue = async () => {
     if (!navigator.onLine || !offline()) return publishSyncState(false);
     const activeToken = sessionStorage.getItem('token');
     const token = activeToken?.startsWith('offline:') ? sessionStorage.getItem('offline-sync-token') : activeToken;
     if (!token) return publishSyncState(true);
     await replayOfflineQueue({ store: offline(), token, apiBaseUrl });
     await publishSyncState(true);
+};
+
+// Every response starts a flush, so share one run instead of sending the same item several times.
+let activeFlush = null;
+const flushSyncQueue = () => {
+    activeFlush ||= runSyncQueue().finally(() => { activeFlush = null; });
+    return activeFlush;
 };
 
 if (typeof window !== 'undefined') {

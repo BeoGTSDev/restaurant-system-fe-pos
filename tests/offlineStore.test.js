@@ -73,6 +73,33 @@ describe('OfflineStore', () => {
         assert.deepEqual(store.listQueue(), []);
     });
 
+    test('sets actions aside, and gives a new key only when the server refused them', () => {
+        const refused = store.enqueue({ method: 'POST', url: '/orders/create', data: { tableId: 1 } });
+        const unknown = store.enqueue({ method: 'POST', url: '/orders/create', data: { tableId: 2 } });
+        store.blockQueueItem(refused.id, 'Out of stock', 'refused');
+        store.blockQueueItem(unknown.id, 'No answer', 'unknown');
+        const blocked = Object.fromEntries(store.listQueue().map(item => [item.id, item]));
+        assert.equal(blocked[refused.id].blocked, 'refused');
+        assert.equal(blocked[refused.id].lastError, 'Out of stock');
+        assert.equal(blocked[unknown.id].blocked, 'unknown');
+
+        store.retryQueueItem(refused.id);
+        store.retryQueueItem(unknown.id);
+        const retried = Object.fromEntries(store.listQueue().map(item => [item.id, item]));
+        assert.equal(retried[refused.id].blocked, null);
+        assert.notEqual(retried[refused.id].idempotencyKey, refused.idempotencyKey);
+        assert.equal(retried[unknown.id].idempotencyKey, unknown.idempotencyKey);
+    });
+
+    test('adds the new column to a queue saved by an older version', () => {
+        store.enqueue({ method: 'POST', url: '/orders', data: { tableId: 1 }, idempotencyKey: 'old-item' });
+        store.database.exec('ALTER TABLE sync_queue DROP COLUMN blocked');
+        store.close();
+        store = new OfflineStore(directory, tokenProtection);
+        assert.equal(store.listQueue()[0].idempotencyKey, 'old-item');
+        assert.equal(store.listQueue()[0].blocked, null);
+    });
+
     test('authenticates a cached account without storing its plaintext secret or cloud token', () => {
         store.saveAccount('  ADMIN@RMS.COM ', 'admin123', {
             token: 'cloud-jwt-token',

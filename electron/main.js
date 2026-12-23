@@ -108,6 +108,8 @@ app.whenReady().then(() => {
     ipcMain.handle('offline:queue-list', () => offlineStore.listQueue());
     ipcMain.handle('offline:queue-complete', (_event, id) => offlineStore.completeQueueItem(id));
     ipcMain.handle('offline:queue-fail', (_event, id, message) => offlineStore.failQueueItem(id, message));
+    ipcMain.handle('offline:queue-block', (_event, id, message, outcome) => offlineStore.blockQueueItem(id, message, outcome));
+    ipcMain.handle('offline:queue-retry', (_event, id) => offlineStore.retryQueueItem(id));
     ipcMain.handle('offline:account-save', (_event, loginKey, secret, response) => offlineStore.saveAccount(loginKey, secret, response));
     ipcMain.handle('offline:account-login', (_event, loginKey, secret) => offlineStore.authenticateOffline(loginKey, secret));
     createWindow();
