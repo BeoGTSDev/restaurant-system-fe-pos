@@ -18,6 +18,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
 		listQueue: () => ipcRenderer.invoke('offline:queue-list'),
 		completeQueueItem: (id) => ipcRenderer.invoke('offline:queue-complete', id),
 		failQueueItem: (id, message) => ipcRenderer.invoke('offline:queue-fail', id, message),
+		blockQueueItem: (id, message, outcome) => ipcRenderer.invoke('offline:queue-block', id, message, outcome),
+		retryQueueItem: (id) => ipcRenderer.invoke('offline:queue-retry', id),
 		saveAccount: (loginKey, secret, response) => ipcRenderer.invoke('offline:account-save', loginKey, secret, response),
 		authenticate: (loginKey, secret) => ipcRenderer.invoke('offline:account-login', loginKey, secret),
 	},

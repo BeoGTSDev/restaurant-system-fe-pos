@@ -3,6 +3,8 @@ import receiptApi from '../api/receiptApi';
 import React, { useState } from 'react';
 import RequirePermission from '../components/RequirePermission';
 import AppSelect from '../components/AppSelect';
+import PaymentReviews from '../components/PaymentReviews';
+import usePermissions from '../hooks/usePermissions';
 
 // This screen step handles money, uses current page data, and updates the UI or backend result.
 const money = value => Number(value || 0).toLocaleString('vi-VN');
@@ -12,6 +14,7 @@ const isoDate = date => date.toISOString().slice(0, 10);
 // This screen step handles receipts, uses current page data, and updates the UI or backend result.
 const Receipts = () => {
     const today = isoDate(new Date());
+    const { hasPermission } = usePermissions();
     const [filters, setFilters] = useState({ startDate: today, endDate: today, paymentMethod: '', receiptNumber: '' });
     const [receipts, setReceipts] = useState([]);
     const [selected, setSelected] = useState(null);
@@ -45,6 +48,8 @@ const Receipts = () => {
 
     return <div className="h-full overflow-auto bg-background-light p-5 lg:p-7">
         <header><p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.18em] text-primary">Payment archive</p><h2 className="mt-1 text-3xl font-black tracking-tight text-white">Receipt List</h2><p className="mt-1 text-sm text-slate-500">Search completed payments from the most recent 30 days.</p></header>
+
+        {hasPermission('cashout') && <PaymentReviews />}
 
         <section className="mt-6 rounded-2xl border border-primary/20 bg-slate-panel p-4">
             <div className="grid items-end gap-3 md:grid-cols-[1fr_1fr_1fr_1.2fr_auto]">

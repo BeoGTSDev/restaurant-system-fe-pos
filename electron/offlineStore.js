@@ -35,6 +35,9 @@ class OfflineStore {
                 updated_at TEXT NOT NULL
             );
         `);
+        // Installed copies already have this table, so add the column when it is missing.
+        const columns = this.database.prepare('PRAGMA table_info(sync_queue)').all().map(column => column.name);
+        if (!columns.includes('blocked')) this.database.exec('ALTER TABLE sync_queue ADD COLUMN blocked TEXT');
     }
 
     getCache(key) {
@@ -61,6 +64,7 @@ class OfflineStore {
         return this.database.prepare('SELECT * FROM sync_queue ORDER BY created_at, id').all().map(row => ({
             id: row.id, method: row.method, url: row.url, data: JSON.parse(row.payload || 'null'),
             idempotencyKey: row.idempotency_key, createdAt: row.created_at, attempts: row.attempts, lastError: row.last_error,
+            blocked: row.blocked || null,
         }));
     }
 
@@ -71,6 +75,23 @@ class OfflineStore {
 
     failQueueItem(id, message) {
         this.database.prepare('UPDATE sync_queue SET attempts=attempts+1,last_error=? WHERE id=?').run(String(message || 'Sync failed'), id);
+        return true;
+    }
+
+    // Set an action aside so the rest of the queue can continue. `outcome` is
+    // 'refused' (the server did nothing) or 'unknown' (it may have been saved).
+    blockQueueItem(id, message, outcome) {
+        this.database.prepare('UPDATE sync_queue SET attempts=attempts+1,last_error=?,blocked=? WHERE id=?')
+            .run(String(message || 'Sync failed'), outcome === 'refused' ? 'refused' : 'unknown', id);
+        return true;
+    }
+
+    // A refused key is spent on the server, so a retry needs a new one. When the
+    // outcome is unknown the key must stay, or the action could run twice.
+    retryQueueItem(id) {
+        this.database.prepare(`UPDATE sync_queue SET attempts=0,last_error=NULL,
+            idempotency_key=CASE WHEN blocked='refused' THEN ? ELSE idempotency_key END,blocked=NULL WHERE id=?`)
+            .run(crypto.randomUUID(), id);
         return true;
     }
 

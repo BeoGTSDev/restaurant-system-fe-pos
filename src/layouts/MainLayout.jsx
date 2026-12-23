@@ -2,9 +2,11 @@
 import React from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import usePermissions from '../hooks/usePermissions';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import ThemeSwitcher from '../theme/ThemeSwitcher.jsx';
 import useSyncStatus from '../hooks/useSyncStatus.js';
+import usePaymentReviews from '../hooks/usePaymentReviews.js';
+import SyncIssuesDialog from '../components/SyncIssuesDialog.jsx';
 import { APP_ICON_URL } from '../config/assets.js';
 
 const navItems = [
@@ -31,6 +33,8 @@ const MainLayout = () => {
     const isAdminRole = !!(user.role && String(user.role).toLowerCase().includes('admin'));
     const hasAdminReturnSession = Boolean(sessionStorage.getItem('admin-original-session'));
     const syncStatus = useSyncStatus();
+    const [showSyncIssues, setShowSyncIssues] = useState(false);
+    const { reviews } = usePaymentReviews(hasPermission('cashout'));
 
     useEffect(() => {
         // If permissions not stored but a valid token exists, decode token payload and sync to localStorage
@@ -121,6 +125,7 @@ const MainLayout = () => {
                                 }`}
                             >
                                 <span className="text-sm font-medium">{item.label}</span>
+                                {item.key === '/receipts' && reviews.length > 0 && <span title="Bank transfers to review" className="ml-auto rounded-full bg-red-500 px-2 py-0.5 text-xs font-black text-white">{reviews.length}</span>}
                             </button>
                         );
                     })}
@@ -135,6 +140,7 @@ const MainLayout = () => {
                         </div>
                         <ThemeSwitcher />
                     </div>
+                    {syncStatus.blocked > 0 && <button onClick={() => setShowSyncIssues(true)} className="mb-2 flex h-10 w-full cursor-pointer items-center justify-center rounded-xl border border-red-500/30 bg-red-500/10 text-xs font-black text-red-300">{syncStatus.blocked} not saved · Review</button>}
                     {hasAdminReturnSession && <button onClick={returnToAdmin} className="mb-2 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs font-black text-amber-300">Return to Admin</button>}
                     <div className="flex items-center gap-3 bg-slate-panel rounded-xl px-3 py-2.5 border border-slate-200">
                         <div
@@ -166,6 +172,7 @@ const MainLayout = () => {
                 <div className="flex-1 min-h-0 overflow-hidden">
                     <Outlet context={{ user, getGreeting }} />
                 </div>
+                {showSyncIssues && <SyncIssuesDialog onClose={() => setShowSyncIssues(false)} />}
             </main>
         </div>
     );

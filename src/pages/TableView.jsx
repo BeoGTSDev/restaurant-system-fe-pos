@@ -95,6 +95,7 @@ const TableView = () => {
     const [showOrderCheck, setShowOrderCheck] = useState(false);
     const [showPayment, setShowPayment] = useState(false);
     const [paymentLocked, setPaymentLocked] = useState(false);
+    const [confirmUnlock, setConfirmUnlock] = useState(false);
     const [paymentMethod, setPaymentMethod] = useState('Cash');
     const [paymentVerified, setPaymentVerified] = useState(false);
     const [voucherCode, setVoucherCode] = useState('');
@@ -233,7 +234,15 @@ const TableView = () => {
     const tableDiscountReason = table?.billDiscountReason;
 
     useEffect(() => {
-        if (syncedTableStatus !== 'BillCheck') return;
+        if (syncedTableStatus !== 'BillCheck') {
+            // Someone else may have unlocked this bill on another screen. A paid
+            // table stays locked until the payment result has been shown.
+            if (syncedTableStatus && syncedTableStatus !== 'CustomerPaid') {
+                setPaymentLocked(false);
+                setTransferPayment(null);
+            }
+            return;
+        }
         setBillDiscountPercent(Number(tableDiscountPercent || 0));
         setBillDiscountReason(tableDiscountReason || '');
         setVoucherCode(tableVoucherCode || '');
@@ -467,7 +476,7 @@ const TableView = () => {
             await orderApi.payBill(Number(id), {
                 paymentMethod,
                 cashReceived: paymentMethod === 'Cash' ? Number(cashReceived || 0) : undefined,
-                voucherCode: appliedVoucher?.code || undefined,
+                voucherCode: appliedVoucher?.code || null,
                 billDiscountPercent,
                 billDiscountReason: billDiscountPercent ? billDiscountReason : undefined,
             });
@@ -493,11 +502,20 @@ const TableView = () => {
     const openPaymentWorkspace = () => {
         setPaymentLocked(table.status === 'BillCheck');
         if (table.status !== 'BillCheck') {
-            setVoucherCode('');
+            // Start from what is already saved: a supervisor may have approved a
+            // discount here, or the guest may have added a voucher.
+            const savedVoucher = table.billVoucherCode || '';
+            setVoucherCode(savedVoucher);
             setAppliedVoucher(null);
-            setBillDiscountPercent(0);
-            setBillDiscountReason('');
+            setBillDiscountPercent(Number(table.billDiscountPercent || 0));
+            setBillDiscountReason(table.billDiscountReason || '');
+            if (savedVoucher) {
+                voucherApi.validate({ tableId: Number(id), code: savedVoucher })
+                    .then(response => setAppliedVoucher(response.data))
+                    .catch(() => setAppliedVoucher(null));
+            }
         }
+        setConfirmUnlock(false);
         setCashReceived('');
         setPaymentError('');
         setPaymentVerified(false);
@@ -547,7 +565,7 @@ const TableView = () => {
         setActionLoading(true);
         try {
             await orderApi.saveBillAdjustments(Number(id), {
-                voucherCode: appliedVoucher?.code || null,
+                voucherCode: appliedVoucher?.code || voucherCode.trim() || null,
                 billDiscountPercent,
                 billDiscountReason: billDiscountPercent ? billDiscountReason : null,
             });
@@ -557,6 +575,25 @@ const TableView = () => {
             showToast('Bill locked. Select a payment method.', 'success');
         } catch (err) {
             showToast(err.response?.data?.message || 'Unable to lock bill');
+        } finally {
+            setActionLoading(false);
+        }
+    };
+
+    // This screen step reopens a locked bill so items and discounts can change again.
+    const unlockBill = async () => {
+        setActionLoading(true);
+        try {
+            await orderApi.unlockBill(Number(id));
+            setPaymentMethod('Cash');
+            setConfirmUnlock(false);
+            setTransferPayment(null);
+            setTransferError('');
+            setPaymentLocked(false);
+            await fetchData();
+            showToast('Bill unlocked. Items and discounts can be changed.', 'success');
+        } catch (err) {
+            showToast(err.response?.data?.message || 'Could not reach the server to unlock this bill');
         } finally {
             setActionLoading(false);
         }
@@ -1218,7 +1255,15 @@ const TableView = () => {
                                         <div className="mt-6">
                                             <div className="mb-3 flex items-center gap-2 rounded-lg bg-red-500/10 px-3 py-2 text-xs font-bold uppercase tracking-wide text-red-300">
                                                 Bill locked · Items and vouchers disabled
+                                                {!confirmUnlock && <button onClick={() => setConfirmUnlock(true)} disabled={actionLoading || !syncStatus.online} className="ml-auto cursor-pointer rounded-md border border-red-300/40 px-2 py-1 text-xs font-black disabled:opacity-40">Unlock bill</button>}
                                             </div>
+                                            {confirmUnlock && <div className="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300">
+                                                <p>Unlocking cancels any bank QR already shown to the guest. If the guest has already transferred, wait for the confirmation instead.</p>
+                                                <div className="mt-2 flex gap-2">
+                                                    <button onClick={unlockBill} disabled={actionLoading} className="h-9 cursor-pointer rounded-lg bg-amber-500 px-4 font-black text-white disabled:opacity-40">Unlock bill</button>
+                                                    <button onClick={() => setConfirmUnlock(false)} disabled={actionLoading} className="h-9 cursor-pointer rounded-lg border border-white/10 px-4 font-bold text-slate-300">Keep locked</button>
+                                                </div>
+                                            </div>}
                                             <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Payment method</p>
                                             <div className="mt-2 grid grid-cols-2 gap-2">
                                                 {['Cash', 'Card', 'Bank Transfer', 'Other'].map(method => {
